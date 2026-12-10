@@ -165,8 +165,6 @@ const bedingung = (when) => {
 
 const endenTabelle = endings.length
   ? `
-  <h3 class="klein">Enden und Fazit</h3>
-  <p>Am Ende zählt der Durchschnitt der ${zahlwort(kpis.length)} Endwerte. Es gilt das erste Ende, dessen Bedingung passt.</p>
   <table class="optionen enden">
     <caption class="sr-only">Enden mit Bedingungen</caption>
     <thead><tr><th scope="col">Bedingung</th><th scope="col">Schlagzeile</th><th scope="col">Fazit</th></tr></thead>
@@ -297,9 +295,7 @@ td.null{color:var(--gedaempft);font-weight:400}
 </header>
 
 <main>
-<section class="abschnitt" aria-labelledby="t-rechnen">
-  <h2 id="t-rechnen">So wird gerechnet</h2>
-  <p class="einleitung">Es gibt ${zahlwort(kpis.length)} Kennzahlen: ${kpis.map((k) => esc(k.label)).join(', ').replace(/, ([^,]*)$/, ' und $1')}. ${startSatz} In jeder Runde zählt die Option mit den meisten Stimmen. Ihre Punkte werden zu den Kennzahlen addiert, die Werte bleiben dabei zwischen 0 und 100. Bei Gleichstand legt die Moderation die Option fest. Manche Optionen haben eine Spätfolge: Ihre Punkte kommen erst in einer späteren Runde dazu, wenn die Option gewählt wurde.${probe ? ` Die Proberunde wird gezeigt, zählt aber nicht. Runde ${scored[0]?.id ?? 1} beginnt wieder bei den Startwerten.` : ''}</p>
+<section class="abschnitt" aria-label="Kennzahlen und Farben">
   <ul class="kennzahlen" aria-label="Kennzahlen und Farben">
     ${kpis.map((k) => `<li>${farbPunkt(k)}<span><b>${esc(k.label)}</b>, Start ${k.start}</span></li>`).join('\n    ')}
   </ul>
@@ -321,8 +317,7 @@ ${rounds.map(rundenBlock).join('\n')}
 </section>
 
 <section class="abschnitt aendern" aria-labelledby="t-aendern">
-  <h2 id="t-aendern">Werte ändern</h2>
-  <p>Die Punkte stehen in <code>nordlicht/content/scenario.json</code> im Feld <code>effects</code> jeder Option, die Spätfolgen im Feld <code>delayed</code>. Nach dem Ändern in der Moderation „Neuer Durchgang (Reset)“ drücken, dann liest der Server die Datei neu ein. Danach mit <code>npm run katalog</code> im Ordner <code>nordlicht/</code> diesen Katalog neu erzeugen.</p>
+  <h2 id="t-aendern">Enden und Fazit</h2>
   ${endenTabelle}
 </section>
 </main>

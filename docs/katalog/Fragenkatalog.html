@@ -113,9 +113,7 @@ td.null{color:var(--gedaempft);font-weight:400}
 </header>
 
 <main>
-<section class="abschnitt" aria-labelledby="t-rechnen">
-  <h2 id="t-rechnen">So wird gerechnet</h2>
-  <p class="einleitung">Es gibt drei Kennzahlen: Umsatz, Publicity und Kundenzufriedenheit. Alle starten bei 50. In jeder Runde zählt die Option mit den meisten Stimmen. Ihre Punkte werden zu den Kennzahlen addiert, die Werte bleiben dabei zwischen 0 und 100. Bei Gleichstand legt die Moderation die Option fest. Manche Optionen haben eine Spätfolge: Ihre Punkte kommen erst in einer späteren Runde dazu, wenn die Option gewählt wurde. Die Proberunde wird gezeigt, zählt aber nicht. Runde 1 beginnt wieder bei den Startwerten.</p>
+<section class="abschnitt" aria-label="Kennzahlen und Farben">
   <ul class="kennzahlen" aria-label="Kennzahlen und Farben">
     <li><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span><span><b>Umsatz</b>, Start 50</span></li>
     <li><span class="farbe" style="background:#7213EA" aria-hidden="true"></span><span><b>Publicity</b>, Start 50</span></li>
@@ -266,11 +264,8 @@ td.null{color:var(--gedaempft);font-weight:400}
 </section>
 
 <section class="abschnitt aendern" aria-labelledby="t-aendern">
-  <h2 id="t-aendern">Werte ändern</h2>
-  <p>Die Punkte stehen in <code>nordlicht/content/scenario.json</code> im Feld <code>effects</code> jeder Option, die Spätfolgen im Feld <code>delayed</code>. Nach dem Ändern in der Moderation „Neuer Durchgang (Reset)“ drücken, dann liest der Server die Datei neu ein. Danach mit <code>npm run katalog</code> im Ordner <code>nordlicht/</code> diesen Katalog neu erzeugen.</p>
+  <h2 id="t-aendern">Enden und Fazit</h2>
   
-  <h3 class="klein">Enden und Fazit</h3>
-  <p>Am Ende zählt der Durchschnitt der drei Endwerte. Es gilt das erste Ende, dessen Bedingung passt.</p>
   <table class="optionen enden">
     <caption class="sr-only">Enden mit Bedingungen</caption>
     <thead><tr><th scope="col">Bedingung</th><th scope="col">Schlagzeile</th><th scope="col">Fazit</th></tr></thead>
