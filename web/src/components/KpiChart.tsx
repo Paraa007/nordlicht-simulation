@@ -393,7 +393,7 @@ export function KpiChart({
         );
       })}
 
-      {/* Linien je Kennzahl: ein durchgehender, weicher Pfad; die Proberunde gestrichelt */}
+      {/* Linien je Kennzahl: ein durchgehender, weicher Pfad, auch in der Proberunde */}
       {lines.map(({ k, i, d }) => (
         <g key={k.key} className={`kc-reihe kc-k${(i % 3) + 1}`}>
           {d && pts.length > 1 && <path className={`kc-linie${isProbe ? ' kc-linie-probe' : ''}`} d={d} strokeWidth={stroke} />}

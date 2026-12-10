@@ -64,10 +64,7 @@
 .kc-x.ist-erreicht { fill: var(--text); }
 .kc-y { fill: var(--text2); font-weight: 600; }
 .kc-linie { fill: none; stroke: var(--kc); stroke-linecap: round; stroke-linejoin: round; }
-/* Proberunde: gestrichelt */
-.kc-linie-probe { stroke-dasharray: 14 12; stroke-linecap: butt; }
 .kc-punkt { fill: var(--kc); stroke: var(--navy); }
-.kc-punkt-probe { fill: var(--navy); stroke: var(--kc); }
 .kc-punkt-start { fill: var(--navy); stroke: var(--text); }
 .kc-zeiger { stroke: var(--kc); stroke-width: 2; }
 .kc-label { fill: var(--kc); }
