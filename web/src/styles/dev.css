@@ -1,0 +1,35 @@
+/* Testseite (/dev): Steuerung oben in der Mitte, darunter Beamer links und Handys rechts.
+   Ausgelegt für 1728 × 1117 und größer, kleinere Fenster scrollen. */
+
+.dev-root { position: absolute; inset: 0; overflow: auto; background: var(--stage); }
+
+.dev-kopf { display: flex; align-items: center; gap: var(--s5); min-width: 1240px; padding: var(--s2) var(--s5); border-bottom: 1px solid var(--linie-fein); }
+.dev-erklaerung { flex: 1; min-width: 0; font-size: var(--t-s); line-height: 1.4; color: var(--text2); }
+.dev-erklaerung b { color: var(--text); }
+.dev-code { flex: none; font-size: var(--t-s); color: var(--text2); }
+.dev-code b { margin-left: 4px; font-size: var(--t-l); color: var(--text); }
+.dev-code.ist-weg { color: var(--falsch); }
+.dev-knoepfe { flex: none; display: flex; gap: var(--s2); }
+.dev-knoepfe .btn { width: auto; min-height: 40px; padding: 0 var(--s4); font-size: var(--t-s); }
+
+.dev-flaeche { display: flex; flex-direction: column; gap: var(--s4); min-width: 1240px; padding: var(--s3) var(--s5) var(--s5); }
+
+.dev-rahmen { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.dev-rahmen-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); font-size: var(--t-xs); font-weight: 700; line-height: 1.4; color: var(--beschriftung); }
+.dev-rahmen-kopf a { font-weight: 600; color: var(--text3); }
+.dev-rahmen iframe, .dev-leer { display: block; width: 100%; border: 1px solid var(--linie-mittel); border-radius: var(--r-s); background: var(--navy); }
+
+/* Steuerung: oben in der Mitte, Höhe wächst mit dem Fenster */
+.dev-control { align-self: center; width: min(100%, 1180px); }
+.dev-control iframe { height: clamp(360px, calc(100vh - 757px), 640px); }
+
+/* Beamer links, so breit wie möglich, 16:9 */
+.dev-unten { display: flex; align-items: flex-start; gap: var(--s5); }
+.dev-beamer { flex: 1; min-width: 560px; }
+.dev-beamer iframe { aspect-ratio: 16 / 9; height: auto; }
+
+/* Handys rechts, drei nebeneinander, ab dem vierten in eine zweite Reihe */
+.dev-handys { flex: none; width: calc(3 * 300px + 2 * var(--s4)); display: flex; flex-wrap: wrap; gap: var(--s4); }
+.dev-handy { width: 300px; }
+.dev-handy iframe, .dev-handy .dev-leer { height: 600px; border-color: var(--linie-stark); border-radius: var(--r-l); }
+.dev-leer { display: grid; place-items: center; padding: var(--s5); text-align: center; font-size: var(--t-s); color: var(--text3); }

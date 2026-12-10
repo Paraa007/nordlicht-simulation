@@ -1,0 +1,478 @@
+/* ==========================================================================
+   KPMG Spiele: gemeinsames Designsystem der Event-Minispiele
+   Stand 03.12.2026, Entwurf. Grundlage: KPMG Styleguide (CCM Report-Vorlage,
+   Stand 29.10.2026), übertragen auf eine dunkle Spieloberfläche.
+
+   Ersetzt den gemeinsamen Grundteil der alten styles.css (siehe LEITFADEN.md).
+   Einbinden als erstes Stylesheet:
+     <link rel="stylesheet" href="<pfad>/design/kpmg-spiele.css">
+     <link rel="stylesheet" href="css/styles.css">   (nur noch spielspezifisch)
+
+   Regeln: Farben nur über Variablen, keine Schatten, keine Verläufe außer der
+   Bühne, Radius 4 px (große Flächen 8 px), Linien 1 px, keine Versalien.
+   Kontrastwerte stehen im LEITFADEN.md, Abschnitt 3.
+   ========================================================================== */
+
+/* ---------- 1. Schrift: Open Sans variabel (wght 300 bis 800, wdth 75 bis 100), lokal ---------- */
+@font-face{
+  font-family:"Open Sans";font-style:normal;font-display:swap;
+  font-weight:300 800;font-stretch:75% 100%;
+  src:url("fonts/open-sans-latin-ext-wdth-normal.woff2") format("woff2-variations"),url("fonts/open-sans-latin-ext-wdth-normal.woff2") format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face{
+  font-family:"Open Sans";font-style:normal;font-display:swap;
+  font-weight:300 800;font-stretch:75% 100%;
+  src:url("fonts/open-sans-latin-wdth-normal.woff2") format("woff2-variations"),url("fonts/open-sans-latin-wdth-normal.woff2") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+/* KPMG Bold nur, wenn sie auf dem Gerät installiert ist (keine Freigabe zur Weitergabe der Datei) */
+@font-face{font-family:"KPMG Titel";src:local("KPMG Bold"),local("KPMG-Bold");font-weight:700 800;font-stretch:75%}
+
+/* ---------- 2. Variablen ---------- */
+:root{
+  /* Markenfarben (KPMG Brand Book) */
+  --kpmg-blau:#00338D;
+  --cobalt:#1E49E2;
+  --pacific:#00B8F5;
+  --purple:#7213EA;
+  --navy:#0C233C;
+  --hellblau:#ACEAFF;
+  --grau:#E5E5E5;
+  --weiss:#FFFFFF;
+
+  /* Status auf dunkler Bühne, aufgehellt aus den Ampelwerten des Styleguides
+     (Farbton von --ampel-gruen-punkt #4E9A63 und --ampel-rot-punkt #C8504B).
+     Mindestens 4,6:1 auch auf der hellsten Fläche (8 % Weiß über KPMG-Blau). */
+  --richtig:#61D181;
+  --falsch:#F2A4A1;
+
+  /* Rollen */
+  --buehne-oben:var(--kpmg-blau);
+  --buehne-unten:var(--navy);
+  --aktion:var(--cobalt);            /* Hauptaktion, flächig, weiße Schrift 6,8:1 */
+  --hervorhebung:var(--pacific);     /* Fortschritt, Auswahl, Fokus */
+  --beschriftung:var(--hellblau);    /* kleine Beschriftungen auf Dunkel */
+  --besonders:var(--purple);         /* nur Sieg, Finale, Bestwert */
+  --fokus:var(--pacific);
+  --flaeche:rgba(255,255,255,.05);
+  --flaeche-2:rgba(255,255,255,.08);
+  --linie-fein:rgba(255,255,255,.14);
+  --linie-mittel:rgba(255,255,255,.22);
+  --linie-stark:rgba(255,255,255,.48); /* Rahmen von Eingabefeldern und Zweitknöpfen, mind. 3:1 */
+
+  /* Schrift */
+  --schrift:"Open Sans",Arial,sans-serif;
+  --schrift-titel:"KPMG Titel","Open Sans",Arial,sans-serif;
+  --titel-breite:75%;
+  --titel-gewicht:800;
+
+  /* Bewegung: kurz und bestimmt */
+  --dauer-kurz:180ms;
+  --dauer:240ms;
+  --dauer-lang:280ms;
+  --ease:cubic-bezier(.2,.8,.2,1);   /* ease-out */
+  --zaehler-dauer:900ms;             /* Punkte-Zähler zählt in dieser Zeit hoch */
+  --punkte-flug-dauer:640ms;         /* "+120" steigt 24 px und blendet aus */
+  --konfetti-farben:#1E49E2,#00B8F5,#ACEAFF,#7213EA,#FFFFFF;
+  --konfetti-dauer:1800ms;
+  --konfetti-menge:90;
+
+  /* ---- Alte Variablennamen, neu belegt: bestehender Spielcode läuft ohne Umbenennen ---- */
+  --blue:var(--kpmg-blau);
+  --mid:var(--cobalt);
+  --light:var(--pacific);
+  --deep:var(--navy);
+  --cyan:var(--pacific);
+  --ok:var(--richtig);
+  --err:var(--falsch);
+  --gold:var(--hellblau);            /* kein Gold mehr: "teilweise/Hinweis/Bonus" wird Hellblau */
+  --text:#FFFFFF;
+  --text2:rgba(255,255,255,.86);
+  --text3:rgba(255,255,255,.70);
+  --surface:var(--flaeche);
+  --surface2:var(--flaeche-2);
+  --line:var(--linie-mittel);
+  --line2:var(--linie-fein);
+  --err-bg:rgba(242,164,161,.12); --err-line:rgba(242,164,161,.56);
+  --ok-bg:rgba(97,209,129,.12);   --ok-line:rgba(97,209,129,.56);
+  --info-bg:rgba(0,184,245,.10);
+  --gold-bg:rgba(172,234,255,.08); --gold-line:rgba(172,234,255,.40);
+  --t-xs:13px; --t-s:14px; --t-m:16px; --t-l:20px; --t-xl:26px; --t-xxl:32px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:40px; --s8:48px;
+  --r-s:4px; --r-m:4px; --r-l:8px;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --font:var(--schrift);
+  --stage:linear-gradient(180deg,var(--buehne-oben) 0%,var(--buehne-unten) 88%);
+  --appw:520px;
+  --ziel:48px;                       /* Mindestgröße für Touch-Ziele */
+  --logo-hoehe:32px;
+}
+
+/* ---------- 3. Grundlagen ---------- */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;background:var(--navy);color:var(--text);font:400 var(--t-m)/1.5 var(--schrift);
+  -webkit-touch-callout:none;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;font-synthesis:none}
+button,.btn,.opt,.chip,.cap,.ib,#hud,.tile,.rcard,.hubcard,.hub-kachel,.bubble,.tbub,.stats{-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+a{color:var(--hellblau);text-underline-offset:2px}
+svg.i{width:1em;height:1em;flex:none;display:block}
+img{max-width:100%}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- 4. Typografie ---------- */
+.h1,.h2{font-family:var(--schrift-titel);font-stretch:var(--titel-breite);font-weight:var(--titel-gewicht)}
+.h1{font-size:var(--t-xxl);line-height:1.05}
+.h2{font-size:var(--t-xl);line-height:1.1}
+.h3{font-size:var(--t-l);line-height:1.25;font-weight:700}
+.lead{font-size:var(--t-m);line-height:1.5;color:var(--text2)}
+.body{font-size:var(--t-m);color:var(--text)}
+.sm{font-size:var(--t-s);line-height:1.45;color:var(--text2)}
+.cap{display:block;font-size:var(--t-xs);line-height:1.4;font-weight:600;color:var(--text3)}
+.cap.cy{color:var(--beschriftung)}
+.center{text-align:center}
+.stack>*+*{margin-top:var(--s3)}
+.stack-l>*+*{margin-top:var(--s4)}
+
+/* ---------- 5. Bühne: #app, #main, #foot ---------- */
+#app,.spiel-app{position:fixed;left:0;right:0;top:0;height:100%;width:min(100%,var(--appw));margin:0 auto;display:flex;flex-direction:column;background:var(--stage);overflow:hidden}
+@media (min-width:561px){#app,.spiel-app{border-left:1px solid var(--linie-fein);border-right:1px solid var(--linie-fein)}}
+#main,.spiel-main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:var(--s5) var(--s4) var(--s4);position:relative;z-index:2}
+#main.enter>*,.spiel-main.enter>*{animation:enter var(--dauer-lang) var(--ease) both}
+#main,.sh,.spiel-main{scrollbar-width:thin;scrollbar-color:var(--linie-mittel) transparent}
+#foot,.spiel-foot{flex:none;position:relative;z-index:5;padding:var(--s3) var(--s4) calc(var(--sab) + var(--s4));display:flex;flex-direction:column;gap:var(--s2);border-top:1px solid var(--linie-fein)}
+#foot:empty,.spiel-foot:empty{display:none}
+.pulse{animation:pop var(--dauer-lang) var(--ease)}
+.shake{animation:shake var(--dauer-lang) var(--ease)}
+
+/* ---------- 6. Kopfzeile und HUD ---------- */
+/* Kopfzeile: weißes Logo links (32 px hoch), rechts Spieltitel, Punktestand oder Knöpfe */
+.kopf{flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:56px;padding:calc(var(--sat) + var(--s3)) var(--s4) var(--s3)}
+#hud .kopf,.spiel-hud .kopf,.tin .kopf{padding-left:0;padding-right:0;padding-top:var(--s3)}
+.tin .kopf{padding-top:0;margin-bottom:var(--s3)}
+.brand-logo{display:block;height:var(--logo-hoehe);width:auto;flex:none;fill:var(--weiss)}
+.kopf-titel{min-width:0;font-size:var(--t-s);font-weight:600;line-height:1.3;color:var(--beschriftung);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kopf .hbtns,.hrow .hbtns{margin-right:calc(var(--s3) * -1)}
+
+#hud,.spiel-hud{flex:none;position:relative;z-index:5;padding:var(--sat) var(--s4) var(--s3);border-bottom:1px solid var(--linie-fein)}
+#hud>.kopf:first-child,.spiel-hud>.kopf:first-child{padding-top:var(--s3)}
+#hud>.hrow:first-child,.spiel-hud>.hrow:first-child{padding-top:var(--s2)}
+.hrow{display:flex;align-items:center;gap:var(--s3);min-height:var(--ziel)}
+.av{background:#0E3E9E 50% 0/150% auto no-repeat;border-radius:50%;flex:none}
+#hAv,.hud-av{width:40px;height:40px;border:1px solid var(--linie-stark)}
+.hscore{display:flex;flex-direction:column;margin-right:auto;line-height:1.1;min-width:0}
+.hscore .cap{font-size:12px;color:var(--beschriftung)}
+.hscore b{font-family:var(--schrift-titel);font-stretch:var(--titel-breite);font-weight:var(--titel-gewicht);font-size:var(--t-xl);line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hbtns{display:flex;gap:0}
+.ib{width:var(--ziel);height:var(--ziel);border-radius:var(--r-s);display:grid;place-items:center;font-size:22px;color:var(--text);background:none;transition:background-color var(--dauer-kurz) var(--ease)}
+.ib:hover{background:var(--flaeche-2)}
+.ib:active{background:var(--linie-fein)}
+.ib[aria-pressed="true"]{color:var(--hervorhebung)}
+#hProg,.hud-prog{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s2)}
+#hProg:empty{display:none}
+.hlbl{flex:none;min-width:40px;font-size:var(--t-xs);font-weight:700;font-variant-numeric:tabular-nums;color:var(--beschriftung)}
+.hrow2{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s3)}
+#hTask,.hud-task{flex:1;min-width:0;font-size:var(--t-s);font-weight:600;line-height:1.4;padding:var(--s2) var(--s3);border-radius:var(--r-s);background:var(--info-bg);border-left:3px solid var(--hervorhebung);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kb #hud,.kb .spiel-hud{display:none}
+
+/* ---------- 7. Knöpfe: primär (Cobalt), sekundär (Linie), Text ---------- */
+.btn{position:relative;width:100%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:var(--s2);border-radius:var(--r-s);padding:0 var(--s5);
+  font-size:var(--t-m);font-weight:700;line-height:1.2;color:var(--weiss);background:var(--aktion);border:1px solid var(--aktion);text-decoration:none;
+  transition:transform var(--dauer-kurz) var(--ease),background-color var(--dauer-kurz) var(--ease),border-color var(--dauer-kurz) var(--ease),opacity var(--dauer-kurz) var(--ease)}
+.btn .i{font-size:20px}
+.btn:hover{border-color:var(--hellblau)}
+.btn:active{transform:scale(.98)}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.4;pointer-events:none}
+.btn.ghost{min-height:var(--ziel);background:transparent;border-color:var(--linie-stark);color:var(--text)}
+.btn.ghost:hover{border-color:var(--weiss)}
+.btn.text,.btn-text{width:auto;min-height:var(--ziel);padding:0 var(--s3);background:none;border-color:transparent;color:var(--beschriftung);font-weight:600}
+.btn.text:hover,.btn-text:hover{text-decoration:underline}
+.btn.ok{background:var(--aktion);border-color:var(--aktion)}
+.btn.besonders{background:var(--besonders);border-color:var(--besonders)}
+.btn.sq{width:56px;flex:none;padding:0;font-size:24px}
+.btn.glow{animation:none}
+.btnrow{display:flex;gap:var(--s2)}
+.btnrow>.btn{flex:1;min-width:0}
+
+/* ---------- 8. Karten, Zeilen, Chips, Kacheln ---------- */
+.card{background:var(--flaeche);border:1px solid var(--linie-fein);border-radius:var(--r-s);padding:var(--s4)}
+.card+.card{margin-top:var(--s3)}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;font-size:var(--t-xs);font-weight:600;line-height:1.2;padding:4px 10px;border-radius:var(--r-s);color:var(--text2);background:var(--flaeche-2);border:1px solid var(--linie-fein)}
+.chip .i{font-size:15px}
+.chip.cy{color:var(--beschriftung);border-color:var(--gold-line);background:transparent}
+.chip.gold{color:var(--gold);border-color:var(--gold-line);background:var(--gold-bg)}
+.chip.ok{color:var(--ok);border-color:var(--ok-line);background:var(--ok-bg)}
+.chip.err{color:var(--err);border-color:var(--err-line);background:var(--err-bg)}
+.chip.besonders{color:var(--weiss);border-color:var(--besonders);background:var(--besonders)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.tile{flex:none;width:44px;height:44px;border-radius:var(--r-s);display:grid;place-items:center;font-size:22px;color:var(--beschriftung);background:var(--info-bg);border:1px solid var(--linie-fein)}
+.tile.ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-line)}
+.tile.err{color:var(--err);background:var(--err-bg);border-color:var(--err-line)}
+.tile.gold{color:var(--gold);background:var(--gold-bg);border-color:var(--gold-line)}
+.tile.besonders{color:var(--weiss);background:var(--besonders);border-color:var(--besonders)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-bottom:var(--s4)}
+.idle{text-align:center;padding-top:var(--s6);color:var(--text3)}
+.slot:not(:empty){margin-top:var(--s4)}
+/* Zeilen: Trennung durch Linien, keine Kästen */
+.zeilen{list-style:none;border-top:1px solid var(--linie-fein)}
+.zeile,.rrow{display:flex;align-items:center;gap:var(--s3);min-height:52px;padding:var(--s3) 0;border-bottom:1px solid var(--linie-fein);font-size:var(--t-s);font-weight:600;line-height:1.4}
+.zeile>span,.rrow>span{flex:1;min-width:0}
+.zeile b,.rrow b{flex:none;font-variant-numeric:tabular-nums;font-weight:700}
+.rrow i,.marke{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-style:normal;color:var(--navy);background:var(--text3)}
+.rrow.ok i,.marke.ok{background:var(--ok)}
+.rrow.bad i,.marke.bad{background:var(--err)}
+.recap{display:flex;flex-direction:column;margin-top:var(--s5);text-align:left;border-top:1px solid var(--linie-fein)}
+
+/* ---------- 9. Fortschritt ---------- */
+.pips{flex:1;display:flex;gap:4px}
+.pip{flex:1;height:4px;border-radius:2px;background:var(--linie-mittel);transition:background-color var(--dauer) var(--ease)}
+.pip.now{background:var(--hervorhebung)}
+.pip.ok{background:var(--ok)}
+.pip.mid{background:var(--hellblau)}
+.pip.bad,.pip.warn{background:var(--err)}
+.fortschritt-balken{flex:1;height:4px;border-radius:2px;background:var(--linie-mittel);overflow:hidden}
+.fortschritt-balken>i{display:block;height:100%;width:var(--wert,0%);background:var(--hervorhebung);transition:width var(--dauer-lang) var(--ease)}
+.tdots{display:flex;justify-content:center;gap:4px;min-height:4px}
+.tdots i{flex:1;max-width:40px;height:4px;border-radius:2px;background:var(--linie-mittel)}
+.tdots i.on{background:var(--hervorhebung)}
+
+/* ---------- 10. Antworten ---------- */
+.opts{display:flex;flex-direction:column;gap:var(--s2)}
+.opts:not(.in) .opt{opacity:0;pointer-events:none}
+.opts.in .opt{animation:optIn var(--dauer-lang) var(--ease) both}
+.opts.in .opt:nth-child(2){animation-delay:40ms}.opts.in .opt:nth-child(3){animation-delay:80ms}.opts.in .opt:nth-child(4){animation-delay:120ms}
+.opt{display:flex;align-items:center;gap:var(--s3);text-align:left;width:100%;min-height:56px;padding:var(--s3) var(--s4) var(--s3) var(--s3);border-radius:var(--r-s);
+  font-size:var(--t-m);font-weight:600;line-height:1.35;color:var(--text);background:var(--flaeche-2);border:1px solid var(--linie-mittel);
+  transition:border-color var(--dauer-kurz) var(--ease),background-color var(--dauer-kurz) var(--ease),transform var(--dauer-kurz) var(--ease)}
+.opt:hover{border-color:var(--linie-stark)}
+.opt:active{transform:scale(.99)}
+.opt .ltr{flex:none;width:32px;height:32px;border-radius:var(--r-s);display:grid;place-items:center;font-size:var(--t-s);font-weight:700;color:var(--text);background:var(--linie-fein);transition:background-color var(--dauer-kurz) var(--ease),color var(--dauer-kurz) var(--ease)}
+.opt .opt-text{flex:1;min-width:0}
+.opt .opt-status{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:var(--t-xs);font-weight:700}
+.opt .opt-status .i{font-size:16px}
+.opt-text .opt-status{display:flex;margin-top:var(--s1)}
+/* Auswahl: Pacific. Zweite Linie innen über box-shadow inset, das ist eine Kontur, kein Schatten */
+.opt.sel{border-color:var(--hervorhebung);background:rgba(0,184,245,.12);box-shadow:inset 0 0 0 1px var(--hervorhebung)}
+.opt.sel .ltr{background:var(--hervorhebung);color:var(--navy)}
+.opt.ok{border-color:var(--ok);background:var(--ok-bg);box-shadow:inset 0 0 0 1px var(--ok)}
+.opt.ok .ltr{background:var(--ok);color:var(--navy)}
+.opt.ok .opt-status{color:var(--ok)}
+.opt.bad{border-color:var(--err);background:var(--err-bg);box-shadow:inset 0 0 0 1px var(--err)}
+.opt.bad .ltr{background:var(--err);color:var(--navy)}
+.opt.bad .opt-status{color:var(--err)}
+.opt.aus{color:var(--text3);border-color:var(--linie-fein);background:transparent}
+.opt:disabled{cursor:default}
+
+/* ---------- 11. Meldungen: Info, richtig, falsch, Hinweis ---------- */
+.alert{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s3) var(--s4) var(--s3) var(--s3);border-radius:0 var(--r-s) var(--r-s) 0;
+  font-size:var(--t-s);font-weight:400;line-height:1.5;color:var(--text);background:var(--info-bg);border-left:3px solid var(--hervorhebung)}
+.alert .i{font-size:20px;margin-top:1px;color:var(--hervorhebung)}
+.alert b,.alert strong{font-weight:700}
+.alert.err{background:var(--err-bg);border-left-color:var(--err)}.alert.err .i,.alert.err b:first-child{color:var(--err)}
+.alert.ok{background:var(--ok-bg);border-left-color:var(--ok)}.alert.ok .i,.alert.ok b:first-child{color:var(--ok)}
+.alert.note{background:var(--gold-bg);border-left-color:var(--hellblau)}.alert.note .i{color:var(--hellblau)}
+.alert:empty{display:none}
+
+/* ---------- 12. Rückmeldung, Punkte, Konfetti ---------- */
+.fb{text-align:center;padding-top:var(--s2)}
+.fb>*+*{margin-top:var(--s3)}
+.fb .h2{margin-top:var(--s4)}
+.fb p{color:var(--text2)}
+.fb.ok .h2,.rt.ok{color:var(--ok)}
+.fb.bad .h2,.rt.err{color:var(--err)}
+.rt.gold{color:var(--gold)}
+.vrow{display:flex;align-items:center;justify-content:center;gap:var(--s5)}
+.verdict,.stbadge{width:72px;height:72px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font-size:36px;color:var(--navy);background:var(--ok);animation:comboIn var(--dauer-lang) var(--ease) both}
+.verdict.bad,.verdict.err{background:var(--err)}
+.verdict.gold{background:var(--hellblau)}
+.verdict.besonders{background:var(--besonders);color:var(--weiss)}
+.vrow .verdict{margin:0}
+.vpts,.bigpts,.punkte-wert{display:inline-block;font-family:var(--schrift-titel);font-stretch:var(--titel-breite);font-weight:var(--titel-gewicht);font-size:56px;line-height:1;color:var(--weiss);font-variant-numeric:tabular-nums}
+.vpts.plus,.bigpts.plus{color:var(--hervorhebung)}
+.vpts.zero{color:var(--text3)}
+.vpts.neg{color:var(--err)}
+.punkte{display:flex;flex-direction:column;align-items:center;gap:var(--s1)}
+.punkte-label{font-size:var(--t-s);font-weight:600;color:var(--beschriftung)}
+.expl{font-size:var(--t-m);line-height:1.5;color:var(--text);text-align:left;padding:var(--s4);border-radius:var(--r-s);background:var(--flaeche);border:1px solid var(--linie-fein)}
+.chosen{text-align:left;padding:var(--s3) var(--s4);border-radius:var(--r-s);background:var(--flaeche);border:1px solid var(--linie-fein)}
+.chosen p{font-size:var(--t-s);color:var(--text2);margin-top:2px}
+.quote{margin-top:var(--s4);padding:var(--s1) 0 var(--s1) var(--s4);border-left:3px solid var(--linie-mittel);font-size:var(--t-s);color:var(--text2);text-align:left}
+/* Punkte-Flug: JS setzt .fly an die Startposition, die Animation hebt 24 px und blendet aus */
+.fly{position:fixed;font-family:var(--schrift-titel);font-stretch:var(--titel-breite);font-weight:var(--titel-gewicht);font-size:var(--t-xl);color:var(--hervorhebung);pointer-events:none;animation:punkteFlug var(--punkte-flug-dauer) var(--ease) both}
+#cv,.konfetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+#fly{position:fixed;inset:0;pointer-events:none;z-index:90}
+/* Kennzahlen auf dem Ergebnisbildschirm: Zahl zwischen zwei feinen Linien */
+.kennzahlen{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--s3);text-align:left}
+.kennzahl{padding:var(--s2) 0 var(--s3);border-top:1px solid var(--linie-stark);border-bottom:1px solid var(--linie-fein);min-width:0}
+.kennzahl-wert{display:block;font-family:var(--schrift-titel);font-stretch:var(--titel-breite);font-weight:var(--titel-gewicht);font-size:28px;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kennzahl-wert small{font-size:16px;font-weight:700;color:var(--text3);margin-left:2px}
+.kennzahl-label{display:block;margin-top:2px;font-size:var(--t-xs);line-height:1.35;color:var(--beschriftung)}
+/* Abzeichen für besondere Momente: Purple, weiße Schrift */
+.abzeichen{display:inline-flex;align-items:center;gap:var(--s2);min-height:32px;padding:4px var(--s3);border-radius:var(--r-s);background:var(--besonders);color:var(--weiss);font-size:var(--t-s);font-weight:700;line-height:1.2}
+.abzeichen .i{font-size:16px}
+
+/* ---------- 13. Overlay für Start und Anleitung (#intro, #tut) ---------- */
+#intro,#tut,.spiel-overlay{position:fixed;left:0;right:0;top:0;height:var(--vh,100%);width:min(100%,var(--appw));margin:0 auto;z-index:60;display:none;flex-direction:column;background:var(--stage)}
+#intro.on,#tut.on,.spiel-overlay.on{display:flex}
+#tut.tour{background:transparent}
+#intro.tw .tin,#tut.tw .tin{position:relative;z-index:1}
+.tin{flex:1;min-height:0;display:flex;flex-direction:column;padding:calc(var(--sat) + var(--s3)) var(--s4) calc(var(--sab) + var(--s4))}
+.tbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:var(--s5) 0 var(--s4);display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}
+.tbody::-webkit-scrollbar{display:none}
+.tbody.c{align-items:center;justify-content:center;text-align:center}
+.tbody>*{animation:enter var(--dauer-lang) var(--ease) both}
+.tbody>*:nth-child(2){animation-delay:40ms}.tbody>*:nth-child(3){animation-delay:80ms}.tbody>*:nth-child(4){animation-delay:120ms}
+.tfoot{display:flex;flex-direction:column;gap:var(--s2);padding-top:var(--s3)}
+.tclose{position:absolute;right:var(--s1);top:calc(var(--sat) + var(--s1));z-index:2;width:var(--ziel);height:var(--ziel);border-radius:var(--r-s);font-size:22px;display:grid;place-items:center;color:var(--text)}
+.tclose:hover{background:var(--flaeche-2)}
+.thead{margin-bottom:var(--s5)}
+.thead .h2{margin-top:var(--s1)}
+.thead .lead{margin-top:var(--s3)}
+.tbody>.lead{margin-bottom:var(--s4)}
+.demo{pointer-events:none}
+/* Startseite */
+.tbody.wl{align-items:center;justify-content:space-between;text-align:center;padding-top:var(--s5)}
+.wtitle{display:flex;flex-direction:column;align-items:center}
+.wt-pre{display:block;font-size:var(--t-s);font-weight:600;line-height:1.4;color:var(--beschriftung)}
+.wtitle h1{margin-top:var(--s2);font-family:var(--schrift-titel);font-stretch:var(--titel-breite);font-weight:var(--titel-gewicht);font-size:36px;line-height:1.05;color:var(--weiss);max-width:340px}
+.wlead{margin-top:var(--s3);max-width:320px;font-size:var(--t-m);line-height:1.5;color:var(--text2)}
+/* Avatar-Bühne: Figur steht auf einer feinen Linie, kein Lichtkegel */
+.hero{position:relative;display:flex;justify-content:center;margin:var(--s4) 0 var(--s3);width:100%}
+.hero::after{content:"";position:absolute;left:50%;bottom:0;width:min(72%,280px);height:1px;transform:translateX(-50%);background:var(--linie-mittel)}
+.hero img{position:relative;display:block;height:clamp(120px,calc(var(--vh,100vh) - 580px),320px);width:auto;max-width:78%;object-fit:contain;animation:zoomIn var(--dauer-lang) var(--ease) both}
+.pname{margin-top:var(--s2)}
+.pname .h2{margin-top:2px}
+.profile{width:100%;max-width:360px;margin-top:var(--s4);border-top:1px solid var(--linie-fein);text-align:left}
+.profile>div{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:baseline;gap:var(--s3);padding:var(--s3) 0;border-bottom:1px solid var(--linie-fein)}
+.profile .cap{color:var(--beschriftung)}
+.profile b{font-size:var(--t-m);font-weight:700;line-height:1.35}
+
+/* ---------- 14. Regelkarten ---------- */
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.rcard{padding:var(--s4);border-radius:var(--r-s);background:var(--flaeche);border:1px solid var(--linie-fein)}
+.rcard.full{grid-column:1/-1}
+.rh{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-m);font-weight:700;line-height:1.25;color:var(--beschriftung)}
+.rh .i{font-size:20px}
+.rh.ok{color:var(--ok)}.rh.err{color:var(--err)}.rh.gold{color:var(--gold)}
+.rcard p{margin-top:var(--s2);font-size:var(--t-s);color:var(--text2);line-height:1.45}
+
+/* ---------- 15. Eingabefelder ---------- */
+.field+.field{margin-top:var(--s4)}
+.field>label,.feld-label{display:block;margin-bottom:var(--s2);font-size:var(--t-s);font-weight:600;color:var(--beschriftung)}
+input[type=text],input[type=password],input[type=email],input[type=search],textarea{width:100%;min-height:var(--ziel);padding:var(--s3) var(--s4);border-radius:var(--r-s);font:inherit;font-size:var(--t-m);color:var(--weiss);
+  background:rgba(12,35,60,.56);border:1px solid var(--linie-stark);outline:0;resize:none;-webkit-appearance:none;appearance:none;transition:border-color var(--dauer-kurz) var(--ease)}
+input:focus,textarea:focus{border-color:var(--fokus);outline:2px solid var(--fokus);outline-offset:1px}
+input.bad,textarea.bad{border-color:var(--err)}
+input.big{text-align:center;font-size:var(--t-l);font-weight:700}
+.pwbox input{text-align:center;font-size:var(--t-l);letter-spacing:0;font-weight:700;margin-top:var(--s2)}
+::placeholder{color:rgba(255,255,255,.6)}
+.feld-fehler{display:flex;align-items:center;gap:6px;margin-top:var(--s2);font-size:var(--t-xs);font-weight:600;color:var(--err)}
+.feld-fehler .i{font-size:16px}
+.cnt{text-align:right;margin-top:6px;font-size:var(--t-xs);color:var(--text3)}.cnt.ok{color:var(--ok)}
+/* Schloss der Code-Eingabe, Linienzeichnung */
+.lockwrap{width:72px;margin:var(--s2) auto var(--s4)}
+.lockwrap svg{width:100%;overflow:visible}
+.lk-body{fill:none;stroke:var(--hellblau);stroke-width:3}
+.lk-sh{fill:none;stroke:var(--hellblau);stroke-width:5;stroke-linecap:round;transition:transform var(--dauer-lang) var(--ease);transform-origin:58px 46px}
+.lk-hole{fill:var(--hellblau)}
+.lockwrap.open .lk-sh{transform:translateY(-10px) rotate(-24deg)}
+.lockwrap.open .lk-body,.lockwrap.open .lk-sh{stroke:var(--ok)}
+.lockwrap.open .lk-hole{fill:var(--ok)}
+
+/* ---------- 16. Sheet (von unten) und Rangliste ---------- */
+#sheet,.spiel-sheet{position:fixed;left:0;right:0;top:0;height:var(--vh,100%);z-index:70;display:none;background:rgba(12,35,60,.78);align-items:flex-end}
+#sheet.on,.spiel-sheet.on{display:flex;animation:fade var(--dauer) var(--ease)}
+.sh{width:100%;max-width:var(--appw);margin:0 auto;max-height:92%;display:flex;flex-direction:column;border-radius:var(--r-l) var(--r-l) 0 0;background:var(--kpmg-blau);border-top:1px solid var(--linie-mittel);
+  padding:var(--s2) var(--s4) calc(var(--sab) + var(--s4));animation:up var(--dauer-lang) var(--ease);overflow-y:auto}
+.sh.tall{height:90%}
+.grab{flex:none;width:40px;height:4px;border-radius:2px;background:var(--linie-stark);margin:var(--s1) auto var(--s3)}
+.shead{flex:none;display:flex;justify-content:space-between;align-items:center;gap:var(--s3);margin-bottom:var(--s3)}
+.shead .x{width:var(--ziel);height:var(--ziel);margin-right:calc(var(--s3) * -1);border-radius:var(--r-s);font-size:22px;display:grid;place-items:center}
+.shead .x:hover{background:var(--flaeche-2)}
+.sh .btn+.btn{margin-top:var(--s2)}
+.sh .cap{margin:var(--s5) 0 var(--s2)}
+.tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:var(--r-s);background:rgba(12,35,60,.5);border:1px solid var(--linie-fein)}
+.tabs button{min-height:40px;padding:var(--s2) var(--s3);border-radius:2px;font-weight:600;font-size:var(--t-s);color:var(--text2);transition:background-color var(--dauer-kurz) var(--ease),color var(--dauer-kurz) var(--ease)}
+.tabs button.on{background:var(--aktion);color:var(--weiss)}
+.lrow{display:flex;align-items:center;gap:var(--s3);min-height:52px;padding:0 var(--s3);border-radius:var(--r-s);background:var(--flaeche);border:1px solid var(--linie-fein)}
+.lrow+.lrow{margin-top:4px}
+.lrow.me{background:rgba(0,184,245,.12);border-color:var(--hervorhebung)}
+.lrow .rk{flex:none;width:28px;font-weight:700;font-size:var(--t-m);text-align:center;font-variant-numeric:tabular-nums;color:var(--text3)}
+.lrow:nth-child(-n+3) .rk{color:var(--hellblau)}
+.lrow .av,.lrow .av.sm{width:32px;height:32px}
+.lrow .nm{flex:1;min-width:0;font-size:var(--t-s);font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .nm i{display:block;font-style:normal;font-size:var(--t-xs);font-weight:400;color:var(--text3)}
+.lrow .pt{font-weight:700;font-variant-numeric:tabular-nums}
+
+/* ---------- 17. Hub: Übersicht der Spiele ---------- */
+.hubcard{display:flex;align-items:center;gap:var(--s4);width:100%;min-height:72px;text-align:left;padding:var(--s4);border-radius:var(--r-s);background:var(--flaeche);border:1px solid var(--linie-fein);color:var(--weiss);text-decoration:none;
+  transition:border-color var(--dauer-kurz) var(--ease),transform var(--dauer-kurz) var(--ease)}
+.hubcard:hover{border-color:var(--linie-stark)}
+.hubcard:active{transform:scale(.99);border-color:var(--hervorhebung)}
+.hubcard+.hubcard{margin-top:var(--s2)}
+.hubcard .tile{width:48px;height:48px;font-size:24px}
+.hubcard b{display:block;font-size:var(--t-m);font-weight:700;line-height:1.25}
+.hubcard span{display:block;margin-top:2px;font-size:var(--t-s);color:var(--text2)}
+.hubcard>.i{margin-left:auto;font-size:22px;color:var(--beschriftung)}
+.hub-raster{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+.hub-raster>li{display:flex;min-width:0}
+.hub-kachel{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:var(--s3);min-height:160px;width:100%;height:100%;padding:var(--s4);text-align:left;border-radius:var(--r-s);
+  background:var(--flaeche);border:1px solid var(--linie-fein);color:var(--weiss);text-decoration:none;transition:border-color var(--dauer-kurz) var(--ease),transform var(--dauer-kurz) var(--ease)}
+.hub-kachel:hover{border-color:var(--linie-stark)}
+.hub-kachel:active{transform:scale(.99);border-color:var(--hervorhebung)}
+.hub-kachel .tile{width:40px;height:40px;font-size:22px}
+.hub-nr{position:absolute;right:var(--s4);top:var(--s4);font-size:var(--t-xs);font-weight:700;font-variant-numeric:tabular-nums;color:var(--text3)}
+.hub-titel{display:block;font-size:var(--t-m);font-weight:700;line-height:1.25;-webkit-hyphens:auto;hyphens:auto}
+.hub-info{display:block;margin-top:2px;font-size:var(--t-xs);line-height:1.4;color:var(--text3)}
+.hub-status{margin-top:auto;display:flex;align-items:center;gap:6px;font-size:var(--t-xs);font-weight:700;line-height:1.3;color:var(--beschriftung)}
+.hub-status .i{font-size:16px}
+.hub-kachel.ist-fertig .hub-status{color:var(--ok)}
+.hub-kachel.ist-gesperrt{background:transparent;border-style:dashed;border-color:var(--linie-mittel)}
+.hub-kachel.ist-gesperrt .tile{color:var(--text3);background:transparent}
+.hub-kachel.ist-gesperrt .hub-status{color:var(--text3)}
+.hub-kachel.ist-aktiv{border-color:var(--hervorhebung)}
+
+/* ---------- 18. Bewegung ---------- */
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+@keyframes optIn{from{opacity:0;transform:translateY(8px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes up{from{transform:translateY(100%)}}
+@keyframes pop{50%{transform:scale(1.06)}}
+@keyframes shake{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+@keyframes comboIn{from{opacity:0;transform:scale(.8)}}
+@keyframes zoomIn{from{opacity:0;transform:translateY(8px)}}
+@keyframes punkteFlug{from{opacity:0;transform:translateY(0)}20%{opacity:1}to{opacity:0;transform:translateY(-24px)}}
+/* Alte Neon-Animationen neutralisiert: wer sie noch aufruft, bekommt keine Wirkung */
+@keyframes glow{}
+@keyframes pulseRing{}
+@keyframes pipP{}
+@media (prefers-reduced-motion:reduce){
+  :root{--dauer-kurz:1ms;--dauer:1ms;--dauer-lang:1ms;--zaehler-dauer:1ms;--punkte-flug-dauer:1ms;--konfetti-menge:0}
+  *,*::before,*::after{animation-duration:1ms !important;animation-iteration-count:1 !important;animation-delay:0ms !important;transition-duration:1ms !important;scroll-behavior:auto !important}
+}
+
+/* ---------- 19. Kleine Höhen ---------- */
+@media (max-height:780px){
+  .tin{padding-top:calc(var(--sat) + var(--s2));padding-bottom:calc(var(--sab) + var(--s3))}
+  .tbody{padding-top:var(--s3);padding-bottom:var(--s2)}
+  .wtitle h1{font-size:32px}
+  .hero{margin:var(--s3) 0 var(--s2)}
+  .profile{margin-top:var(--s3)}.profile>div{padding:var(--s2) 0}
+}
+@media (max-height:800px){
+  #hud .kopf,.spiel-hud .kopf{min-height:48px;padding-top:var(--s2);padding-bottom:var(--s1)}
+  #main,.spiel-main{padding-top:var(--s4)}
+  .opt{min-height:52px;padding-top:10px;padding-bottom:10px}
+}
+@media (max-height:680px){
+  .wtitle h1{font-size:28px}.wlead{font-size:var(--t-s)}
+  .tfoot .btn{min-height:52px}
+}
+@media (max-width:359px){
+  :root{--logo-hoehe:28px}
+  .rgrid,.hub-raster{grid-template-columns:minmax(0,1fr)}
+}

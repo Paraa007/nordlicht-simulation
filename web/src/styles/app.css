@@ -1,0 +1,104 @@
+/* Ergänzungen zum Designsystem (public/design/kpmg-spiele.css).
+   Nur was dort fehlt: Rahmen für Beamer und Handy, Diagramm, Balken. Farben nur über Variablen. */
+
+:root {
+  --warnung: #FD349C;                       /* verzögerte Effekte (Spezifikation Abschnitt 10) */
+  --warnung-flaeche: rgba(253, 52, 156, .14);
+  --kpi-1: var(--pacific);                  /* Umsatz */
+  --kpi-2: var(--hellblau);                 /* Publicity */
+  --kpi-3: var(--weiss);                    /* Kundenzufriedenheit (Purple ist auf Dunkel zu schwach) */
+  --chart-dauer: 900ms;
+}
+
+#root { position: fixed; inset: 0; }
+
+/* ---------- Rahmen ---------- */
+.shell { display: flex; flex-direction: column; background: var(--stage); overflow: hidden; }
+.shell-main { flex: 1; min-height: 0; position: relative; }
+.shell-rechts { flex: none; display: flex; align-items: center; gap: var(--s3); }
+.shell-fuss { flex: none; text-align: center; color: var(--text3); }
+
+/* Handy: Hochformat, schmale Spalte */
+.shell-phone { position: absolute; inset: 0; width: min(100%, var(--appw)); margin: 0 auto; }
+.shell-phone .shell-main { overflow-y: auto; padding: var(--s5) var(--s4) var(--s4); display: flex; flex-direction: column; }
+.shell-phone .shell-fuss { padding: var(--s2) var(--s4) calc(var(--sab) + var(--s3)); font-size: var(--t-xs); border-top: 1px solid var(--linie-fein); }
+@media (min-width: 561px) {
+  .shell-phone { border-left: 1px solid var(--linie-fein); border-right: 1px solid var(--linie-fein); }
+}
+
+/* Beamer: feste Leinwand 1920 × 1080, Shell skaliert per transform. Alle Maße hier in Leinwand-Pixeln. */
+.shell-screen-rahmen { position: absolute; inset: 0; overflow: hidden; background: var(--navy); }
+.shell-screen { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; font-size: 32px; line-height: 1.35; }
+.shell-screen .kopf { min-height: 0; padding: 48px 80px 0; }
+.shell-screen .brand-logo { height: 72px; }
+.shell-screen .shell-rechts { font-size: 28px; font-weight: 600; color: var(--beschriftung); }
+.shell-screen .shell-main { overflow: hidden; padding: 40px 80px; display: flex; flex-direction: column; }
+.shell-screen .shell-fuss { padding: 0 80px 40px; font-size: 28px; }
+
+/* Schriftgrößen für den Beamer (mindestens 28 px) */
+.scr-h1 { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 88px; line-height: 1.05; }
+.scr-h2 { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 60px; line-height: 1.1; }
+.scr-lead { font-size: 36px; line-height: 1.4; color: var(--text2); }
+.scr-cap { font-size: 28px; font-weight: 600; color: var(--beschriftung); }
+
+/* ---------- Passwortfeld ---------- */
+.gate { width: 100%; max-width: 420px; margin: auto; }
+.shell-screen .gate { zoom: 1.75; }
+
+/* ---------- Anfangsbuchstabe ---------- */
+.initial-badge { flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--hervorhebung); color: var(--navy); font-weight: 800; line-height: 1; }
+
+/* ---------- Warnfarbe ---------- */
+.ist-warnung { color: var(--warnung); }
+.warnung-box { padding: var(--s3) var(--s4); border-left: 3px solid var(--warnung); background: var(--warnung-flaeche); border-radius: 0 var(--r-s) var(--r-s) 0; }
+
+/* ---------- Diagramm (KpiChart) ---------- */
+.kc { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--schrift); }
+.kc-k1 { --kc: var(--kpi-1); }
+.kc-k2 { --kc: var(--kpi-2); }
+.kc-k3 { --kc: var(--kpi-3); }
+.kc-raster { stroke: var(--linie-fein); stroke-width: 1; }
+.kc-startlinie { stroke: var(--linie-mittel); stroke-width: 2; stroke-dasharray: 6 8; }
+.kc-achse, .kc-tick { stroke: var(--linie-mittel); stroke-width: 2; }
+.kc-x { fill: var(--text3); font-weight: 600; }
+.kc-x.ist-erreicht { fill: var(--text); }
+.kc-x.ist-probe { font-style: italic; }
+/* Neuer Abschnitt zeichnet sich von links nach rechts ein (pathLength = 1) */
+.kc-seg { fill: none; stroke: var(--kc); stroke-linecap: butt; stroke-dasharray: 1; stroke-dashoffset: 0; animation: kc-zeichnen var(--chart-dauer) var(--ease) both; }
+/* Probe: gestrichelt, blendet nur ein */
+.kc-seg-probe { stroke-dasharray: .05 .04; opacity: .8; animation-name: kc-einblenden; }
+.kc-punkt { fill: var(--kc); stroke: var(--navy); }
+.kc-punkt-probe { fill: var(--navy); stroke: var(--kc); }
+.kc-punkt-neu { animation: kc-einblenden var(--dauer) var(--ease) both; animation-delay: calc(var(--chart-dauer) * .8); }
+.kc-ende { transition: transform var(--chart-dauer) var(--ease); }
+.kc-label { fill: var(--kc); }
+.kc-wert { font-weight: 800; }
+.kc-name { font-weight: 600; }
+@keyframes kc-zeichnen { from { stroke-dashoffset: 1; } }
+@keyframes kc-einblenden { from { opacity: 0; } }
+
+/* ---------- Abstimmungsbalken (VoteBars) ---------- */
+.vb { list-style: none; display: flex; flex-direction: column; gap: var(--vb-gap); }
+.vb-screen { --vb-ltr: 64px; --vb-text: 34px; --vb-zahl: 56px; --vb-spur: 28px; --vb-gap: 32px; }
+.vb-phone { --vb-ltr: 32px; --vb-text: var(--t-s); --vb-zahl: var(--t-l); --vb-spur: 10px; --vb-gap: var(--s3); }
+.vb-zeile { display: grid; grid-template-columns: var(--vb-ltr) minmax(0, 1fr) auto; align-items: end; column-gap: calc(var(--vb-ltr) * .4); transition: opacity var(--dauer) var(--ease); }
+.vb-ltr { width: var(--vb-ltr); height: var(--vb-ltr); display: grid; place-items: center; border-radius: var(--r-s); background: var(--linie-fein); font-size: calc(var(--vb-ltr) * .5); font-weight: 700; }
+.vb-mitte { position: relative; min-width: 0; }
+.vb-label { display: flex; align-items: center; flex-wrap: wrap; gap: .2em .6em; margin-bottom: calc(var(--vb-spur) * .4); font-size: var(--vb-text); font-weight: 600; line-height: 1.25; }
+/* Marke "Entscheidung" / "Gleichstand": rechts auf der Spur, senkrecht mittig, so bleiben alle Zeilen gleich hoch */
+.vb-marke { position: absolute; right: 0; bottom: calc(var(--vb-spur) / 2); transform: translateY(50%); padding: .12em .5em; border-radius: var(--r-s); font-size: calc(var(--vb-text) * .6); font-weight: 700; line-height: 1; white-space: nowrap; border: 1px solid currentColor; background: var(--navy); }
+.vb-screen .vb-marke { font-size: max(28px, calc(var(--vb-text) * .6)); }
+.vb-phone .vb-marke { font-size: var(--t-xs); }
+.vb-spur { height: var(--vb-spur); border-radius: 2px; background: var(--flaeche-2); overflow: hidden; }
+.vb-fuellung { display: block; height: 100%; background: var(--linie-stark); transition: width var(--dauer-lang) var(--ease); }
+.vb-zahl { min-width: 2ch; text-align: right; font-size: var(--vb-zahl); font-weight: 800; line-height: 1; }
+.vb-zeile.ist-sieger .vb-ltr, .vb-zeile.ist-sieger .vb-fuellung { background: var(--hervorhebung); color: var(--navy); }
+.vb-zeile.ist-sieger .vb-marke { background: var(--hervorhebung); border-color: var(--hervorhebung); color: var(--navy); }
+.vb-zeile.ist-gleich .vb-fuellung { background: var(--hellblau); }
+.vb-zeile.ist-gleich .vb-marke { color: var(--hellblau); }
+.vb-zeile.ist-verloren { opacity: .55; }
+.vb-zeile.ist-aus { opacity: .35; }
+
+/* ---------- Platzhalter (wird mit den Seiten ersetzt) ---------- */
+.roh { margin-top: var(--s4); padding: var(--s3); font: 12px/1.4 ui-monospace, Menlo, monospace; color: var(--text2); background: var(--flaeche); border: 1px solid var(--linie-fein); border-radius: var(--r-s); white-space: pre-wrap; word-break: break-all; overflow: auto; }
+.shell-screen .roh { font-size: 28px; }

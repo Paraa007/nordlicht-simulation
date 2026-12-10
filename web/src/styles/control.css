@@ -1,0 +1,153 @@
+/* Moderation (/control). Ein Werkzeug: ruhig, große Zielflächen, der Weiter-Knopf ist das stärkste Element.
+   Gefährliche Aktionen stehen zurückgenommen in der rechten Spalte, weit weg vom Weiter-Knopf.
+   Farben nur über Variablen aus kpmg-spiele.css und app.css. */
+
+/* ---------- Rahmen: Shell im Handy-Modus, aber breit ---------- */
+.ctl-root { position: absolute; inset: 0; --appw: 1360px; }
+.ctl-root .shell-phone { border-left: 0; border-right: 0; }
+.ctl-root .kopf { padding-left: var(--s6); padding-right: var(--s6); border-bottom: 1px solid var(--linie-fein); }
+.ctl-root .shell-main { padding: var(--s5) var(--s6) var(--s6); }
+.ctl-root .shell-fuss { padding: var(--s2) var(--s6) calc(var(--sab) + var(--s2)); font-size: var(--t-xs); border-top: 1px solid var(--linie-fein); }
+
+.ctl-kopf-rechts { display: flex; align-items: center; gap: var(--s4); min-width: 0; }
+.ctl-verbindung { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-xs); font-weight: 600; color: var(--text2); }
+.ctl-verbindung::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--richtig); }
+.ctl-verbindung.ist-weg { color: var(--falsch); }
+.ctl-verbindung.ist-weg::before { background: var(--falsch); }
+
+.ctl-warten { margin: auto; color: var(--text2); font-size: var(--t-m); }
+.ctl-pin input.big { letter-spacing: 0; }
+
+/* ---------- Raster: links Ablauf und Stimmen, rechts Eingreifen, Kennzahlen, Session ---------- */
+.ctl { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s5) var(--s7); align-items: start; width: 100%; }
+.ctl-spalte { display: flex; flex-direction: column; gap: var(--s5); min-width: 0; }
+
+.ctl-block { padding-top: var(--s4); border-top: 1px solid var(--linie-fein); min-width: 0; }
+.ctl-spalte > .ctl-block:first-child { padding-top: 0; border-top: 0; }
+@media (max-width: 880px) { .ctl-spalte > .ctl-block:first-child { padding-top: var(--s4); border-top: 1px solid var(--linie-fein); } }
+.ctl-block-kopf { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-bottom: var(--s3); }
+.ctl-titel { font-size: var(--t-s); font-weight: 700; line-height: 1.3; color: var(--beschriftung); }
+.ctl-notiz { font-size: var(--t-s); line-height: 1.4; color: var(--text2); }
+.ctl-klein { margin-top: var(--s2); font-size: var(--t-xs); line-height: 1.45; color: var(--text3); }
+.ctl-klein-inline { font-size: var(--t-s); font-weight: 400; color: var(--text3); }
+
+/* ---------- 1. Wo wir sind ---------- */
+.ctl-wo { display: flex; flex-direction: column; gap: var(--s2); }
+.ctl-wo-zeile { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s1) var(--s4); }
+.ctl-runde { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 44px; line-height: 1.05; }
+.ctl-phase { font-size: var(--t-xl); font-weight: 700; line-height: 1.2; color: var(--hervorhebung); }
+.ctl-frage { font-size: var(--t-m); line-height: 1.45; color: var(--text2); }
+.ctl-frage b { font-weight: 700; color: var(--text); }
+
+.ctl-schritte { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-top: var(--s2); }
+.ctl-schritte li { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ctl-schritte i { display: block; height: 4px; border-radius: 2px; background: var(--linie-mittel); overflow: hidden; }
+.ctl-schritte i b { display: block; height: 100%; background: var(--hervorhebung); transition: width var(--dauer-lang) var(--ease); }
+.ctl-schritte span { font-size: var(--t-xs); line-height: 1.3; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctl-schritte .ist-fertig i { background: var(--linie-stark); }
+.ctl-schritte .ist-jetzt i { background: var(--linie-mittel); }
+.ctl-schritte .ist-jetzt span { font-weight: 700; color: var(--text); }
+
+/* ---------- 2. Weiter und Zurück ---------- */
+.ctl-steuerung { display: flex; flex-direction: column; gap: var(--s3); }
+.ctl-knopfzeile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s4); }
+.ctl-zurueck.btn { width: auto; min-height: var(--ziel); padding: 0 var(--s4); font-size: var(--t-s); font-weight: 600; color: var(--text2); }
+.ctl-weiter.btn { min-height: 128px; flex-direction: column; gap: var(--s1); padding: var(--s4) var(--s5); text-align: center; }
+.ctl-weiter-text { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 44px; line-height: 1.05; overflow-wrap: anywhere; }
+.ctl-taste { font-size: var(--t-xs); font-weight: 600; color: var(--text2); }
+.ctl-hinweis, .ctl-fehler { font-size: var(--t-m); }
+.ctl-fehler { animation: fade var(--dauer) var(--ease); }
+
+/* ---------- 3. Stimmen ---------- */
+.ctl-zaehlung { font-size: var(--t-m); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ctl .vb-phone { --vb-ltr: 36px; --vb-text: var(--t-m); --vb-zahl: var(--t-xxl); --vb-spur: 12px; --vb-gap: var(--s4); }
+.ctl-stimmen.ist-ruhend .vb { opacity: .5; }
+.ctl-stimmen.ist-ruhend .ctl-zaehlung { font-weight: 600; color: var(--text2); }
+.ctl-ergebnis { margin-top: var(--s4); font-size: var(--t-m); font-weight: 600; line-height: 1.4; }
+.ctl-ergebnis b { color: var(--hervorhebung); }
+.ctl-gross { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 88px; line-height: 1; }
+
+/* Bilanz */
+.ctl-ende { font-size: var(--t-l); font-weight: 700; line-height: 1.3; }
+.ctl-pfad { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s4); }
+.ctl-pfad > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: var(--s3); }
+.ctl-pfad dt { font-size: var(--t-s); font-weight: 600; color: var(--beschriftung); }
+.ctl-pfad dd { display: flex; gap: 6px; flex-wrap: wrap; }
+.ctl-pfad-ltr { width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--r-s); background: var(--linie-fein); font-weight: 700; }
+.ctl-pfad-ltr.ist-gleich { background: var(--hervorhebung); color: var(--navy); }
+
+/* ---------- 4. Eingreifen ---------- */
+.ctl-aktionen { display: flex; flex-direction: column; gap: var(--s4); }
+.ctl-stichwahl.btn { min-height: 52px; }
+.ctl-stichwahl.ist-empfohlen { border-color: var(--hervorhebung); background: var(--info-bg); box-shadow: inset 0 0 0 1px var(--hervorhebung); }
+.ctl-optionen { list-style: none; display: flex; flex-direction: column; gap: var(--s2); }
+.ctl-option { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: var(--ziel); padding: var(--s1) var(--s3) var(--s1) var(--s1); border-radius: var(--r-s); border: 1px solid var(--linie-mittel); text-align: left; font-size: var(--t-s); font-weight: 600; line-height: 1.3; transition: border-color var(--dauer-kurz) var(--ease), opacity var(--dauer-kurz) var(--ease); }
+.ctl-option:hover:not(:disabled) { border-color: var(--linie-stark); }
+.ctl-option:disabled { opacity: .4; cursor: default; }
+.ctl-option-ltr { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: var(--r-s); background: var(--linie-fein); font-weight: 700; }
+.ctl-option.ist-sieger .ctl-option-ltr { background: var(--hervorhebung); color: var(--navy); }
+.ctl-option-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctl-option-aktion { flex: none; font-size: var(--t-xs); font-weight: 600; color: var(--beschriftung); }
+
+/* Gefährliches: klein, leise, mit gestrichelter Linie abgesetzt */
+.ctl-gefahr { margin-top: var(--s2); padding-top: var(--s4); border-top: 1px dashed var(--linie-mittel); }
+.ctl-leise.btn { width: auto; min-height: var(--ziel); padding: 0 var(--s4); border-color: var(--linie-mittel); font-size: var(--t-s); font-weight: 600; color: var(--text2); }
+
+/* Rückfrage als zweiter Klick, die Linie unten läuft in 4 s ab */
+.ctl-rueckfrage { position: relative; overflow: hidden; padding: var(--s3) var(--s3) var(--s4); border-radius: var(--r-s); border: 1px solid var(--linie-stark); background: var(--flaeche-2); animation: fade var(--dauer) var(--ease); }
+.ctl-rueckfrage.ist-gefahr { border-color: var(--err-line); background: var(--err-bg); }
+.ctl-rueckfrage-frage { font-size: var(--t-m); font-weight: 700; line-height: 1.35; }
+.ctl-rueckfrage-detail { margin-top: 2px; font-size: var(--t-s); line-height: 1.45; color: var(--text2); }
+.ctl-rueckfrage-knoepfe { display: flex; gap: var(--s2); margin-top: var(--s3); }
+.ctl-rueckfrage-knoepfe .btn { flex: 1; width: auto; min-height: var(--ziel); padding: 0 var(--s3); font-size: var(--t-s); }
+.ctl-rueckfrage.ist-gefahr .ctl-bestaetigen { background: var(--falsch); border-color: var(--falsch); color: var(--navy); }
+.ctl-rueckfrage-zeit { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--linie-stark); transform-origin: 0 50%; animation-name: ctl-ablauf; animation-timing-function: linear; animation-fill-mode: both; }
+.ctl-rueckfrage.ist-gefahr .ctl-rueckfrage-zeit { background: var(--falsch); }
+@keyframes ctl-ablauf { to { transform: scaleX(0); } }
+
+/* ---------- 5. Kennzahlen ---------- */
+.ctl-kennzahlen .kennzahl-wert { font-size: 36px; }
+.ctl-kennzahlen .kennzahl-wert small { font-size: var(--t-m); margin-left: 6px; }
+.ctl-kennzahlen .kennzahl-wert small.ist-plus { color: var(--richtig); }
+.ctl-kennzahlen .kennzahl-wert small.ist-minus { color: var(--falsch); }
+.ctl-kennzahlen .kennzahl-label { font-size: var(--t-s); -webkit-hyphens: auto; hyphens: auto; overflow-wrap: anywhere; }
+.ctl-schritt { display: block; margin-top: 2px; font-size: var(--t-xs); color: var(--text3); }
+.ctl-spaet { list-style: none; display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s3); font-size: var(--t-s); line-height: 1.45; }
+
+/* ---------- 6. Session ---------- */
+.ctl-daten { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s7); }
+.ctl-daten dt { font-size: var(--t-xs); font-weight: 600; color: var(--beschriftung); }
+.ctl-daten dd { font-size: var(--t-xl); font-weight: 700; line-height: 1.2; }
+.ctl-liste { margin-top: var(--s2); }
+.ctl-liste summary { min-height: var(--ziel); display: flex; align-items: center; gap: var(--s2); cursor: pointer; font-size: var(--t-s); font-weight: 600; color: var(--beschriftung); }
+.ctl-liste summary::-webkit-details-marker { display: none; }
+.ctl-liste summary::before { content: "▸"; display: inline-block; width: 1em; transition: transform var(--dauer-kurz) var(--ease); }
+.ctl-liste[open] summary::before { transform: rotate(90deg); }
+.ctl-liste ol { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); column-gap: var(--s4); max-height: 240px; overflow-y: auto; font-size: var(--t-s); border-top: 1px solid var(--linie-fein); }
+.ctl-liste li { display: flex; gap: var(--s2); min-width: 0; padding: 6px 0; border-bottom: 1px solid var(--linie-fein); }
+.ctl-liste li .num { flex: none; min-width: 2.5ch; text-align: right; color: var(--text3); }
+.ctl-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Schmal und niedrig ---------- */
+@media (max-width: 880px) {
+  .ctl { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .ctl-root .kopf { padding-left: var(--s4); padding-right: var(--s4); }
+  .ctl-root .shell-main { padding: var(--s4) var(--s4) var(--s5); }
+  .ctl-root .shell-fuss { padding-left: var(--s4); padding-right: var(--s4); }
+  .ctl-runde { font-size: 32px; }
+  .ctl-phase { font-size: var(--t-l); }
+  .ctl-knopfzeile { gap: var(--s2); }
+  .ctl-zurueck.btn { padding: 0 var(--s3); }
+  .ctl-weiter.btn { min-height: 104px; padding: var(--s3); }
+  .ctl-weiter-text { font-size: 30px; }
+  .ctl-taste { display: none; }
+  .ctl-kennzahlen .kennzahl-wert { font-size: 28px; }
+  .ctl-kennzahlen .kennzahl-wert small { font-size: var(--t-s); }
+}
+@media (max-height: 560px) and (min-width: 601px) {
+  .ctl-weiter.btn { min-height: 96px; }
+  .ctl-weiter-text { font-size: 36px; }
+  .ctl-runde { font-size: 36px; }
+}

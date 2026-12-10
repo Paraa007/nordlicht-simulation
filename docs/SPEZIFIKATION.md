@@ -212,9 +212,9 @@ HTTP: `GET /api/info` liefert `{ joinUrl, sessionCode, devTools }` und verlangt 
 
 ## 10. Aussehen
 
-- Designsystem der Event-Spiele: `web/public/design/kpmg-spiele.css` mit Farbvariablen, Schrift Open Sans (lokal eingebunden, Rückfall Arial), Logos `KPMG-Logo-Weiss.svg` und `KPMG-Logo-Blau.svg`, dazu `LEITFADEN.md`. Farben nur über die Variablen.
+- Designsystem der Event-Spiele: `web/public/design/kpmg-spiele.css` mit Farbvariablen, Schrift Open Sans (lokal eingebunden, Rückfall Arial), Logos `KPMG-Logo-Weiss.svg` und `KPMG-Logo-Blau.svg`. Der Leitfaden dazu liegt in `web/design-LEITFADEN.md` und wird nicht ausgeliefert. Farben nur über die Variablen.
 - Warnfarbe für verzögerte Effekte: Pink `#FD349C`.
-- Kennzahlen-Farben im Diagramm: Umsatz `#00B8F5`, Publicity `#ACEAFF`, Kundenzufriedenheit `#7213EA` wird auf Dunkel zu schwach, deshalb für die dritte Linie Weiß `#FFFFFF`. Jede Linie trägt am Ende ihren Namen und Wert als Beschriftung, damit sie nicht nur über die Farbe unterscheidbar ist.
+- Kennzahlen-Farben im Diagramm: Umsatz `#00B8F5`, Publicity `#ACEAFF`, Kundenzufriedenheit Weiß `#FFFFFF` (Lila ist auf dunklem Grund zu schwach). Jede Linie trägt am Ende ihren Namen und Wert als Beschriftung, damit sie nicht nur über die Farbe unterscheidbar ist.
 - Jede Ansicht zeigt oben links das weiße KPMG-Logo und unten "Powered by AI Center of Excellence".
 - Beamer: Schrift mindestens 28 px bei 1920 × 1080, Überschriften deutlich größer, höchstens drei Blöcke gleichzeitig.
 - Handy: Tippflächen mindestens 56 px hoch, alles ohne Scrollen bedienbar, Kreis mit Anfangsbuchstabe oben rechts.

@@ -1,0 +1,51 @@
+import type { OptionKey, OptionView } from '@nordlicht/shared';
+
+export interface VoteBarsProps {
+  options: OptionView[];
+  /** null, solange die Zahlen nicht sichtbar sind */
+  counts: Partial<Record<OptionKey, number>> | null;
+  winner?: OptionKey | null;
+  tie?: OptionKey[] | null;
+  /** In der Stichwahl: nur diese Optionen sind dabei, die übrigen werden gedimmt */
+  allowed?: OptionKey[];
+  size?: 'screen' | 'phone';
+}
+
+/** Ein Balken pro Option mit Stimmenzahl; Sieger hervorgehoben, Gleichstand markiert. */
+export function VoteBars({ options, counts, winner = null, tie = null, allowed, size = 'screen' }: VoteBarsProps) {
+  const total = counts ? options.reduce((sum, o) => sum + (counts[o.key] ?? 0), 0) : 0;
+
+  return (
+    <ul className={`vb vb-${size}`}>
+      {options.map((o) => {
+        const n = counts?.[o.key] ?? 0;
+        const share = total > 0 ? n / total : 0;
+        const isWinner = winner === o.key;
+        const isTie = !winner && !!tie?.includes(o.key);
+        const out = allowed ? !allowed.includes(o.key) : false;
+        const cls = ['vb-zeile', isWinner && 'ist-sieger', isTie && 'ist-gleich', out && 'ist-aus', winner && !isWinner && 'ist-verloren']
+          .filter(Boolean)
+          .join(' ');
+        return (
+          <li key={o.key} className={cls}>
+            <span className="vb-ltr">{o.key}</span>
+            <div className="vb-mitte">
+              <div className="vb-label">
+                <span className="vb-text">{o.label}</span>
+              </div>
+              <div className="vb-spur" aria-hidden="true">
+                <i className="vb-fuellung" style={{ width: `${share * 100}%` }} />
+              </div>
+              {/* Marke liegt rechts auf der Spur, damit sie keine zweite Textzeile erzeugt */}
+              {isWinner && <span className="vb-marke">Entscheidung</span>}
+              {isTie && <span className="vb-marke">Gleichstand</span>}
+            </div>
+            <b className="vb-zahl num" aria-label={`${n} Stimmen`}>
+              {counts ? n : '–'}
+            </b>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

@@ -1,0 +1,138 @@
+/* /vote (Handy). Baut auf public/design/kpmg-spiele.css und app.css auf.
+   Farben nur über Variablen, keine Schatten (außer der Innenkontur aus dem Designsystem), Radius 4 px. */
+
+/* ---------- Rahmen ---------- */
+.shell-phone .shell-main.vt {
+  --vt-pt: var(--s5);
+  padding: var(--vt-pt) max(var(--s4), env(safe-area-inset-right, 0px)) var(--s4) max(var(--s4), env(safe-area-inset-left, 0px));
+}
+.vt-inhalt { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.vt-phase { flex: 1; display: flex; flex-direction: column; gap: var(--s5); animation: enter var(--dauer-lang) var(--ease) both; }
+.vt-mitte { justify-content: center; padding-bottom: 8vh; }
+.vt-abstimmung { gap: var(--s4); }
+.vt-aktion { margin-top: auto; display: flex; flex-direction: column; gap: var(--s2); }
+.vt-beitritt .vt-aktion { margin-top: 0; }
+
+/* Kopf: "Spieler 7" neben dem Kreis */
+.vt-nr { font-size: var(--t-xs); font-weight: 600; color: var(--beschriftung); white-space: nowrap; }
+
+/* ---------- Verbindungshinweis ---------- */
+.vt-verbindung {
+  flex: none; display: flex; align-items: center; gap: var(--s2);
+  margin: calc(-1 * var(--vt-pt)) calc(-1 * var(--s4)) var(--s4);
+  padding: 6px var(--s4); min-height: 32px;
+  font-size: var(--t-xs); font-weight: 600; line-height: 1.3; color: var(--text);
+  background: var(--info-bg); border-bottom: 1px solid var(--linie-fein);
+}
+.vt-verbindung.ist-offline { background: var(--err-bg); border-bottom-color: var(--err-line); }
+.vt-verbindung.ist-offline .vt-punkt { background: var(--falsch); animation: none; }
+
+/* Ladepunkt (einzige Endlosbewegung, nur als Warteanzeige) */
+.vt-punkt { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hervorhebung); animation: vt-puls 1.4s ease-in-out infinite; }
+@keyframes vt-puls { 50% { opacity: .3; } }
+
+/* ---------- Beitritt ---------- */
+.vt-beitritt { justify-content: flex-start; }
+.vt .vt-name { min-height: 56px; font-size: 18px; font-weight: 600; }
+
+/* ---------- Frage ---------- */
+.vt-runde { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); min-height: 24px; }
+.vt-runde .cap { font-size: var(--t-s); }
+.vt-frage > * + * { margin-top: var(--s2); }
+.vt-frage .h2 { font-size: 24px; line-height: 1.15; overflow-wrap: anywhere; }
+.vt-stichwahl { min-height: 24px; padding: 2px 8px; }
+
+/* ---------- Optionen ---------- */
+.vt .opt { min-height: 56px; padding-top: 10px; padding-bottom: 10px; font-size: var(--t-m); line-height: 1.3; }
+.vt .opt .ltr { width: 36px; height: 36px; font-size: var(--t-m); }
+.vt .opt-text { overflow-wrap: anywhere; }
+.vt-opt-beschreibung { display: block; margin-top: 2px; font-size: var(--t-s); font-weight: 400; color: var(--text2); }
+.vt .opt.aus { opacity: .5; }
+.vt .opt.aus .ltr { background: transparent; box-shadow: inset 0 0 0 1px var(--linie-mittel); }
+.vt-opts-vorschau { list-style: none; }
+.vt-opts-vorschau .opt { cursor: default; background: var(--flaeche); border-color: var(--linie-fein); }
+.vt-opts-vorschau .opt:hover { border-color: var(--linie-fein); }
+.vt-opts-vorschau .opt:active { transform: none; }
+.vt-haken { flex: none; width: 22px; height: 22px; color: var(--hervorhebung); }
+
+/* ---------- Absenden und Stimme ---------- */
+.vt-hinweis { min-height: 1.45em; text-align: center; }
+.vt-fehler { margin: 0; }
+.vt-abgegeben {
+  display: flex; align-items: center; gap: var(--s3); min-height: 56px; padding: var(--s3) var(--s4);
+  border: 1px solid var(--hervorhebung); border-radius: var(--r-s); background: var(--info-bg);
+}
+.vt-abgegeben .vt-haken { width: 28px; height: 28px; }
+.vt-abgegeben-titel { font-size: var(--t-l); font-weight: 700; line-height: 1.25; }
+.vt-warten {
+  display: flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 56px; padding: 0 var(--s4);
+  font-weight: 600; color: var(--text2); border: 1px dashed var(--linie-mittel); border-radius: var(--r-s);
+}
+
+/* ---------- Gewählte Option (eigene oder Team) ---------- */
+.vt-wahl {
+  display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4) var(--s3) var(--s3);
+  background: var(--flaeche-2); border: 1px solid var(--linie-mittel); border-radius: var(--r-s);
+}
+.vt-wahl-team { border-color: var(--hervorhebung); }
+.vt-ltr { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-s); background: var(--hervorhebung); color: var(--navy); font-size: var(--t-l); font-weight: 800; }
+.vt-wahl .cap { margin-bottom: 2px; }
+.vt-wahl-text { font-size: var(--t-l); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.vt-zahl { color: var(--beschriftung); font-weight: 600; }
+
+/* ---------- Kennzahlen ---------- */
+.vt-kpi-kopf { margin-bottom: var(--s2); }
+.vt-kpis { list-style: none; border-top: 1px solid var(--linie-fein); }
+.vt-kpi {
+  display: grid; grid-template-columns: 4px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s3);
+  min-height: 56px; padding: var(--s2) 0; border-bottom: 1px solid var(--linie-fein);
+}
+.vt-kpi-1 { --kc: var(--kpi-1); }
+.vt-kpi-2 { --kc: var(--kpi-2); }
+.vt-kpi-3 { --kc: var(--kpi-3); }
+.vt-kpi-marke { width: 4px; height: 32px; border-radius: 2px; background: var(--kc); }
+.vt-kpi-name { display: flex; flex-direction: column; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.vt-kpi-sub { font-size: var(--t-xs); font-weight: 400; color: var(--text3); }
+.vt-delta { font-size: var(--t-xl); font-weight: 800; line-height: 1; }
+.vt-delta.ist-plus { color: var(--richtig); }
+.vt-delta.ist-minus { color: var(--falsch); }
+.vt-delta.ist-null { color: var(--text3); }
+
+/* ---------- Verzögerte Effekte (Pink) ---------- */
+.vt-spaet-liste > * + * { margin-top: var(--s2); }
+.vt-spaet-kopf { font-size: var(--t-s); font-weight: 700; color: var(--warnung); line-height: 1.3; }
+.vt-spaet-text { margin-top: 2px; font-weight: 600; line-height: 1.35; }
+.vt-spaet-fuss { margin-top: var(--s1); font-size: var(--t-xs); line-height: 1.4; color: var(--text2); }
+
+/* ---------- Bilanz ---------- */
+.vt-ende { padding: var(--s3) var(--s4); border-radius: var(--r-s); background: var(--besonders); color: var(--weiss); }
+.vt-ende .cap { color: var(--text2); }
+.vt-ende-titel { margin-top: 2px; font-size: var(--t-l); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.vt-fuss-hinweis { margin-top: auto; text-align: center; color: var(--text3); }
+
+/* ---------- Große Handys: mehr Tippfläche ---------- */
+@media (min-height: 780px) {
+  .vt .opt { min-height: 64px; }
+}
+
+/* ---------- Kleine Höhen (360 × 640 und ähnlich) ---------- */
+@media (max-height: 720px) {
+  .shell-phone .shell-main.vt { --vt-pt: var(--s4); padding-bottom: var(--s3); }
+  .vt-phase { gap: var(--s4); }
+  .vt-abstimmung { gap: 10px; }
+  .vt-aktion { gap: 6px; }
+  .vt .h1 { font-size: 28px; }
+  .vt-frage .h2 { font-size: 21px; }
+  .vt-frage > * + * { margin-top: var(--s1); }
+  .vt .opt { padding-top: 6px; padding-bottom: 6px; gap: 10px; font-size: 15px; line-height: 1.25; }
+  .vt .opt .ltr { width: 32px; height: 32px; }
+  .vt-fehler { padding-top: var(--s2); padding-bottom: var(--s2); }
+  .vt .opts { gap: 6px; }
+  .vt-kpi { min-height: 48px; padding: 6px 0; }
+  .vt-abgegeben { padding-top: var(--s2); padding-bottom: var(--s2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vt-phase, .vt .opts.in .opt { animation: none; }
+  .vt-punkt { animation: none; }
+}

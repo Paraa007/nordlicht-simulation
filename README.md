@@ -1,0 +1,54 @@
+# Nordlicht-Simulation
+
+Live-Abstimmungsspiel für das KPMG-Recruiting-Event. Bis zu 50 Studierende spielen auf dem Handy ein Beraterteam für den erfundenen Mandanten Nordlicht GmbH. Sie stimmen über eine Proberunde und fünf Runden ab, der Beamer zeigt Frage, Stimmen und den Verlauf von Umsatz, Publicity und Kundenzufriedenheit. Die Moderation steuert den Ablauf von Hand.
+
+Verbindlich ist `docs/SPEZIFIKATION.md`. Dort stehen Spielregeln, Phasen, Protokoll und Aussehen.
+
+## Starten
+
+Voraussetzung ist Node.js 20.11 oder neuer.
+
+```
+cp .env.example .env     # CONTROL_PIN und APP_PASSWORD eintragen
+npm install
+npm start                # baut Oberfläche und Server, startet auf Port 3200
+```
+
+`npm run dev` startet den Server und Vite (Port 5273) mit Neuladen bei Änderungen. In `.env` legt `PUBLIC_BASE_URL` die Adresse im QR-Code fest, wenn die automatisch ermittelte nicht passt. `DEV_TOOLS=1` schaltet die Testseite frei, am Event bleibt der Wert auf 0.
+
+Beim Start zeigt die Konsole die Adressen im lokalen Netz. Der Spielstand liegt in `data/session.json` und überlebt einen Neustart.
+
+## Adressen
+
+| Adresse | Wer | Zugang |
+|---|---|---|
+| `/screen` | Beamer, 16:9 | Passwort einmal über `/screen#k=<Passwort>` oder das Passwortfeld |
+| `/vote` | Handys | QR-Code auf dem Beamer, darin stecken Session-Code und Passwort |
+| `/control` | Moderation | Passwort wie oben, dazu die PIN |
+| `/dev` | Tests | nur mit `DEV_TOOLS=1`; Steuerung, Beamer und bis zu sechs Handys auf einer Seite |
+
+`/` leitet auf `/screen` weiter.
+
+## Inhalte ändern
+
+Alle Texte, Optionen, Effekte, verzögerten Folgen und Enden stehen in `content/scenario.json`. Der Aufbau ist in der Spezifikation, Abschnitt 4, beschrieben. Nach dem Speichern liest der Server die Datei beim nächsten Reset in `/control` neu ein. Ist sie fehlerhaft, startet die neue Session mit dem bisherigen Inhalt und `/control` zeigt die Fehlermeldung an.
+
+## Prüfen
+
+```
+npm run typecheck
+npm test
+node scripts/durchlauf.mjs [http://localhost:3200]
+```
+
+`scripts/durchlauf.mjs` spielt gegen einen laufenden Server ein ganzes Spiel mit 12 Spielern durch und prüft nach jedem Schritt den Zustand: Mehrheit, Gleichstand mit Stichwahl, Gleichstand mit Override, Zurück und Weiter, verzögerte Folgen in Runde 3 und 4, geänderte Stimme, Neuverbindung, übersprungene Runde und ein Gerät mit altem Session-Code. PIN und Passwort liest das Skript aus `.env`. Achtung: Es setzt die laufende Session zurück.
+
+Mit `--halt=<Zustand>` bleibt das Skript stehen und hält die Verbindungen offen, zum Beispiel für Bildschirmfotos. Mögliche Zustände: `lobby`, `intro`, `voting`, `closed`, `probe`, `gleichstand`, `revealed`, `folge`, `reaction`, `final`. Beenden mit Strg+C.
+
+## Was Version 1 nicht kann
+
+Reaktionen erscheinen nur als Text-Baustein. Anrufe, Reels und Eilmeldungen als echte Medien kommen später. Es gibt keinen Timer, die Moderation schließt jede Abstimmung von Hand. Moderationsnotizen, Export und ein getrennter Probemodus fehlen ebenfalls.
+
+## Aufbau
+
+`shared/` enthält Typen, Schema und Spiellogik, `server/` Fastify und Socket.IO, `web/` die Oberfläche mit React und Vite. Das Designsystem der Event-Spiele liegt in `web/public/design/`, sein Leitfaden in `web/design-LEITFADEN.md`, damit er nicht öffentlich ausgeliefert wird.
