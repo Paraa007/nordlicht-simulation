@@ -55,7 +55,7 @@ code{font-family:var(--schrift);font-weight:600}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .uebersicht{table-layout:fixed;font-size:9.5pt;line-height:1.3}
 .uebersicht th,.uebersicht td{padding:0.9mm 2mm;text-align:left;vertical-align:top}
-.uebersicht .c-runde{width:22mm}.uebersicht .c-option{width:52mm}.uebersicht .c-wert{width:18mm}.uebersicht .c-wert:nth-last-of-type(2){width:26mm}.uebersicht .c-folge{width:44mm}
+.uebersicht .c-runde{width:22mm}.uebersicht .c-option{width:52mm}.uebersicht .c-wert{width:18mm}.uebersicht .c-wert:nth-last-of-type(1){width:30mm}.uebersicht .c-folge{width:44mm}
 .uebersicht thead th.num{white-space:normal}
 .uebersicht thead tr{background:var(--cobalt)}
 .uebersicht thead th{color:var(--weiss);font-weight:700;vertical-align:bottom;border-bottom:2px solid var(--weiss)}
@@ -79,7 +79,7 @@ td.null{color:var(--gedaempft);font-weight:400}
 /* Runden */
 .runden-start{padding-top:3.5mm;margin-top:3.5mm;border-top:1px solid var(--grau)}
 .runden-start > h2{margin-bottom:1mm}
-.runde{break-inside:avoid;padding:2.5mm 0 2.8mm;border-top:1px solid var(--grau)}
+.runde{break-inside:avoid;padding:1.6mm 0 1.8mm;border-top:1px solid var(--grau)}
 .runden-start > h2 + .runde{border-top:0;padding-top:1mm}
 .runde h3{margin-bottom:1mm}
 .marke{display:inline-block;margin-left:2mm;padding:0 2mm;font-size:9pt;font-weight:700;line-height:1.6;color:var(--weiss);background:var(--navy);border-radius:2px;vertical-align:2px}
@@ -125,37 +125,37 @@ td.null{color:var(--gedaempft);font-weight:400}
   <h2 id="t-uebersicht">Alle Runden auf einen Blick</h2>
   <table class="uebersicht">
     <caption class="sr-only">Punkte je Runde und Option</caption>
-    <colgroup><col class="c-runde"><col class="c-option"><col class="c-wert"><col class="c-wert"><col class="c-wert"><col class="c-folge"></colgroup>
-    <thead><tr><th scope="col">Runde</th><th scope="col">Option</th><th scope="col" class="num">Umsatz</th><th scope="col" class="num">Publicity</th><th scope="col" class="num">Kunden&shy;zufriedenheit</th><th scope="col">Spätfolge</th></tr></thead>
+    <colgroup><col class="c-runde"><col class="c-option"><col class="c-wert"><col class="c-wert"><col class="c-wert"></colgroup>
+    <thead><tr><th scope="col">Runde</th><th scope="col">Option</th><th scope="col" class="num">Umsatz</th><th scope="col" class="num">Publicity</th><th scope="col" class="num">Kunden&shy;zufriedenheit</th></tr></thead>
 <tbody class="ist-probe">
-<tr><th scope="rowgroup" rowspan="3"><b>Proberunde: Kick-off</b><span class="zusatz">zählt nicht</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Kaffee &amp; Smalltalk</span></div></td><td class="num null" data-r="0" data-o="A" data-k="U" data-v="0">±0</td><td class="num null" data-r="0" data-o="A" data-k="P" data-v="0">±0</td><td class="num plus" data-r="0" data-o="A" data-k="Z" data-v="5">+5</td><td class="folge"><span class="leer">keine</span></td></tr>
-<tr><td><div class="opt"><span class="buchstabe">B</span><span>Direkt ins Thema</span></div></td><td class="num plus" data-r="0" data-o="B" data-k="U" data-v="5">+5</td><td class="num null" data-r="0" data-o="B" data-k="P" data-v="0">±0</td><td class="num null" data-r="0" data-o="B" data-k="Z" data-v="0">±0</td><td class="folge"><span class="leer">keine</span></td></tr>
-<tr><td><div class="opt"><span class="buchstabe">C</span><span>KI-Demo zum Einstieg</span></div></td><td class="num null" data-r="0" data-o="C" data-k="U" data-v="0">±0</td><td class="num plus" data-r="0" data-o="C" data-k="P" data-v="5">+5</td><td class="num null" data-r="0" data-o="C" data-k="Z" data-v="0">±0</td><td class="folge"><span class="leer">keine</span></td></tr>
+<tr><th scope="rowgroup" rowspan="3"><b>Proberunde: Kick-off</b><span class="zusatz">zählt nicht</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Kaffee &amp; Smalltalk</span></div></td><td class="num null" data-r="0" data-o="A" data-k="U" data-v="0">±0</td><td class="num null" data-r="0" data-o="A" data-k="P" data-v="0">±0</td><td class="num plus" data-r="0" data-o="A" data-k="Z" data-v="5">+5</td></tr>
+<tr><td><div class="opt"><span class="buchstabe">B</span><span>Direkt ins Thema</span></div></td><td class="num plus" data-r="0" data-o="B" data-k="U" data-v="5">+5</td><td class="num null" data-r="0" data-o="B" data-k="P" data-v="0">±0</td><td class="num null" data-r="0" data-o="B" data-k="Z" data-v="0">±0</td></tr>
+<tr><td><div class="opt"><span class="buchstabe">C</span><span>KI-Demo zum Einstieg</span></div></td><td class="num null" data-r="0" data-o="C" data-k="U" data-v="0">±0</td><td class="num plus" data-r="0" data-o="C" data-k="P" data-v="5">+5</td><td class="num null" data-r="0" data-o="C" data-k="Z" data-v="0">±0</td></tr>
 </tbody>
 <tbody class="">
-<tr><th scope="rowgroup" rowspan="3"><b>Runde 1</b><span class="zusatz">Angebot</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Lösung in 2 Wochen versprechen</span></div></td><td class="num plus" data-r="1" data-o="A" data-k="U" data-v="10">+10</td><td class="num plus" data-r="1" data-o="A" data-k="P" data-v="5">+5</td><td class="num plus" data-r="1" data-o="A" data-k="Z" data-v="5">+5</td><td class="folge">Runde 3: Kundenzufriedenheit <span class="minus">−10</span></td></tr>
-<tr><td><div class="opt"><span class="buchstabe">B</span><span>Ehrlicher Pilot</span></div></td><td class="num plus" data-r="1" data-o="B" data-k="U" data-v="5">+5</td><td class="num null" data-r="1" data-o="B" data-k="P" data-v="0">±0</td><td class="num plus" data-r="1" data-o="B" data-k="Z" data-v="10">+10</td><td class="folge"><span class="leer">keine</span></td></tr>
-<tr><td><div class="opt"><span class="buchstabe">C</span><span>Große Transformation verkaufen</span></div></td><td class="num plus" data-r="1" data-o="C" data-k="U" data-v="15">+15</td><td class="num null" data-r="1" data-o="C" data-k="P" data-v="0">±0</td><td class="num minus" data-r="1" data-o="C" data-k="Z" data-v="-10">−10</td><td class="folge"><span class="leer">keine</span></td></tr>
+<tr><th scope="rowgroup" rowspan="3"><b>Runde 1</b><span class="zusatz">Angebot</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Lösung in 2 Wochen versprechen</span></div></td><td class="num plus" data-r="1" data-o="A" data-k="U" data-v="10">+10</td><td class="num plus" data-r="1" data-o="A" data-k="P" data-v="5">+5</td><td class="num plus" data-r="1" data-o="A" data-k="Z" data-v="5">+5</td></tr>
+<tr><td><div class="opt"><span class="buchstabe">B</span><span>Ehrlicher Pilot</span></div></td><td class="num plus" data-r="1" data-o="B" data-k="U" data-v="5">+5</td><td class="num null" data-r="1" data-o="B" data-k="P" data-v="0">±0</td><td class="num plus" data-r="1" data-o="B" data-k="Z" data-v="10">+10</td></tr>
+<tr><td><div class="opt"><span class="buchstabe">C</span><span>Große Transformation verkaufen</span></div></td><td class="num plus" data-r="1" data-o="C" data-k="U" data-v="15">+15</td><td class="num null" data-r="1" data-o="C" data-k="P" data-v="0">±0</td><td class="num minus" data-r="1" data-o="C" data-k="Z" data-v="-10">−10</td></tr>
 </tbody>
 <tbody class="">
-<tr><th scope="rowgroup" rowspan="3"><b>Runde 2</b><span class="zusatz">Daten</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Trotzdem nutzen, geht schneller</span></div></td><td class="num plus" data-r="2" data-o="A" data-k="U" data-v="5">+5</td><td class="num null" data-r="2" data-o="A" data-k="P" data-v="0">±0</td><td class="num plus" data-r="2" data-o="A" data-k="Z" data-v="5">+5</td><td class="folge">Runde 4: Publicity <span class="minus">−20</span>, Kundenzufriedenheit <span class="minus">−15</span></td></tr>
-<tr><td><div class="opt"><span class="buchstabe">B</span><span>Erst anonymisieren (+1 Woche)</span></div></td><td class="num minus" data-r="2" data-o="B" data-k="U" data-v="-5">−5</td><td class="num null" data-r="2" data-o="B" data-k="P" data-v="0">±0</td><td class="num null" data-r="2" data-o="B" data-k="Z" data-v="0">±0</td><td class="folge"><span class="leer">keine</span></td></tr>
-<tr><td><div class="opt"><span class="buchstabe">C</span><span>Datenprozess mit Mandant aufbauen</span></div></td><td class="num plus" data-r="2" data-o="C" data-k="U" data-v="10">+10</td><td class="num null" data-r="2" data-o="C" data-k="P" data-v="0">±0</td><td class="num plus" data-r="2" data-o="C" data-k="Z" data-v="10">+10</td><td class="folge"><span class="leer">keine</span></td></tr>
+<tr><th scope="rowgroup" rowspan="3"><b>Runde 2</b><span class="zusatz">Daten</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Trotzdem nutzen, geht schneller</span></div></td><td class="num plus" data-r="2" data-o="A" data-k="U" data-v="5">+5</td><td class="num null" data-r="2" data-o="A" data-k="P" data-v="0">±0</td><td class="num plus" data-r="2" data-o="A" data-k="Z" data-v="5">+5</td></tr>
+<tr><td><div class="opt"><span class="buchstabe">B</span><span>Erst anonymisieren (+1 Woche)</span></div></td><td class="num minus" data-r="2" data-o="B" data-k="U" data-v="-5">−5</td><td class="num null" data-r="2" data-o="B" data-k="P" data-v="0">±0</td><td class="num null" data-r="2" data-o="B" data-k="Z" data-v="0">±0</td></tr>
+<tr><td><div class="opt"><span class="buchstabe">C</span><span>Datenprozess mit Mandant aufbauen</span></div></td><td class="num plus" data-r="2" data-o="C" data-k="U" data-v="10">+10</td><td class="num null" data-r="2" data-o="C" data-k="P" data-v="0">±0</td><td class="num plus" data-r="2" data-o="C" data-k="Z" data-v="10">+10</td></tr>
 </tbody>
 <tbody class="">
-<tr><th scope="rowgroup" rowspan="3"><b>Runde 3</b><span class="zusatz">KI-Fehler</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Leise beheben</span></div></td><td class="num null" data-r="3" data-o="A" data-k="U" data-v="0">±0</td><td class="num null" data-r="3" data-o="A" data-k="P" data-v="0">±0</td><td class="num null" data-r="3" data-o="A" data-k="Z" data-v="0">±0</td><td class="folge">Runde 4: Publicity <span class="minus">−10</span></td></tr>
-<tr><td><div class="opt"><span class="buchstabe">B</span><span>Mandanten sofort informieren</span></div></td><td class="num null" data-r="3" data-o="B" data-k="U" data-v="0">±0</td><td class="num null" data-r="3" data-o="B" data-k="P" data-v="0">±0</td><td class="num plus" data-r="3" data-o="B" data-k="Z" data-v="10">+10</td><td class="folge"><span class="leer">keine</span></td></tr>
-<tr><td><div class="opt"><span class="buchstabe">C</span><span>Bot komplett abschalten</span></div></td><td class="num minus" data-r="3" data-o="C" data-k="U" data-v="-5">−5</td><td class="num null" data-r="3" data-o="C" data-k="P" data-v="0">±0</td><td class="num minus" data-r="3" data-o="C" data-k="Z" data-v="-10">−10</td><td class="folge"><span class="leer">keine</span></td></tr>
+<tr><th scope="rowgroup" rowspan="3"><b>Runde 3</b><span class="zusatz">KI-Fehler</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Leise beheben</span></div></td><td class="num null" data-r="3" data-o="A" data-k="U" data-v="0">±0</td><td class="num null" data-r="3" data-o="A" data-k="P" data-v="0">±0</td><td class="num null" data-r="3" data-o="A" data-k="Z" data-v="0">±0</td></tr>
+<tr><td><div class="opt"><span class="buchstabe">B</span><span>Mandanten sofort informieren</span></div></td><td class="num null" data-r="3" data-o="B" data-k="U" data-v="0">±0</td><td class="num null" data-r="3" data-o="B" data-k="P" data-v="0">±0</td><td class="num plus" data-r="3" data-o="B" data-k="Z" data-v="10">+10</td></tr>
+<tr><td><div class="opt"><span class="buchstabe">C</span><span>Bot komplett abschalten</span></div></td><td class="num minus" data-r="3" data-o="C" data-k="U" data-v="-5">−5</td><td class="num null" data-r="3" data-o="C" data-k="P" data-v="0">±0</td><td class="num minus" data-r="3" data-o="C" data-k="Z" data-v="-10">−10</td></tr>
 </tbody>
 <tbody class="">
-<tr><th scope="rowgroup" rowspan="3"><b>Runde 4</b><span class="zusatz">Presse</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Interview, KPMG im Fokus</span></div></td><td class="num null" data-r="4" data-o="A" data-k="U" data-v="0">±0</td><td class="num plus" data-r="4" data-o="A" data-k="P" data-v="10">+10</td><td class="num minus" data-r="4" data-o="A" data-k="Z" data-v="-10">−10</td><td class="folge"><span class="leer">keine</span></td></tr>
-<tr><td><div class="opt"><span class="buchstabe">B</span><span>Mandant im Rampenlicht</span></div></td><td class="num null" data-r="4" data-o="B" data-k="U" data-v="0">±0</td><td class="num plus" data-r="4" data-o="B" data-k="P" data-v="10">+10</td><td class="num plus" data-r="4" data-o="B" data-k="Z" data-v="10">+10</td><td class="folge"><span class="leer">keine</span></td></tr>
-<tr><td><div class="opt"><span class="buchstabe">C</span><span>Kein Kommentar</span></div></td><td class="num null" data-r="4" data-o="C" data-k="U" data-v="0">±0</td><td class="num minus" data-r="4" data-o="C" data-k="P" data-v="-5">−5</td><td class="num null" data-r="4" data-o="C" data-k="Z" data-v="0">±0</td><td class="folge"><span class="leer">keine</span></td></tr>
+<tr><th scope="rowgroup" rowspan="3"><b>Runde 4</b><span class="zusatz">Presse</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Interview, KPMG im Fokus</span></div></td><td class="num null" data-r="4" data-o="A" data-k="U" data-v="0">±0</td><td class="num plus" data-r="4" data-o="A" data-k="P" data-v="10">+10</td><td class="num minus" data-r="4" data-o="A" data-k="Z" data-v="-10">−10</td></tr>
+<tr><td><div class="opt"><span class="buchstabe">B</span><span>Mandant im Rampenlicht</span></div></td><td class="num null" data-r="4" data-o="B" data-k="U" data-v="0">±0</td><td class="num plus" data-r="4" data-o="B" data-k="P" data-v="10">+10</td><td class="num plus" data-r="4" data-o="B" data-k="Z" data-v="10">+10</td></tr>
+<tr><td><div class="opt"><span class="buchstabe">C</span><span>Kein Kommentar</span></div></td><td class="num null" data-r="4" data-o="C" data-k="U" data-v="0">±0</td><td class="num minus" data-r="4" data-o="C" data-k="P" data-v="-5">−5</td><td class="num null" data-r="4" data-o="C" data-k="Z" data-v="0">±0</td></tr>
 </tbody>
 <tbody class="">
-<tr><th scope="rowgroup" rowspan="3"><b>Runde 5</b><span class="zusatz">Abschluss</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Sofort Upselling</span></div></td><td class="num plus" data-r="5" data-o="A" data-k="U" data-v="15">+15</td><td class="num null" data-r="5" data-o="A" data-k="P" data-v="0">±0</td><td class="num minus" data-r="5" data-o="A" data-k="Z" data-v="-10">−10</td><td class="folge"><span class="leer">keine</span></td></tr>
-<tr><td><div class="opt"><span class="buchstabe">B</span><span>Mitarbeitende schulen</span></div></td><td class="num plus" data-r="5" data-o="B" data-k="U" data-v="10">+10</td><td class="num plus" data-r="5" data-o="B" data-k="P" data-v="5">+5</td><td class="num plus" data-r="5" data-o="B" data-k="Z" data-v="15">+15</td><td class="folge"><span class="leer">keine</span></td></tr>
-<tr><td><div class="opt"><span class="buchstabe">C</span><span>Übergabe und Ende</span></div></td><td class="num null" data-r="5" data-o="C" data-k="U" data-v="0">±0</td><td class="num null" data-r="5" data-o="C" data-k="P" data-v="0">±0</td><td class="num plus" data-r="5" data-o="C" data-k="Z" data-v="5">+5</td><td class="folge"><span class="leer">keine</span></td></tr>
+<tr><th scope="rowgroup" rowspan="3"><b>Runde 5</b><span class="zusatz">Abschluss</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Sofort Upselling</span></div></td><td class="num plus" data-r="5" data-o="A" data-k="U" data-v="15">+15</td><td class="num null" data-r="5" data-o="A" data-k="P" data-v="0">±0</td><td class="num minus" data-r="5" data-o="A" data-k="Z" data-v="-10">−10</td></tr>
+<tr><td><div class="opt"><span class="buchstabe">B</span><span>Mitarbeitende schulen</span></div></td><td class="num plus" data-r="5" data-o="B" data-k="U" data-v="10">+10</td><td class="num plus" data-r="5" data-o="B" data-k="P" data-v="5">+5</td><td class="num plus" data-r="5" data-o="B" data-k="Z" data-v="15">+15</td></tr>
+<tr><td><div class="opt"><span class="buchstabe">C</span><span>Übergabe und Ende</span></div></td><td class="num null" data-r="5" data-o="C" data-k="U" data-v="0">±0</td><td class="num null" data-r="5" data-o="C" data-k="P" data-v="0">±0</td><td class="num plus" data-r="5" data-o="C" data-k="Z" data-v="5">+5</td></tr>
 </tbody>
   </table>
 </section>
@@ -187,8 +187,7 @@ td.null{color:var(--gedaempft);font-weight:400}
     <caption class="sr-only">Optionen in Runde 1 und ihre Punkte</caption>
     <thead><tr><th scope="col">Option</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
     <tbody>
-<tr class="hat-folge"><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Lösung in 2 Wochen versprechen</b></div></th><td class="num plus" data-r="1" data-o="A" data-k="U" data-v="10">+10</td><td class="num plus" data-r="1" data-o="A" data-k="P" data-v="5">+5</td><td class="num plus" data-r="1" data-o="A" data-k="Z" data-v="5">+5</td></tr>
-<tr class="folgezeile"><td colspan="4"><span class="spaetfolge">Spätfolge in Runde 3: Kundenzufriedenheit <span class="minus">−10</span>, Zeitdruck: Der KI-Fehler trifft härter</span></td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Lösung in 2 Wochen versprechen</b></div></th><td class="num plus" data-r="1" data-o="A" data-k="U" data-v="10">+10</td><td class="num plus" data-r="1" data-o="A" data-k="P" data-v="5">+5</td><td class="num plus" data-r="1" data-o="A" data-k="Z" data-v="5">+5</td></tr>
 <tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><b>Ehrlicher Pilot</b></div></th><td class="num plus" data-r="1" data-o="B" data-k="U" data-v="5">+5</td><td class="num null" data-r="1" data-o="B" data-k="P" data-v="0">±0</td><td class="num plus" data-r="1" data-o="B" data-k="Z" data-v="10">+10</td></tr>
 <tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>Große Transformation verkaufen</b></div></th><td class="num plus" data-r="1" data-o="C" data-k="U" data-v="15">+15</td><td class="num null" data-r="1" data-o="C" data-k="P" data-v="0">±0</td><td class="num minus" data-r="1" data-o="C" data-k="Z" data-v="-10">−10</td></tr>
     </tbody>
@@ -204,8 +203,7 @@ td.null{color:var(--gedaempft);font-weight:400}
     <caption class="sr-only">Optionen in Runde 2 und ihre Punkte</caption>
     <thead><tr><th scope="col">Option</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
     <tbody>
-<tr class="hat-folge"><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Trotzdem nutzen, geht schneller</b></div></th><td class="num plus" data-r="2" data-o="A" data-k="U" data-v="5">+5</td><td class="num null" data-r="2" data-o="A" data-k="P" data-v="0">±0</td><td class="num plus" data-r="2" data-o="A" data-k="Z" data-v="5">+5</td></tr>
-<tr class="folgezeile"><td colspan="4"><span class="spaetfolge">Spätfolge in Runde 4: Publicity <span class="minus">−20</span>, Kundenzufriedenheit <span class="minus">−15</span>, Datenschutz-Panne wird publik</span></td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Trotzdem nutzen, geht schneller</b></div></th><td class="num plus" data-r="2" data-o="A" data-k="U" data-v="5">+5</td><td class="num null" data-r="2" data-o="A" data-k="P" data-v="0">±0</td><td class="num plus" data-r="2" data-o="A" data-k="Z" data-v="5">+5</td></tr>
 <tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><b>Erst anonymisieren (+1 Woche)</b></div></th><td class="num minus" data-r="2" data-o="B" data-k="U" data-v="-5">−5</td><td class="num null" data-r="2" data-o="B" data-k="P" data-v="0">±0</td><td class="num null" data-r="2" data-o="B" data-k="Z" data-v="0">±0</td></tr>
 <tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>Datenprozess mit Mandant aufbauen</b></div></th><td class="num plus" data-r="2" data-o="C" data-k="U" data-v="10">+10</td><td class="num null" data-r="2" data-o="C" data-k="P" data-v="0">±0</td><td class="num plus" data-r="2" data-o="C" data-k="Z" data-v="10">+10</td></tr>
     </tbody>
@@ -221,13 +219,12 @@ td.null{color:var(--gedaempft);font-weight:400}
     <caption class="sr-only">Optionen in Runde 3 und ihre Punkte</caption>
     <thead><tr><th scope="col">Option</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
     <tbody>
-<tr class="hat-folge"><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Leise beheben</b></div></th><td class="num null" data-r="3" data-o="A" data-k="U" data-v="0">±0</td><td class="num null" data-r="3" data-o="A" data-k="P" data-v="0">±0</td><td class="num null" data-r="3" data-o="A" data-k="Z" data-v="0">±0</td></tr>
-<tr class="folgezeile"><td colspan="4"><span class="spaetfolge">Spätfolge in Runde 4: Publicity <span class="minus">−10</span>, Vertuschter Fehler landet in der Zeitung</span></td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Leise beheben</b></div></th><td class="num null" data-r="3" data-o="A" data-k="U" data-v="0">±0</td><td class="num null" data-r="3" data-o="A" data-k="P" data-v="0">±0</td><td class="num null" data-r="3" data-o="A" data-k="Z" data-v="0">±0</td></tr>
 <tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><b>Mandanten sofort informieren</b></div></th><td class="num null" data-r="3" data-o="B" data-k="U" data-v="0">±0</td><td class="num null" data-r="3" data-o="B" data-k="P" data-v="0">±0</td><td class="num plus" data-r="3" data-o="B" data-k="Z" data-v="10">+10</td></tr>
 <tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>Bot komplett abschalten</b></div></th><td class="num minus" data-r="3" data-o="C" data-k="U" data-v="-5">−5</td><td class="num null" data-r="3" data-o="C" data-k="P" data-v="0">±0</td><td class="num minus" data-r="3" data-o="C" data-k="Z" data-v="-10">−10</td></tr>
     </tbody>
   </table>
-  <p class="eingehend">Hier wirken auch Spätfolgen früherer Runden, falls dort gewählt: Runde 1, Option A (Kundenzufriedenheit <span class="minus">−10</span>).</p>
+  
 </section>
 
 <section class="runde" aria-labelledby="runde-4">
@@ -243,7 +240,7 @@ td.null{color:var(--gedaempft);font-weight:400}
 <tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>Kein Kommentar</b></div></th><td class="num null" data-r="4" data-o="C" data-k="U" data-v="0">±0</td><td class="num minus" data-r="4" data-o="C" data-k="P" data-v="-5">−5</td><td class="num null" data-r="4" data-o="C" data-k="Z" data-v="0">±0</td></tr>
     </tbody>
   </table>
-  <p class="eingehend">Hier wirken auch Spätfolgen früherer Runden, falls dort gewählt: Runde 2, Option A (Publicity <span class="minus">−20</span>, Kundenzufriedenheit <span class="minus">−15</span>); Runde 3, Option A (Publicity <span class="minus">−10</span>).</p>
+  
 </section>
 
 <section class="runde" aria-labelledby="runde-5">
@@ -263,19 +260,6 @@ td.null{color:var(--gedaempft);font-weight:400}
 </section>
 </section>
 
-<section class="abschnitt aendern" aria-labelledby="t-aendern">
-  <h2 id="t-aendern">Enden und Fazit</h2>
-  
-  <table class="optionen enden">
-    <caption class="sr-only">Enden mit Bedingungen</caption>
-    <thead><tr><th scope="col">Bedingung</th><th scope="col">Schlagzeile</th><th scope="col">Fazit</th></tr></thead>
-    <tbody>
-<tr><th scope="row">Durchschnitt der Endwerte mindestens 65 und in Runde 2 nicht Option A gewählt</th><td>Nordlicht-Chatbot: Mittelständler zeigt, wie KI-Service geht</td><td>Ihr habt uns ehrlich beraten, gerne wieder.</td></tr>
-<tr><th scope="row">Durchschnitt der Endwerte unter 45</th><td>Kundendaten im Chatbot: Datenschutzpanne bei Nordlicht</td><td>Schnell war es, aber zu welchem Preis?</td></tr>
-<tr><th scope="row">in allen anderen Fällen</th><td>Nordlicht testet KI im Kundenservice</td><td>Solide, aber da wäre mehr drin gewesen.</td></tr>
-    </tbody>
-  </table>
-</section>
 </main>
 </div>
 </body>

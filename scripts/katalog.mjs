@@ -93,6 +93,9 @@ const wertZelle = (r, o, k) => {
   return `<td class="num ${klasse(v)}" data-r="${r.id}" data-o="${o.key}" data-k="${k.key}" data-v="${v}">${zahl(v)}</td>`;
 };
 
+// Spätfolgen stehen nicht im Katalog (Wunsch vom 10.12.2026). Mit true kommen Spalte und Zeilen zurück.
+const MIT_SPAETFOLGEN = false;
+
 const folgeKurz = (o) =>
   (o.delayed ?? []).map((d) => `${rundenName(d.round)}: ${effektText(d.effects)}`).join('<br>') ||
   '<span class="leer">keine</span>';
@@ -108,7 +111,7 @@ const uebersichtZeilen = rounds
           `<tr>${i === 0 ? `<th scope="rowgroup" rowspan="${r.options.length}">${kopf}</th>` : ''}` +
           `<td><div class="opt"><span class="buchstabe">${esc(o.key)}</span><span>${esc(o.label)}</span></div></td>` +
           kpis.map((k) => wertZelle(r, o, k)).join('') +
-          `<td class="folge">${folgeKurz(o)}</td></tr>`,
+          `${MIT_SPAETFOLGEN ? `<td class="folge">${folgeKurz(o)}</td>` : ''}</tr>`,
       )
       .join('\n');
     return `<tbody class="${r.practice ? 'ist-probe' : ''}">\n${zeilen}\n</tbody>`;
@@ -123,7 +126,7 @@ const rundenBlock = (r) => {
     : `Runde ${r.id}: ${esc(r.title)}`;
   const zeilen = r.options
     .map((o) => {
-      const folgen = (o.delayed ?? [])
+      const folgen = (MIT_SPAETFOLGEN ? (o.delayed ?? []) : [])
         .map((d) => `<span class="spaetfolge">Spätfolge in ${rundenName(d.round)}: ${effektText(d.effects)}, ${esc(d.text)}</span>`)
         .join('');
       return (
@@ -149,7 +152,7 @@ const rundenBlock = (r) => {
 ${zeilen}
     </tbody>
   </table>
-  ${rein ? `<p class="eingehend">Hier wirken auch Spätfolgen früherer Runden, falls dort gewählt: ${rein}.</p>` : ''}
+  ${MIT_SPAETFOLGEN && rein ? `<p class="eingehend">Hier wirken auch Spätfolgen früherer Runden, falls dort gewählt: ${rein}.</p>` : ''}
 </section>`;
 };
 
@@ -237,7 +240,7 @@ code{font-family:var(--schrift);font-weight:600}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .uebersicht{table-layout:fixed;font-size:9.5pt;line-height:1.3}
 .uebersicht th,.uebersicht td{padding:0.9mm 2mm;text-align:left;vertical-align:top}
-.uebersicht .c-runde{width:22mm}.uebersicht .c-option{width:52mm}.uebersicht .c-wert{width:18mm}.uebersicht .c-wert:nth-last-of-type(2){width:26mm}.uebersicht .c-folge{width:44mm}
+.uebersicht .c-runde{width:22mm}.uebersicht .c-option{width:52mm}.uebersicht .c-wert{width:18mm}.uebersicht .c-wert:nth-last-of-type(${MIT_SPAETFOLGEN ? 2 : 1}){width:30mm}.uebersicht .c-folge{width:44mm}
 .uebersicht thead th.num{white-space:normal}
 .uebersicht thead tr{background:var(--cobalt)}
 .uebersicht thead th{color:var(--weiss);font-weight:700;vertical-align:bottom;border-bottom:2px solid var(--weiss)}
@@ -261,7 +264,7 @@ td.null{color:var(--gedaempft);font-weight:400}
 /* Runden */
 .runden-start{padding-top:3.5mm;margin-top:3.5mm;border-top:1px solid var(--grau)}
 .runden-start > h2{margin-bottom:1mm}
-.runde{break-inside:avoid;padding:2.5mm 0 2.8mm;border-top:1px solid var(--grau)}
+.runde{break-inside:avoid;padding:1.6mm 0 1.8mm;border-top:1px solid var(--grau)}
 .runden-start > h2 + .runde{border-top:0;padding-top:1mm}
 .runde h3{margin-bottom:1mm}
 .marke{display:inline-block;margin-left:2mm;padding:0 2mm;font-size:9pt;font-weight:700;line-height:1.6;color:var(--weiss);background:var(--navy);border-radius:2px;vertical-align:2px}
@@ -305,8 +308,8 @@ td.null{color:var(--gedaempft);font-weight:400}
   <h2 id="t-uebersicht">Alle Runden auf einen Blick</h2>
   <table class="uebersicht">
     <caption class="sr-only">Punkte je Runde und Option</caption>
-    <colgroup><col class="c-runde"><col class="c-option">${kpis.map(() => '<col class="c-wert">').join('')}<col class="c-folge"></colgroup>
-    <thead><tr><th scope="col">Runde</th><th scope="col">Option</th>${kpis.map((k) => `<th scope="col" class="num">${kopfLabel(k.label)}</th>`).join('')}<th scope="col">Spätfolge</th></tr></thead>
+    <colgroup><col class="c-runde"><col class="c-option">${kpis.map(() => '<col class="c-wert">').join('')}${MIT_SPAETFOLGEN ? '<col class="c-folge">' : ''}</colgroup>
+    <thead><tr><th scope="col">Runde</th><th scope="col">Option</th>${kpis.map((k) => `<th scope="col" class="num">${kopfLabel(k.label)}</th>`).join('')}${MIT_SPAETFOLGEN ? '<th scope="col">Spätfolge</th>' : ''}</tr></thead>
 ${uebersichtZeilen}
   </table>
 </section>
@@ -316,10 +319,6 @@ ${uebersichtZeilen}
 ${rounds.map(rundenBlock).join('\n')}
 </section>
 
-<section class="abschnitt aendern" aria-labelledby="t-aendern">
-  <h2 id="t-aendern">Enden und Fazit</h2>
-  ${endenTabelle}
-</section>
 </main>
 </div>
 </body>
