@@ -160,7 +160,7 @@ export function ControlView({
   const noVotes = state.phase === 'closed' && !state.votes?.winner && !tie;
   let hint: string | null = null;
   if (tie) {
-    hint = `Gleichstand zwischen ${listKeys(tie)}. Legt unter „Eingreifen“ eine Option fest, dann geht es weiter.`;
+    hint = `Gleichstand zwischen ${listKeys(tie)}. Legt unter „Eingreifen“ eine Option fest, dann kommt der Verlauf.`;
   } else if (noVotes) {
     hint = 'Es gibt keine Stimme. Legt unter „Eingreifen“ eine Option fest oder überspringt die Runde.';
   } else if (state.phase === 'final') {
@@ -253,7 +253,7 @@ export function ControlView({
                           {confirm === key ? (
                             <ConfirmRow
                               question={`Option ${o.key} festlegen?`}
-                              detail={`${o.label}. ${state.phase === 'voting' ? 'Die Abstimmung wird damit geschlossen.' : 'Sie gilt dann als Entscheidung der Runde.'}`}
+                              detail={`${o.label}. ${state.phase === 'voting' ? 'Die Abstimmung wird damit geschlossen, danach kommt der Verlauf.' : 'Sie gilt dann als Entscheidung der Runde, danach kommt der Verlauf.'}`}
                               confirmLabel={`${o.key} festlegen`}
                               disabled={locked || !control.canOverride}
                               onConfirm={() => act({ type: 'override', option: o.key })}
@@ -278,7 +278,7 @@ export function ControlView({
                     })}
                   </ul>
                   {!control.canOverride && (
-                    <p className="ctl-klein">Geht, solange abgestimmt wird oder die Abstimmung geschlossen ist.</p>
+                    <p className="ctl-klein">Geht während der Abstimmung und bei Gleichstand. Im Verlauf erst mit Zurück.</p>
                   )}
                 </div>
 

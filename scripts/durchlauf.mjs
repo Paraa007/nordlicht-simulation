@@ -6,8 +6,13 @@
 //
 // Adresse: Standard http://localhost:3200
 // --halt=<Schritt>: bleibt im genannten Zustand stehen und hält die Verbindungen offen (Ende mit Strg+C).
-// Schritte: lobby, intro, voting, closed, probe, gleichstand, revealed, folge, reaction, final
-//   (probe: Proberunde aufgelöst, revealed: Runde 2, folge: Runde 4 mit Spätfolge aus 2A, reaction: Runde 2)
+// Schritte: lobby, intro, voting, probe, gleichstand, revealed, folge, final
+//   (probe: Verlauf der Proberunde, gleichstand: Runde 1 geschlossen ohne Sieger,
+//    revealed: Verlauf von Runde 2, folge: Verlauf von Runde 4 mit Spätfolge aus 2A)
+//
+// Ablauf je Runde: intro → voting → Schließen → revealed (Verlauf). Nur bei Gleichstand bleibt die Runde
+// in closed, bis die Moderation per Override festlegt. Reaktionen sind in content/scenario.json
+// ausgeschaltet (showReactions: false), das Skript prüft, dass keine Reaktion erscheint.
 //
 // Achtung: Das Skript setzt die laufende Session zurück und trägt Testnamen ins Namensarchiv ein
 // (data/teilnehmende.json). Wegräumen in /control oder mit der Aktion clearParticipants.
@@ -16,7 +21,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { io } from 'socket.io-client';
 
-const HALTS = ['lobby', 'intro', 'voting', 'closed', 'probe', 'gleichstand', 'revealed', 'folge', 'reaction', 'final'];
+const HALTS = ['lobby', 'intro', 'voting', 'probe', 'gleichstand', 'revealed', 'folge', 'final'];
 const STALE = 'Diese Session ist vorbei. Bitte scannt den aktuellen QR-Code.';
 const NAMES = ['Anna', 'Ben', 'Clara', 'David', 'Emma', 'Felix', 'Greta', 'Hannes', 'Ida', 'Jonas', 'Klara', 'Leon'];
 
@@ -201,21 +206,28 @@ async function openVoting(index, allowed) {
   eq(ctrl.control.nextLabel, 'Abstimmung schließen', 'nextLabel in voting');
 }
 
-/** Von closed (mit Sieger) über revealed und reaction bis zum intro der nächsten Runde */
-async function revealAndLeave(index, after, delayed, reactionType, nextIndex, haltName = null) {
-  let s = await step({ type: 'next' }, `revealed Runde ${index}`, (st) => st.phase === 'revealed' && st.round?.index === index);
+/** Verlauf einer Runde prüfen (Phase revealed, ohne Reaktion) */
+function expectRevealed(s, index, after, delayed) {
+  eq([s.phase, s.round?.index, s.reaction], ['revealed', index, null], `Verlauf Runde ${index}`);
   eq(s.reveal.after, after, `Werte nach Runde ${index}`);
   eq(s.reveal.delayed, delayed, `verzögerte Effekte in Runde ${index}`);
   expectKpis(s, after);
-  if (haltName) await haltHere(haltName);
-  eq(ctrl.control.nextLabel, 'Reaktion zeigen', 'nextLabel in revealed');
-  s = await step({ type: 'next' }, `reaction Runde ${index}`, (st) => st.phase === 'reaction');
-  eq(s.reaction?.type, reactionType, 'Art der Reaktion');
-  check(s.reveal !== null, 'reveal fehlt in reaction');
-  if (nextIndex === null) return s;
-  s = await step({ type: 'next' }, `intro Runde ${nextIndex}`, (st) => st.phase === 'intro' && st.round?.index === nextIndex);
+}
+
+/** Aus dem Verlauf mit "Nächste Runde" ins intro der nächsten Runde, ohne Reaktion dazwischen */
+async function leaveRound(nextIndex) {
+  eq([ctrl.control.canNext, ctrl.control.nextLabel], [true, 'Nächste Runde'], 'ControlState im Verlauf');
+  const s = await step({ type: 'next' }, `intro Runde ${nextIndex}`, (st) => st.phase === 'intro' && st.round?.index === nextIndex);
   eq(s.votes, null, 'votes in intro');
   check(s.reveal === null && s.reaction === null, 'reveal/reaction in intro nicht leer');
+  return s;
+}
+
+/** Abstimmung mit klarer Mehrheit schließen: direkt der Verlauf, kein Zwischenschritt */
+async function closeToReveal(index, winner, after, delayed) {
+  const s = await step({ type: 'next' }, `Verlauf Runde ${index}`, (st) => st.phase !== 'voting');
+  eq([s.votes.winner, s.votes.tie, s.votes.overridden], [winner, null, false], `Sieger Runde ${index}`);
+  expectRevealed(s, index, after, delayed);
   return s;
 }
 
@@ -337,22 +349,22 @@ const steps = [
       await waitCounts({ A: 7, B: 3, C: 2 });
       eq(await players[0].emit('vote', { option: 'D' }), { ok: false, error: 'Diese Option steht nicht zur Wahl' }, 'Stimme für D');
 
-      s = await step({ type: 'next' }, 'closed Proberunde', (st) => st.phase === 'closed');
-      eq([s.votes.winner, s.votes.tie, s.votes.overridden, s.votes.total], ['A', null, false, 12], 'Ergebnis Proberunde');
-      eq([ctrl.control.canNext, ctrl.control.nextLabel], [true, 'Auflösen'], 'ControlState in closed');
+      s = await closeToReveal(0, 'A', { U: 50, P: 50, Z: 55 }, []);
+      eq(s.votes.total, 12, 'Stimmen Proberunde');
+      eq([ctrl.control.canOverride, ctrl.control.canSkip], [false, true], 'ControlState im Verlauf');
       eq(await players[0].emit('vote', { option: 'B' }), { ok: false, error: 'Die Abstimmung ist gerade nicht offen' }, 'Stimme nach dem Schließen');
-      await haltHere('closed');
-
-      s = await revealAndLeave(0, { U: 50, P: 50, Z: 55 }, [], 'social_post', null, 'probe');
       eq(historyLabels(s), ['Start', 'Probe'], 'Verlauf nach der Proberunde');
       eq(s.history[1].practice, true, 'Probe-Punkt practice');
-      s = await step({ type: 'next' }, 'intro Runde 1', (st) => st.phase === 'intro' && st.round?.index === 1);
+      await players[0].waitFor('Verlauf auf dem Handy', (c) => c.state?.phase === 'revealed' && c.state.reveal?.option === 'A');
+      await haltHere('probe');
+
+      s = await leaveRound(1);
       expectKpis(s, { U: 50, P: 50, Z: 50 }); // Proberunde zählt nicht
       eq([s.round.number, s.round.practice], [1, false], 'RoundView Runde 1');
     },
   ],
   [
-    'Runde 1: Gleichstand, Weiter gesperrt, Override löst',
+    'Runde 1: Gleichstand bleibt in closed, Override führt direkt in den Verlauf',
     async () => {
       await openVoting(1, ['A', 'B', 'C']);
       await castVotes({ A: [1, 2, 3, 4, 5], B: [6, 7, 8, 9, 10], C: [11, 12] });
@@ -360,7 +372,8 @@ const steps = [
       let s = await step({ type: 'next' }, 'closed mit Gleichstand', (st) => st.phase === 'closed');
       eq([s.votes.winner, s.votes.tie], [null, ['A', 'B']], 'Gleichstand A und B');
       const c = ctrl.control;
-      eq([c.canNext, c.canOverride, 'canRunoff' in c], [false, true, false], 'ControlState bei Gleichstand');
+      eq([c.canNext, c.canOverride, c.nextLabel, 'canRunoff' in c], [false, true, 'Verlauf zeigen', false], 'ControlState bei Gleichstand');
+      eq([s.reveal, historyLabels(s)], [null, ['Start', 'Probe']], 'Gleichstand ohne Verlauf');
       const r = await act({ type: 'next' }, false);
       check(r.ok === false, 'Weiter bei Gleichstand wurde nicht abgelehnt');
       const old = await act({ type: 'runoff' }, false);
@@ -369,41 +382,40 @@ const steps = [
       await haltHere('gleichstand');
 
       s = await step({ type: 'override', option: 'A' }, 'Override A bei Gleichstand', (st) => st.votes?.winner === 'A');
-      eq([s.phase, s.votes.tie, s.votes.overridden, s.votes.counts], ['closed', null, true, { A: 5, B: 5, C: 2 }], 'Ergebnis nach Override');
-      eq(ctrl.control.canNext, true, 'canNext nach Override');
+      eq([s.votes.tie, s.votes.overridden, s.votes.counts], [null, true, { A: 5, B: 5, C: 2 }], 'Ergebnis nach Override');
+      expectRevealed(s, 1, { U: 60, P: 55, Z: 55 }, []);
 
-      s = await revealAndLeave(1, { U: 60, P: 55, Z: 55 }, [], 'social_post', 2);
+      s = await leaveRound(2);
       eq(historyLabels(s), ['Start', 'Probe', 'Runde 1'], 'Verlauf nach Runde 1');
     },
   ],
   [
-    'Runde 2: Gleichstand mit Override, Zurück und Weiter',
+    'Runde 2: Gleichstand mit Override, Zurück in die Abstimmung, Override während voting',
     async () => {
       await openVoting(2, ['A', 'B', 'C']);
       await castVotes({ A: [1, 2, 3, 4], B: [5, 6, 7, 8], C: [9, 10, 11, 12] });
       await waitCounts({ A: 4, B: 4, C: 4 });
       let s = await step({ type: 'next' }, 'closed mit Gleichstand', (st) => st.phase === 'closed');
       eq(s.votes.tie, ['A', 'B', 'C'], 'Gleichstand A, B und C');
-      s = await step({ type: 'override', option: 'A' }, 'Override A', (st) => st.votes?.winner === 'A');
-      eq([s.phase, s.votes.tie, s.votes.overridden], ['closed', null, true], 'Zustand nach Override');
-      eq(ctrl.control.canNext, true, 'canNext nach Override');
-
-      s = await step({ type: 'next' }, 'revealed Runde 2', (st) => st.phase === 'revealed');
-      eq(s.reveal.after, { U: 65, P: 55, Z: 60 }, 'Werte nach Runde 2');
+      s = await step({ type: 'override', option: 'A' }, 'Override A', (st) => st.phase === 'revealed');
+      eq([s.votes.winner, s.votes.tie, s.votes.overridden], ['A', null, true], 'Zustand nach Override');
+      expectRevealed(s, 2, { U: 65, P: 55, Z: 60 }, []);
       eq(historyLabels(s), ['Start', 'Probe', 'Runde 1', 'Runde 2'], 'Verlauf nach Runde 2');
       await haltHere('revealed');
 
-      s = await step({ type: 'back' }, 'Zurück nach closed', (st) => st.phase === 'closed');
-      eq([s.votes.winner, s.votes.overridden, s.reveal], ['A', true, null], 'closed nach Zurück');
-      eq(historyLabels(s), ['Start', 'Probe', 'Runde 1'], 'Verlauf nach Zurück');
+      // Zurück aus dem Verlauf: Abstimmung wieder offen, Stimmen bleiben, Wirkung der Runde ist weg
+      s = await step({ type: 'back' }, 'Zurück in die Abstimmung', (st) => st.phase === 'voting');
+      eq(s.votes, { total: 12, counts: { A: 4, B: 4, C: 4 }, winner: null, tie: null, overridden: false }, 'voting nach Zurück');
+      eq([s.reveal, historyLabels(s)], [null, ['Start', 'Probe', 'Runde 1']], 'Verlauf nach Zurück');
       expectKpis(s, { U: 60, P: 55, Z: 55 });
-      s = await step({ type: 'next' }, 'wieder revealed', (st) => st.phase === 'revealed');
-      eq(s.reveal.after, { U: 65, P: 55, Z: 60 }, 'Werte nach erneutem Weiter');
+      eq(ctrl.control.nextLabel, 'Abstimmung schließen', 'nextLabel nach Zurück');
+      await players[0].waitFor('me.vote nach Zurück', (c) => c.state?.phase === 'voting' && c.me.vote === 'A');
 
-      s = await step({ type: 'next' }, 'reaction Runde 2', (st) => st.phase === 'reaction');
-      eq([s.reaction.type, s.reaction.title], ['call', 'Anruf vom Mandanten'], 'Reaktion Runde 2');
-      await haltHere('reaction');
-      await step({ type: 'next' }, 'intro Runde 3', (st) => st.phase === 'intro' && st.round?.index === 3);
+      // Override während der Abstimmung schließt sie und zeigt sofort den Verlauf
+      s = await step({ type: 'override', option: 'A' }, 'Override A während voting', (st) => st.phase === 'revealed');
+      eq([s.votes.winner, s.votes.overridden, s.votes.counts], ['A', true, { A: 4, B: 4, C: 4 }], 'Override während voting');
+      expectRevealed(s, 2, { U: 65, P: 55, Z: 60 }, []);
+      await leaveRound(3);
     },
   ],
   [
@@ -423,15 +435,13 @@ const steps = [
       await sleep(300);
       eq([ctrl.state.playerCount, ctrl.state.votes.total, ctrl.state.votes.counts.B], [12, 12, 8], 'Zählung nach Neuverbindung');
 
-      const s = await step({ type: 'next' }, 'closed Runde 3', (st) => st.phase === 'closed');
-      eq(s.votes.winner, 'B', 'Sieger Runde 3');
-      await revealAndLeave(
+      await closeToReveal(
         3,
+        'B',
         { U: 65, P: 55, Z: 60 },
         [{ fromRoundTitle: 'Angebot', fromOption: 'A', fromLabel: 'Lösung in 2 Wochen versprechen', text: 'Zeitdruck: Der KI-Fehler trifft härter', effects: { Z: -10 } }],
-        'reel',
-        4,
       );
+      await leaveRound(4);
     },
   ],
   [
@@ -440,16 +450,14 @@ const steps = [
       await openVoting(4, ['A', 'B', 'C']);
       await castVotes({ B: [1, 2, 3, 4, 5, 6, 7, 8, 9], A: [10, 11], C: [12] });
       await waitCounts({ A: 2, B: 9, C: 1 });
-      let s = await step({ type: 'next' }, 'closed Runde 4', (st) => st.phase === 'closed');
-      eq(s.votes.winner, 'B', 'Sieger Runde 4');
-      s = await step({ type: 'next' }, 'revealed Runde 4', (st) => st.phase === 'revealed');
-      eq(s.reveal.delayed, [{ fromRoundTitle: 'Daten', fromOption: 'A', fromLabel: 'Trotzdem nutzen, geht schneller', text: 'Datenschutz-Panne wird publik', effects: { P: -20, Z: -15 } }], 'verzögerte Effekte in Runde 4');
-      eq(s.reveal.after, { U: 65, P: 45, Z: 55 }, 'Werte nach Runde 4');
+      await closeToReveal(
+        4,
+        'B',
+        { U: 65, P: 45, Z: 55 },
+        [{ fromRoundTitle: 'Daten', fromOption: 'A', fromLabel: 'Trotzdem nutzen, geht schneller', text: 'Datenschutz-Panne wird publik', effects: { P: -20, Z: -15 } }],
+      );
       await haltHere('folge');
-      s = await step({ type: 'next' }, 'reaction Runde 4', (st) => st.phase === 'reaction');
-      eq(s.reaction.type, 'newsbreak', 'Reaktion Runde 4');
-      eq(ctrl.control.nextLabel, 'Nächste Runde', 'nextLabel in reaction');
-      await step({ type: 'next' }, 'intro Runde 5', (st) => st.phase === 'intro' && st.round?.index === 5);
+      await leaveRound(5);
     },
   ],
   [

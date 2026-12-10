@@ -1,5 +1,6 @@
 {
   "meta": { "title": "Mini-Mandat Nordlicht", "client": "Nordlicht GmbH" },
+  "showReactions": false,
   "kpis": [
     { "key": "U", "label": "Umsatz", "start": 50 },
     { "key": "P", "label": "Publicity", "start": 50 },

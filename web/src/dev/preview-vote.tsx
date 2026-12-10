@@ -126,15 +126,16 @@ const faelle: Record<string, Fall> = {
     },
     me: meIn(),
   },
+  // closed gibt es nur noch bei Gleichstand; mit klarer Mehrheit kommt nach dem Schließen direkt der Verlauf
   geschlossen: {
-    state: { ...base, phase: 'closed', round: round(), votes: votes({ winner: 'B' }) },
+    state: { ...base, phase: 'closed', round: round(), votes: votes({ counts: { A: 8, B: 8, C: 1 }, tie: ['A', 'B'] }) },
     me: meIn('B'),
   },
   'geschlossen-ohne': {
-    state: { ...base, phase: 'closed', round: round(), votes: votes({ winner: 'B' }) },
+    state: { ...base, phase: 'closed', round: round(), votes: votes({ counts: { A: 8, B: 8, C: 1 }, tie: ['A', 'B'] }) },
     me: meIn(),
   },
-  aufgeloest: {
+  verlauf: {
     state: {
       ...base,
       phase: 'revealed',
@@ -163,7 +164,7 @@ const faelle: Record<string, Fall> = {
   'probe-ergebnis': {
     state: {
       ...base,
-      phase: 'reaction',
+      phase: 'revealed',
       round: round(OPTS_3, { index: 0, id: 0, number: null, practice: true, title: 'Proberunde: Kick-off', question: 'Wie startet ihr?' }),
       votes: votes({ winner: 'A', overridden: true }),
       kpis: kpis(50, 50, 55),

@@ -151,20 +151,12 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
       votes: votes({ counts: { A: 3, B: 11, C: 2, D: 5 } }, R_LANG.options),
     }),
   },
-  closed: {
-    state: base({ phase: 'closed', round: R2, kpis: kpis(P1), history: hist(P1), votes: votes({ counts: { A: 6, B: 4, C: 12 }, winner: 'C' }, R2.options) }),
-  },
+  // closed gibt es nur noch bei Gleichstand (oder ohne Stimme); eine klare Mehrheit oder ein Override führt direkt in den Verlauf
   'closed-gleichstand': {
     state: base({ phase: 'closed', round: R2, kpis: kpis(P1), history: hist(P1), votes: votes({ counts: { A: 9, B: 4, C: 9 }, tie: ['A', 'C'] }, R2.options) }),
   },
-  'closed-override': {
-    state: base({
-      phase: 'closed',
-      round: R2,
-      kpis: kpis(P1),
-      history: hist(P1),
-      votes: votes({ counts: { A: 9, B: 4, C: 9 }, winner: 'B', overridden: true }, R2.options),
-    }),
+  'closed-ohne-stimme': {
+    state: base({ phase: 'closed', round: R2, kpis: kpis(P1), history: hist(P1), votes: votes({ counts: { A: 0, B: 0, C: 0 } }, R2.options) }),
   },
 
   'revealed-probe': {

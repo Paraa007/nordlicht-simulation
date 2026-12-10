@@ -203,11 +203,12 @@ export class Session {
         this.phase = 'voting';
         return ok;
       case 'voting': {
+        // Schließen: mit klarer Mehrheit direkt in den Verlauf, sonst (Gleichstand, keine Stimme) in closed
         const t = tally(this.counts(this.round), this.optionKeys(this.round));
         r!.winner = t.winner;
         r!.tie = t.tie;
         r!.overridden = false;
-        this.phase = 'closed';
+        this.phase = t.winner ? 'revealed' : 'closed';
         return ok;
       }
       case 'closed':
@@ -215,7 +216,7 @@ export class Session {
         this.phase = 'revealed';
         return ok;
       case 'revealed':
-        if (this.reactionOf(this.round)) this.phase = 'reaction';
+        if (this.showsReaction(this.round)) this.phase = 'reaction';
         else this.leaveRound();
         return ok;
       case 'reaction':
@@ -243,8 +244,9 @@ export class Session {
    *   in der sie verlassen wurde (reaction, revealed oder bei übersprungenen Runden die Phase des
    *   Überspringens). Ein Überspringen wird dabei rückgängig gemacht.
    * - voting → intro, Stimmen bleiben.
-   * - closed → voting öffnet wieder; Sieger, Gleichstand und Override werden aufgehoben.
-   * - revealed → closed (Sieger bleibt), reaction → revealed.
+   * - closed und revealed → voting öffnet wieder; Sieger, Gleichstand und Override werden aufgehoben,
+   *   die Wirkung der Runde verschwindet damit aus Kennzahlen und Verlauf.
+   * - reaction → revealed.
    */
   private back(): Ack {
     const r = this.current;
@@ -263,13 +265,11 @@ export class Session {
         this.phase = 'intro';
         return ok;
       case 'closed':
+      case 'revealed':
         r!.winner = null;
         r!.tie = null;
         r!.overridden = false;
         this.phase = 'voting';
-        return ok;
-      case 'revealed':
-        this.phase = 'closed';
         return ok;
       case 'reaction':
         this.phase = 'revealed';
@@ -295,7 +295,7 @@ export class Session {
     r.winner = option;
     r.tie = null;
     r.overridden = true;
-    this.phase = 'closed';
+    this.phase = 'revealed'; // schließt eine laufende Abstimmung und zeigt sofort den Verlauf
     return ok;
   }
 
@@ -308,6 +308,11 @@ export class Session {
   }
 
   // ---- Ansichten ----
+
+  /** Kommt nach dem Verlauf noch der Schritt "Reaktion zeigen"? Nur mit showReactions: true und Text. */
+  private showsReaction(index: number): boolean {
+    return this.scenario.showReactions && !!this.reactionOf(index);
+  }
 
   private reactionOf(index: number) {
     const r = this.rounds[index]!;
@@ -326,7 +331,7 @@ export class Session {
     return counts;
   }
 
-  /** Entscheidungen der bereits aufgelösten Runden (für Spiellogik, Verlauf und Bilanz). */
+  /** Entscheidungen der Runden, deren Verlauf schon gezeigt wurde (für Spiellogik, Verlauf und Bilanz). */
   private decisions(): (OptionKey | null)[] {
     return this.rounds.map((r, i) => {
       if (r.skipped || !r.winner) return null;
@@ -407,8 +412,8 @@ export class Session {
       lobby: 'Spiel starten',
       intro: 'Abstimmung öffnen',
       voting: 'Abstimmung schließen',
-      closed: 'Auflösen',
-      revealed: r && this.reactionOf(this.round) ? 'Reaktion zeigen' : leaveLabel,
+      closed: 'Verlauf zeigen',
+      revealed: r && this.showsReaction(this.round) ? 'Reaktion zeigen' : leaveLabel,
       reaction: leaveLabel,
       final: 'Spiel beendet',
     };
@@ -462,7 +467,7 @@ export class Session {
     s.rounds = d.rounds.map((r) => ({ votes: r.votes, winner: r.winner, tie: r.tie, overridden: r.overridden, skipped: r.skipped, left: r.left }));
     // Ab revealed braucht die aktuelle Runde einen Sieger
     const cur = s.current;
-    if ((d.phase === 'revealed' || d.phase === 'reaction') && !cur?.winner) throw new Error('Gespeicherte Session: aufgelöste Runde ohne Sieger');
+    if ((d.phase === 'revealed' || d.phase === 'reaction') && !cur?.winner) throw new Error('Gespeicherte Session: Runde im Verlauf ohne Sieger');
     return s;
   }
 }

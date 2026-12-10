@@ -45,7 +45,7 @@ export function ClosedView({ round, me }: { round: RoundView; me: MeState }) {
       <div className="stack-l">
         <span className="cap cy">{roundLabel(round)}</span>
         <h1 className="h1">Danke, schau auf die Leinwand.</h1>
-        <p className="lead">Die Abstimmung ist geschlossen. Gleich seht ihr, wie das Team entschieden hat.</p>
+        <p className="lead">Die Abstimmung ist geschlossen. Gleich seht ihr auf der Leinwand, wie es weitergeht.</p>
         {mine ? (
           <div className="vt-wahl">
             <span className="vt-ltr" aria-hidden="true">{mine.key}</span>
@@ -147,7 +147,7 @@ export function RevealedView({
         </div>
       )}
 
-      <p className="sm vt-fuss-hinweis">Mehr dazu auf der Leinwand.</p>
+      <p className="sm vt-fuss-hinweis">Schau auf die Leinwand, dort seht ihr den Verlauf.</p>
     </div>
   );
 }

@@ -29,7 +29,7 @@ export function phaseLabel(s: PublicState): string {
     case 'closed':
       return 'Abstimmung geschlossen';
     case 'revealed':
-      return 'Auflösung';
+      return 'Verlauf';
     case 'reaction':
       return 'Reaktion';
     case 'final':

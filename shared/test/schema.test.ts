@@ -91,4 +91,19 @@ describe('parseScenario', () => {
     data.rounds[1].options[0].delay = [];
     expectError(data, 'Runde 1 „Angebot“, Option A', 'unbekanntes Feld „delay“');
   });
+
+  it('Schalter showReactions: in der Datei false, fehlt er, gilt false, sonst nur true oder false', () => {
+    expect(parseScenario(rawScenario()).showReactions).toBe(false);
+    const missing = rawScenario();
+    delete missing.showReactions;
+    expect(parseScenario(missing).showReactions).toBe(false);
+    const on = rawScenario();
+    on.showReactions = true;
+    expect(parseScenario(on).showReactions).toBe(true);
+    // Die Reaktions-Texte bleiben erhalten, auch wenn der Schalter aus ist
+    expect(parseScenario(rawScenario()).rounds[0]!.options[0]!.reaction?.type).toBe('social_post');
+    const wrong = rawScenario();
+    wrong.showReactions = 'ja';
+    expectError(wrong, 'Feld showReactions', 'erwartet true oder false');
+  });
 });

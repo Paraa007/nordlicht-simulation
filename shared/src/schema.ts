@@ -54,6 +54,9 @@ const endingSchema = z.strictObject({
 
 export const scenarioSchema = z.strictObject({
   meta: z.strictObject({ title: z.string().min(1), client: z.string().min(1) }),
+  // Nur bei true gibt es nach dem Verlauf jeder Runde den Schritt "Reaktion zeigen".
+  // Die Texte unter options[].reaction bleiben so oder so in der Datei.
+  showReactions: z.boolean().default(false),
   kpis: z
     .array(
       z.strictObject({

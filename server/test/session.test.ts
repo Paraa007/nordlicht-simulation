@@ -31,11 +31,18 @@ function playRound(s: Session, option: OptionKey, players: number) {
   expect(s.phase).toBe('intro');
   act(s, 'next'); // voting
   castVotes(s, Array(players).fill(option));
-  act(s, 'next'); // closed
+  act(s, 'next'); // klare Mehrheit: Schließen führt direkt in den Verlauf
+  expect(s.phase).toBe('revealed');
   expect(s.publicState().votes?.winner).toBe(option);
-  act(s, 'next'); // revealed
-  act(s, 'next'); // reaction oder nächste Runde
+  act(s, 'next'); // reaction (nur mit showReactions: true) oder nächste Runde
   if (s.phase === 'reaction') act(s, 'next');
+}
+
+/** Szenario aus content/scenario.json mit eingeschalteten Reaktionen. */
+function withReactions(): Scenario {
+  const r = raw();
+  r.showReactions = true;
+  return parseScenario(r);
 }
 
 describe('Session', () => {
@@ -53,25 +60,19 @@ describe('Session', () => {
     expect(s.publicState().votes).toMatchObject({ total: 0, counts: { A: 0, B: 0, C: 0 }, winner: null });
     castVotes(s, ['A', 'A', 'B']);
     expect(s.publicState().votes?.counts).toEqual({ A: 2, B: 1, C: 0 });
-    act(s, 'next');
-    expect(s.controlState().nextLabel).toBe('Auflösen');
-    act(s, 'next');
+    act(s, 'next'); // Abstimmung schließen: klare Mehrheit, sofort der Verlauf
     expect(s.phase).toBe('revealed');
-    expect(s.controlState().nextLabel).toBe('Reaktion zeigen');
+    expect(s.publicState()).toMatchObject({ votes: { winner: 'A', tie: null, overridden: false }, reveal: { option: 'A' }, reaction: null });
+    expect(s.controlState()).toMatchObject({ canNext: true, canOverride: false, nextLabel: 'Nächste Runde' });
     act(s, 'next');
-    expect(s.phase).toBe('reaction');
-    expect(s.publicState().reaction?.type).toBe('social_post');
-    expect(s.controlState().nextLabel).toBe('Nächste Runde');
-    act(s, 'next');
+    expect(s.publicState()).toMatchObject({ phase: 'intro', round: { number: 1 } });
 
     for (const option of ['B', 'C', 'B', 'B'] as OptionKey[]) playRound(s, option, 3);
-    // letzte Runde: Beschriftungen zur Bilanz
+    // letzte Runde: nach dem Verlauf geht es zur Bilanz
     act(s, 'next');
     castVotes(s, ['B', 'B', 'B']);
     act(s, 'next');
-    act(s, 'next');
-    act(s, 'next');
-    expect(s.phase).toBe('reaction');
+    expect(s.phase).toBe('revealed');
     expect(s.controlState().nextLabel).toBe('Bilanz zeigen');
     act(s, 'next');
 
@@ -98,20 +99,94 @@ describe('Session', () => {
     expect(s.action({ type: 'next' }).ok).toBe(false);
   });
 
-  it('Proberunde zählt nicht, Verlauf nur bis zur aufgelösten Runde', () => {
+  it('ohne Schalter showReactions: nach dem Verlauf kommt die nächste Runde, nie eine Reaktion', () => {
+    const s = withPlayers(1);
+    expect(s.scenario.showReactions).toBe(false);
+    act(s, 'next');
+    const phases: string[] = [];
+    while (s.phase !== 'final') {
+      expect(s.phase).toBe('intro');
+      act(s, 'next');
+      castVotes(s, ['A']);
+      act(s, 'next');
+      phases.push(s.phase);
+      expect(s.controlState().nextLabel).toBe(s.publicState().round?.number === 5 ? 'Bilanz zeigen' : 'Nächste Runde');
+      act(s, 'next');
+    }
+    expect(phases).toEqual(Array(6).fill('revealed'));
+    // Zurück aus der Bilanz führt in den Verlauf der letzten Runde
+    act(s, 'back');
+    expect(s.publicState()).toMatchObject({ phase: 'revealed', round: { number: 5 }, reaction: null });
+  });
+
+  it('mit showReactions: true kommt nach dem Verlauf erst die Reaktion', () => {
+    const s = withPlayers(1, withReactions());
+    act(s, 'next');
+    act(s, 'next');
+    castVotes(s, ['A']);
+    act(s, 'next');
+    expect(s.phase).toBe('revealed');
+    expect(s.publicState().reaction).toBeNull();
+    expect(s.controlState().nextLabel).toBe('Reaktion zeigen');
+    act(s, 'next');
+    expect(s.phase).toBe('reaction');
+    expect(s.publicState()).toMatchObject({ reaction: { type: 'social_post' }, reveal: { option: 'A' } });
+    expect(s.controlState().nextLabel).toBe('Nächste Runde');
+    act(s, 'back');
+    expect(s.phase).toBe('revealed');
+    act(s, 'next');
+    act(s, 'next');
+    expect(s.publicState()).toMatchObject({ phase: 'intro', round: { number: 1 } });
+    act(s, 'back'); // zurück in die Reaktion der Proberunde
+    expect(s.phase).toBe('reaction');
+    act(s, 'next');
+
+    for (const option of ['B', 'C', 'B', 'B'] as OptionKey[]) playRound(s, option, 1);
+    act(s, 'next');
+    castVotes(s, ['B']);
+    act(s, 'next');
+    expect(s.controlState().nextLabel).toBe('Reaktion zeigen');
+    act(s, 'next');
+    expect(s.phase).toBe('reaction');
+    expect(s.controlState().nextLabel).toBe('Bilanz zeigen');
+    act(s, 'next');
+    expect(s.phase).toBe('final');
+    expect(s.publicState().final?.path).toEqual(['B', 'C', 'B', 'B', 'B']);
+    act(s, 'back');
+    expect(s.phase).toBe('reaction');
+  });
+
+  it('mit showReactions: true, aber ohne Reaktions-Text wird die Phase übersprungen', () => {
+    const r = raw();
+    r.showReactions = true;
+    delete r.rounds[1].options[1].reaction;
+    const s = withPlayers(1, parseScenario(r));
+    act(s, 'next');
+    act(s, 'skipRound');
+    act(s, 'next');
+    castVotes(s, ['B']);
+    act(s, 'next');
+    expect(s.phase).toBe('revealed');
+    expect(s.controlState().nextLabel).toBe('Nächste Runde');
+    act(s, 'next');
+    expect(s.publicState()).toMatchObject({ phase: 'intro', round: { number: 2 } });
+    act(s, 'back');
+    expect(s.phase).toBe('revealed');
+  });
+
+  it('Proberunde zählt nicht, Verlauf erst nach dem Schließen', () => {
     const s = withPlayers(1);
     act(s, 'next');
     act(s, 'next');
     castVotes(s, ['A']); // Z +5
-    act(s, 'next');
-    expect(s.publicState().kpis.find((k) => k.key === 'Z')?.value).toBe(50); // noch nicht aufgelöst
+    expect(s.publicState().kpis.find((k) => k.key === 'Z')?.value).toBe(50); // Abstimmung läuft noch
     expect(s.publicState().history).toHaveLength(1);
     act(s, 'next');
     const revealed = s.publicState();
+    expect(revealed.phase).toBe('revealed');
     expect(revealed.kpis.find((k) => k.key === 'Z')).toMatchObject({ value: 55, delta: 5 });
     expect(revealed.history.map((h) => [h.label, h.practice])).toEqual([['Start', false], ['Probe', true]]);
     expect(revealed.reveal).toMatchObject({ option: 'A', after: { U: 50, P: 50, Z: 55 } });
-    act(s, 'next');
     act(s, 'next');
     // Runde 1 beginnt wieder bei den Startwerten
     const intro = s.publicState();
@@ -129,13 +204,12 @@ describe('Session', () => {
     act(s, 'next');
     castVotes(s, ['B']);
     act(s, 'next');
-    act(s, 'next');
     const reveal = s.publicState().reveal!;
     expect(reveal.delayed).toHaveLength(1);
     expect(reveal.delayed[0]).toMatchObject({ fromOption: 'A', fromRoundTitle: 'Angebot', effects: { Z: -10 } });
   });
 
-  it('Gleichstand sperrt Weiter, bis die Moderation per Override festlegt', () => {
+  it('Gleichstand bleibt in closed, bis die Moderation per Override festlegt, dann direkt der Verlauf', () => {
     const s = withPlayers(4);
     act(s, 'next');
     act(s, 'next');
@@ -144,7 +218,8 @@ describe('Session', () => {
     expect(s.phase).toBe('closed');
     const v = s.publicState().votes!;
     expect(v).toEqual({ total: 4, counts: { A: 2, B: 2, C: 0 }, winner: null, tie: ['A', 'B'], overridden: false });
-    expect(s.controlState()).toMatchObject({ canNext: false, canOverride: true });
+    expect(s.publicState()).toMatchObject({ reveal: null, history: [{ label: 'Start' }] });
+    expect(s.controlState()).toMatchObject({ canNext: false, canOverride: true, nextLabel: 'Verlauf zeigen' });
     expect(s.controlState()).not.toHaveProperty('canRunoff');
     const r = s.action({ type: 'next' });
     expect(r.ok).toBe(false);
@@ -153,10 +228,12 @@ describe('Session', () => {
     expect(s.phase).toBe('closed');
     expect(s.vote('d1', 'A').ok).toBe(false); // keine neue Abstimmung
     expect(s.action({ type: 'override', option: 'B' })).toEqual({ ok: true });
-    expect(s.publicState().votes).toMatchObject({ winner: 'B', tie: null, overridden: true, counts: { A: 2, B: 2, C: 0 } });
-    expect(s.controlState().canNext).toBe(true);
-    act(s, 'next');
-    expect(s.publicState()).toMatchObject({ phase: 'revealed', reveal: { option: 'B' } });
+    expect(s.phase).toBe('revealed'); // ohne weiteren Klick
+    expect(s.publicState()).toMatchObject({
+      reveal: { option: 'B' },
+      votes: { winner: 'B', tie: null, overridden: true, counts: { A: 2, B: 2, C: 0 } },
+    });
+    expect(s.controlState()).toMatchObject({ canNext: true, canOverride: false, nextLabel: 'Nächste Runde' });
   });
 
   it('Gleichstand zu dritt', () => {
@@ -165,40 +242,77 @@ describe('Session', () => {
     act(s, 'next');
     castVotes(s, ['C', 'B', 'A']);
     act(s, 'next');
+    expect(s.phase).toBe('closed');
     expect(s.publicState().votes?.tie).toEqual(['A', 'B', 'C']);
     expect(s.controlState().canNext).toBe(false);
   });
 
-  it('keine Stimmen: kein Sieger, kein Gleichstand, aber Override', () => {
+  it('keine Stimmen: kein Sieger, kein Gleichstand, bleibt in closed, Override führt in den Verlauf', () => {
     const s = withPlayers(1);
     act(s, 'next');
     act(s, 'next');
     act(s, 'next');
+    expect(s.phase).toBe('closed');
     expect(s.publicState().votes).toMatchObject({ winner: null, tie: null });
     expect(s.controlState()).toMatchObject({ canNext: false, canOverride: true });
+    expect(s.action({ type: 'override', option: 'C' })).toEqual({ ok: true });
+    expect(s.publicState()).toMatchObject({ phase: 'revealed', reveal: { option: 'C' } });
   });
 
-  it('Override in voting und nach Gleichstand', () => {
+  it('Override während voting schließt die Abstimmung und zeigt sofort den Verlauf', () => {
     const s = withPlayers(2);
     act(s, 'next');
     act(s, 'next');
     castVotes(s, ['A', 'A']);
     expect(s.action({ type: 'override', option: 'C' })).toEqual({ ok: true });
-    expect(s.phase).toBe('closed');
-    expect(s.publicState().votes).toMatchObject({ winner: 'C', overridden: true, counts: { A: 2, C: 0 } });
-    act(s, 'next');
+    expect(s.phase).toBe('revealed');
+    expect(s.publicState().votes).toMatchObject({ winner: 'C', tie: null, overridden: true, counts: { A: 2, C: 0 } });
     expect(s.publicState().reveal?.option).toBe('C');
-    expect(s.action({ type: 'override', option: 'A' }).ok).toBe(false); // nicht in revealed
+    expect(s.publicState().history.map((h) => h.label)).toEqual(['Start', 'Probe']);
+    expect(s.vote('d1', 'B').ok).toBe(false); // Abstimmung ist zu
+    expect(s.action({ type: 'override', option: 'A' }).ok).toBe(false); // nicht im Verlauf
     act(s, 'next');
-    act(s, 'next');
+    expect(s.publicState()).toMatchObject({ phase: 'intro', round: { number: 1 } });
     // Runde 1: Gleichstand, dann festlegen
     act(s, 'next');
     castVotes(s, ['A', 'B']);
     act(s, 'next');
+    expect(s.phase).toBe('closed');
     expect(s.action({ type: 'override', option: 'D' }).ok).toBe(false); // gibt es nicht
+    expect(s.phase).toBe('closed');
     expect(s.action({ type: 'override', option: 'B' }).ok).toBe(true);
-    expect(s.publicState().votes).toMatchObject({ winner: 'B', tie: null, overridden: true });
+    expect(s.publicState()).toMatchObject({ phase: 'revealed', votes: { winner: 'B', tie: null, overridden: true } });
     expect(s.controlState()).toMatchObject({ canNext: true });
+  });
+
+  it('Zurück aus dem Verlauf öffnet die Abstimmung wieder, Stimmen bleiben, die Wirkung verschwindet', () => {
+    const s = withPlayers(3);
+    act(s, 'next');
+    act(s, 'next');
+    castVotes(s, ['A', 'A', 'B']);
+    act(s, 'next');
+    expect(s.publicState()).toMatchObject({ phase: 'revealed', reveal: { option: 'A' } });
+    expect(s.publicState().kpis.find((k) => k.key === 'Z')?.value).toBe(55);
+    act(s, 'back');
+    const st = s.publicState();
+    expect(st.phase).toBe('voting');
+    expect(st.votes).toEqual({ total: 3, counts: { A: 2, B: 1, C: 0 }, winner: null, tie: null, overridden: false });
+    expect(st.reveal).toBeNull();
+    expect(st.history.map((h) => h.label)).toEqual(['Start']);
+    expect(st.kpis.map((k) => k.value)).toEqual([50, 50, 50]);
+    expect(s.meState('d1').vote).toBe('A');
+    expect(s.controlState()).toMatchObject({ canOverride: true, nextLabel: 'Abstimmung schließen' });
+    // Stimmen ändern und neu schließen: jetzt Gleichstand
+    expect(s.vote('d1', 'C').ok).toBe(true);
+    act(s, 'next');
+    expect(s.publicState()).toMatchObject({ phase: 'closed', votes: { winner: null, tie: ['A', 'B', 'C'] } });
+    act(s, 'back'); // aus closed ebenfalls zurück in die Abstimmung
+    expect(s.phase).toBe('voting');
+    // Override, dann Zurück: auch die Festlegung wird aufgehoben
+    expect(s.action({ type: 'override', option: 'C' }).ok).toBe(true);
+    expect(s.phase).toBe('revealed');
+    act(s, 'back');
+    expect(s.publicState()).toMatchObject({ phase: 'voting', reveal: null, votes: { winner: null, overridden: false, total: 3 } });
   });
 
   it('Runde überspringen: keine Entscheidung, verzögerte Effekte verfallen', () => {
@@ -233,18 +347,15 @@ describe('Session', () => {
     act(s, 'back');
     expect(s.phase).toBe('lobby');
     act(s, 'next');
-    playRound(s, 'A', 2); // Probe bis reaction, dann intro Runde 1
+    playRound(s, 'A', 2); // Probe bis zum Verlauf, dann intro Runde 1
     expect(s.publicState().round?.number).toBe(1);
-    act(s, 'back'); // zurück in die Reaktion der Proberunde
-    expect(s.phase).toBe('reaction');
-    expect(s.publicState().round?.practice).toBe(true);
-    act(s, 'back');
+    act(s, 'back'); // zurück in den Verlauf der Proberunde
     expect(s.phase).toBe('revealed');
-    act(s, 'back');
-    expect(s.phase).toBe('closed');
-    expect(s.publicState().history).toHaveLength(1);
+    expect(s.publicState().round?.practice).toBe(true);
+    expect(s.publicState().history).toHaveLength(2);
     act(s, 'back'); // Abstimmung wieder offen, Stimmen bleiben
     expect(s.phase).toBe('voting');
+    expect(s.publicState().history).toHaveLength(1);
     expect(s.publicState().votes?.total).toBe(2);
     expect(s.meState('d1').vote).toBe('A');
     expect(s.vote('d1', 'B').ok).toBe(true);
@@ -253,10 +364,6 @@ describe('Session', () => {
     expect(s.vote('d2', 'B').ok).toBe(false);
     act(s, 'next');
     expect(s.publicState().votes?.counts).toEqual({ A: 1, B: 1, C: 0 });
-    // Override wird beim Zurück aufgehoben
-    expect(s.action({ type: 'override', option: 'C' }).ok).toBe(true);
-    act(s, 'back');
-    expect(s.publicState().votes).toMatchObject({ winner: null, overridden: false });
     // Übersprungene Runde: Zurück macht das Überspringen rückgängig
     act(s, 'skipRound');
     expect(s.publicState().round?.number).toBe(1);
@@ -266,41 +373,20 @@ describe('Session', () => {
     expect(s.publicState().votes?.total).toBe(2);
     expect(s.vote('d1', 'A').ok).toBe(true); // Gleichstand A:B auflösen
     // aus final zurück zur letzten Runde
-    act(s, 'next');
-    act(s, 'next');
-    act(s, 'next');
-    act(s, 'next');
+    act(s, 'next'); // Verlauf der Proberunde
+    act(s, 'next'); // intro Runde 1
     for (const o of ['B', 'C', 'B', 'B'] as OptionKey[]) playRound(s, o, 2);
     act(s, 'next');
     castVotes(s, ['B', 'B']);
     act(s, 'next');
     act(s, 'next');
-    act(s, 'next');
-    act(s, 'next');
     expect(s.phase).toBe('final');
     act(s, 'back');
-    expect(s.phase).toBe('reaction');
+    expect(s.phase).toBe('revealed');
     expect(s.publicState().round?.number).toBe(5);
     expect(s.publicState().history).toHaveLength(7);
     act(s, 'next');
     expect(s.phase).toBe('final');
-  });
-
-  it('Reaktion fehlt: Phase wird übersprungen', () => {
-    const r = raw();
-    delete r.rounds[1].options[1].reaction;
-    const s = withPlayers(1, parseScenario(r));
-    act(s, 'next');
-    act(s, 'skipRound');
-    act(s, 'next');
-    castVotes(s, ['B']);
-    act(s, 'next');
-    act(s, 'next');
-    expect(s.controlState().nextLabel).toBe('Nächste Runde');
-    act(s, 'next');
-    expect(s.publicState()).toMatchObject({ phase: 'intro', round: { number: 2 } });
-    act(s, 'back');
-    expect(s.phase).toBe('revealed');
   });
 
   it('Reset mit neuem Code wirft alle Geräte hinaus', () => {
@@ -427,7 +513,7 @@ describe('Session', () => {
     expect(s.meState('d1').vote).toBe('C');
     expect(s.publicState().votes).toMatchObject({ total: 1, counts: { A: 0, C: 1 } });
     act(s, 'next');
-    expect(s.vote('d1', 'A').ok).toBe(false); // closed
+    expect(s.vote('d1', 'A').ok).toBe(false); // geschlossen, Verlauf läuft
     expect(s.action({ type: 'unsinn' } as never).ok).toBe(false);
   });
 
@@ -444,8 +530,7 @@ describe('Session', () => {
     expect(copy.controlState()).toEqual(s.controlState());
     expect(copy.meState('d2')).toEqual(s.meState('d2'));
     act(copy, 'next');
-    act(copy, 'next');
-    expect(copy.publicState().reveal?.option).toBe('C');
+    expect(copy.publicState()).toMatchObject({ phase: 'revealed', reveal: { option: 'C' } });
     expect(copy.join('d4', 'Neu').ok).toBe(true);
     expect(copy.meState('d4').number).toBe(4);
 

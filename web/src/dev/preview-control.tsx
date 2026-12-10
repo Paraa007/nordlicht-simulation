@@ -130,15 +130,12 @@ const faelle: Record<string, Fall> = {
     state: { ...inRound, phase: 'voting', votes: votes({ total: 17, counts: { A: 5, B: 9, C: 3 } }) },
     control: { ...ctl, canOverride: true, nextLabel: 'Abstimmung schließen', counts: { A: 5, B: 9, C: 3 } },
   },
-  sieger: {
-    state: { ...inRound, phase: 'closed', votes: votes({ total: 21, counts: { A: 5, B: 13, C: 3 }, winner: 'B' }) },
-    control: { ...ctl, canOverride: true, nextLabel: 'Ergebnis zeigen', counts: { A: 5, B: 13, C: 3 } },
-  },
+  // closed gibt es nur noch bei Gleichstand; mit klarer Mehrheit führt das Schließen direkt in den Verlauf
   gleichstand: {
     state: { ...inRound, phase: 'closed', votes: votes({ total: 22, counts: { A: 9, B: 4, C: 9 }, tie: ['A', 'C'] }) },
-    control: { ...ctl, canNext: false, canOverride: true, nextLabel: 'Ergebnis zeigen', counts: { A: 9, B: 4, C: 9 } },
+    control: { ...ctl, canNext: false, canOverride: true, nextLabel: 'Verlauf zeigen', counts: { A: 9, B: 4, C: 9 } },
   },
-  aufloesung: {
+  verlauf: {
     state: {
       ...inRound,
       phase: 'revealed',
@@ -162,7 +159,7 @@ const faelle: Record<string, Fall> = {
         after: { U: 60, P: 55, Z: 55 },
       },
     },
-    control: { ...ctl, canSkip: false, nextLabel: 'Reaktion zeigen', counts: { A: 5, B: 13, C: 3 } },
+    control: { ...ctl, nextLabel: 'Nächste Runde', counts: { A: 5, B: 13, C: 3 } },
   },
   bilanz: {
     state: {
@@ -212,7 +209,7 @@ const faelle: Record<string, Fall> = {
   },
   rueckfrage: {
     state: { ...inRound, phase: 'closed', votes: votes({ total: 22, counts: { A: 9, B: 4, C: 9 }, tie: ['A', 'C'] }) },
-    control: { ...ctl, canNext: false, canOverride: true, nextLabel: 'Ergebnis zeigen', counts: { A: 9, B: 4, C: 9 } },
+    control: { ...ctl, canNext: false, canOverride: true, nextLabel: 'Verlauf zeigen', counts: { A: 9, B: 4, C: 9 } },
     confirm: 'override:C',
   },
   reset: {

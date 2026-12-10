@@ -77,7 +77,7 @@ const clamp = (v: number) => Math.min(100, Math.max(0, v));
  * Werte nach einer Runde = Werte davor + Effekte der gewählten Option + verzögerte Effekte,
  * die auf diese Runde zeigen und deren Auslöser gewählt wurde, danach auf 0 bis 100 begrenzt.
  *
- * Für die Anzeige: Vor dem Auflösen einer Runde gilt `rounds[i].before`, danach `rounds[i].after`.
+ * Für die Anzeige: Bevor der Verlauf einer Runde gezeigt wird, gilt `rounds[i].before`, danach `rounds[i].after`.
  * So zeigt die Proberunde ihren Probe-Stand, und Runde 1 beginnt wieder bei den Startwerten.
  *
  * Verlauf (`history`) für das Diagramm:

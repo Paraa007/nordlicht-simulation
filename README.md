@@ -41,13 +41,13 @@ npm test
 node scripts/durchlauf.mjs [http://localhost:3200]
 ```
 
-`scripts/durchlauf.mjs` spielt gegen einen laufenden Server ein ganzes Spiel mit 12 Spielern durch und prüft nach jedem Schritt den Zustand: Mehrheit, Gleichstand mit Override, Zurück und Weiter, verzögerte Folgen in Runde 3 und 4, geänderte Stimme, Neuverbindung, übersprungene Runde, ein Gerät mit altem Session-Code, das Namensarchiv und einen Reset ohne neuen Code. PIN und Passwort liest das Skript aus `.env`. Achtung: Es setzt die laufende Session zurück und schreibt Testnamen ins Namensarchiv. Vor dem ersten Workshop leert die Moderation das Archiv mit der Aktion `clearParticipants`.
+`scripts/durchlauf.mjs` spielt gegen einen laufenden Server ein ganzes Spiel mit 12 Spielern durch und prüft nach jedem Schritt den Zustand: Mehrheit mit direktem Verlauf, Gleichstand mit Override, Override während der Abstimmung, Zurück aus dem Verlauf, verzögerte Folgen in Runde 3 und 4, geänderte Stimme, Neuverbindung, übersprungene Runde, ein Gerät mit altem Session-Code, das Namensarchiv und einen Reset ohne neuen Code. PIN und Passwort liest das Skript aus `.env`. Achtung: Es setzt die laufende Session zurück und schreibt Testnamen ins Namensarchiv. Vor dem ersten Workshop leert die Moderation das Archiv mit der Aktion `clearParticipants`.
 
-Mit `--halt=<Zustand>` bleibt das Skript stehen und hält die Verbindungen offen, zum Beispiel für Bildschirmfotos. Mögliche Zustände: `lobby`, `intro`, `voting`, `closed`, `probe`, `gleichstand`, `revealed`, `folge`, `reaction`, `final`. Beenden mit Strg+C.
+Mit `--halt=<Zustand>` bleibt das Skript stehen und hält die Verbindungen offen, zum Beispiel für Bildschirmfotos. Mögliche Zustände: `lobby`, `intro`, `voting`, `probe`, `gleichstand`, `revealed`, `folge`, `final`. Beenden mit Strg+C.
 
 ## Was Version 1 nicht kann
 
-Reaktionen erscheinen nur als Text-Baustein. Anrufe, Reels und Eilmeldungen als echte Medien kommen später. Es gibt keinen Timer, die Moderation schließt jede Abstimmung von Hand. Moderationsnotizen, Export und ein getrennter Probemodus fehlen ebenfalls.
+Reaktionen gibt es nur als Text-Baustein, und sie sind im Ablauf ausgeschaltet (`"showReactions": false` in `content/scenario.json`, mit `true` erscheinen sie nach dem Verlauf jeder Runde). Anrufe, Reels und Eilmeldungen als echte Medien kommen später. Es gibt keinen Timer, die Moderation schließt jede Abstimmung von Hand. Moderationsnotizen, Export und ein getrennter Probemodus fehlen ebenfalls.
 
 ## Aufbau
 

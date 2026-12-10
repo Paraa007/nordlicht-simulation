@@ -3,7 +3,7 @@ import type { HistoryPoint, KpiView } from '@nordlicht/shared';
 import { formatValue } from '../lib/format';
 
 export interface KpiChartProps {
-  /** Punkte bis zur zuletzt aufgelösten Runde; jeder Punkt sitzt an der Achsenposition mit seinem label */
+  /** Punkte bis zur Runde, deren Verlauf zuletzt gezeigt wurde; jeder Punkt sitzt an der Achsenposition mit seinem label */
   history: HistoryPoint[];
   /** Namen, Reihenfolge und Farben der Linien (Farben --kpi-1 bis --kpi-3 aus app.css) */
   kpis: KpiView[];

@@ -20,7 +20,8 @@ Drei Ansichten: `/vote` (Handy), `/screen` (Beamer oder Fernseher, 16:9), `/cont
 - Beitritt über QR-Code. Session-Code und Passwort stecken im QR-Code. Die Person tippt nur ihren Vornamen ein und sieht danach oben rechts einen Kreis mit ihrem Anfangsbuchstaben. Die Vornamen werden pro Session als Liste gespeichert.
 - Jede Session hat einen neuen Code, damit niemand aus dem vorigen Durchgang weiterspielt.
 - Schutz: ein einfaches App-Passwort, dazu eine PIN für `/control`.
-- Medien-Reaktionen (Anruf, Reel, Newsbreak) sind nicht Teil von Version 1. Vorgesehen ist nur ein einfacher Text-Baustein "Reaktion" pro Option, der später ausgebaut wird.
+- Medien-Reaktionen (Anruf, Reel, Newsbreak) sind nicht Teil von Version 1. Vorgesehen ist nur ein einfacher Text-Baustein "Reaktion" pro Option, der später ausgebaut wird. Im Ablauf ist er vorerst ausgeschaltet (`showReactions: false`, Abschnitt 4).
+- Nach jeder Runde gibt es keine eigene Auflösung (Wunsch vom 10.12.2026). Die Moderation schließt die Abstimmung, danach sieht die Gruppe sofort den Verlauf. Die Auflösung gibt es erst am Ende in der Bilanz.
 - Alle Inhalte stehen in einer Datei `content/scenario.json`.
 - Aussehen: KPMG-Logo oben, unten "Powered by AI Center of Excellence". Grundlage ist das Designsystem der Event-Spiele (`web/public/design/`), dunkle Bühne von KPMG-Blau nach Navy.
 - Schlank halten.
@@ -43,6 +44,7 @@ TypeScript überall, npm-Workspaces, Paketnamen `@nordlicht/shared`, `@nordlicht
 ```json
 {
   "meta": { "title": "Mini-Mandat Nordlicht", "client": "Nordlicht GmbH" },
+  "showReactions": false,
   "kpis": [
     { "key": "U", "label": "Umsatz", "start": 50 },
     { "key": "P", "label": "Publicity", "start": 50 },
@@ -83,6 +85,7 @@ Regeln:
 - `effects` nennt nur Schlüssel aus `kpis`. Fehlende Schlüssel zählen als 0.
 - `delayed[].round` verweist auf eine spätere Runde.
 - `reaction` ist optional. `type` ist `social_post`, `call`, `reel`, `newsbreak` oder `headline`. In Version 1 werden alle als einfacher Text-Baustein gezeigt.
+- `showReactions` ist optional, Standard `false`. Nur bei `true` gibt es nach dem Verlauf jeder Runde den Schritt `reaction`. Bei `false` bleiben die Texte unter `reaction` in der Datei, werden aber nicht gezeigt. `content/scenario.json` setzt den Schalter ausdrücklich auf `false`.
 - `final.endings`: Das erste passende Ende gilt, das letzte hat kein `when`. `avgMin` und `avgMax` beziehen sich auf den Durchschnitt der Endwerte (`avg >= avgMin`, `avg < avgMax`). `chose` und `notChose` prüfen einzelne Entscheidungen.
 
 Die Platzhalter-Inhalte kommen aus dem Briefing, Abschnitte 3 und 5.
@@ -97,19 +100,23 @@ Die Platzhalter-Inhalte kommen aus dem Briefing, Abschnitte 3 und 5.
 
 ## 6. Ablauf (Phasen)
 
-`lobby` → pro Runde `intro` → `voting` → `closed` → `revealed` → `reaction` → nächste Runde → `final`.
+`lobby` → pro Runde `intro` → `voting` → `revealed` → nächste Runde → `final`.
+
+Die Moderation klickt pro Runde dreimal: "Abstimmung öffnen", "Abstimmung schließen", "Nächste Runde" (nach Runde 5 "Bilanz zeigen"). Das Schließen führt bei klarer Mehrheit sofort in den Verlauf (`revealed`), ohne Zwischenschritt. Nur bei Gleichstand oder ohne Stimme bleibt die Runde in `closed`, bis die Moderation per Override festlegt; dann geht es ohne weiteren Klick in den Verlauf. Mit `showReactions: true` folgt auf `revealed` noch `reaction` ("Reaktion zeigen"). In der Oberfläche heißt die Rundenansicht mit Diagramm "Verlauf"; das Wort "Auflösung" kommt je Runde nicht vor.
 
 | Phase | Beamer | Handy | Weiter mit |
 |---|---|---|---|
 | `lobby` | QR-Code groß, ob schon jemand dabei ist (ohne Zahl) | Vorname eingeben, dann warten | Next |
 | `intro` | Rundentitel, Situation, Frage, Optionen | warten | Next |
 | `voting` | wie `intro`, dazu Live-Balken mit Anteilen in Prozent | Optionen wählen, absenden, bis zum Schließen änderbar | Next schließt |
-| `closed` | Balken in Prozent, Sieger hervorgehoben. Bei Gleichstand: "Gleichstand zwischen A und B. Die Moderation entscheidet." | "Danke, schau auf die Leinwand" | Next (nur mit Sieger). Bei Gleichstand erst Override, dann Next |
-| `revealed` | Diagramm rückt eine Runde weiter, Veränderungen pro Kennzahl, verzögerte Effekte in Pink mit Verweis auf die frühere Entscheidung | Ergebnis der Runde | Next |
-| `reaction` | Text-Baustein der gewählten Option. Fehlt er, wird die Phase übersprungen. | wie `revealed` | Next |
+| `closed` | nur bei Gleichstand oder ohne Stimme: Balken in Prozent, "Gleichstand zwischen A und B. Die Moderation entscheidet." | "Danke, schau auf die Leinwand" | Override, danach direkt `revealed` |
+| `revealed` (Verlauf) | Diagramm rückt eine Runde weiter, gewählte Option, Veränderungen pro Kennzahl, verzögerte Effekte in Pink mit Verweis auf die frühere Entscheidung | wofür die Gruppe entschieden hat, Veränderung der Kennzahlen, Hinweis auf die Leinwand | Next ("Nächste Runde", nach der letzten Runde "Bilanz zeigen"; mit `showReactions: true` "Reaktion zeigen") |
+| `reaction` | nur mit `showReactions: true`: Text-Baustein der gewählten Option. Fehlt er, wird die Phase übersprungen. | wie `revealed` | Next |
 | `final` | Ende (Titel und Text), Verlauf, Endstand mit Veränderung seit Start, "Eure Entscheidungen": pro gewerteter Runde Nummer, Buchstabe und Titel der gewählten Option, übersprungene Runden als "übersprungen", ohne Proberunde | "Danke fürs Mitspielen", Ende, Veränderung seit Start, "Eure Entscheidungen" | Reset |
 
-Aktionen der Moderation: `next`, `back` (eine Phase zurück, ohne Stimmen zu löschen), `override` (Option festlegen, möglich in `voting` und `closed`, führt nach `closed` mit diesem Sieger), `skipRound` (springt zum `intro` der nächsten Runde, nach der letzten zu `final`), `reset` und `clearParticipants`.
+Aktionen der Moderation: `next`, `back` (eine Phase zurück, ohne Stimmen zu löschen), `override` (Option festlegen, möglich in `voting` und `closed`, schließt die Abstimmung und führt mit diesem Sieger direkt nach `revealed`), `skipRound` (springt zum `intro` der nächsten Runde, nach der letzten zu `final`), `reset` und `clearParticipants`.
+
+`back` aus `revealed` oder `closed` öffnet die Abstimmung wieder (`voting`). Die Stimmen bleiben, Sieger, Gleichstand und Override werden aufgehoben, die Wirkung der Runde verschwindet aus Kennzahlen und Verlauf. `back` aus `reaction` führt nach `revealed`, aus dem `intro` einer Runde bzw. aus `final` in die vorige Runde in der Phase, in der sie verlassen wurde.
 
 `reset` führt immer zurück in die Lobby, alle Stimmen und Ergebnisse sind danach weg. Mit `newCode: true` gibt es einen neuen Session-Code, alle Geräte sind draußen und müssen den neuen QR-Code scannen. Mit `newCode: false` bleibt der Code, und alle beigetretenen Geräte bleiben mit Name und Spielernummer angemeldet. Beide Varianten lesen `content/scenario.json` neu ein.
 
@@ -149,8 +156,8 @@ export interface RoundView {
 export interface VoteView {
   total: number;                                   // abgegebene Stimmen
   counts: Partial<Record<OptionKey, number>> | null; // null, solange nicht sichtbar
-  winner: OptionKey | null;                        // ab closed, falls eindeutig oder per Override
-  tie: OptionKey[] | null;                         // ab closed bei Gleichstand
+  winner: OptionKey | null;                        // ab dem Schließen, falls eindeutig oder per Override
+  tie: OptionKey[] | null;                         // in closed bei Gleichstand
   overridden: boolean;
 }
 export interface DelayedHit { fromRoundTitle: string; fromOption: OptionKey; fromLabel: string; text: string; effects: Effects }
@@ -176,7 +183,7 @@ export interface PublicState {
   round: RoundView | null;           // null in lobby und final
   votes: VoteView | null;            // ab voting
   kpis: KpiView[];                   // aktueller Stand (in der Proberunde der Probe-Stand)
-  history: HistoryPoint[];           // Punkte für das Diagramm bis zur zuletzt aufgelösten Runde
+  history: HistoryPoint[];           // Punkte für das Diagramm bis zur Runde, deren Verlauf zuletzt gezeigt wurde
   reveal: RevealView | null;         // in revealed und reaction
   reaction: ReactionView | null;     // in reaction
   final: FinalView | null;           // in final

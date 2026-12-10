@@ -1,6 +1,8 @@
 import type { PublicState } from '@nordlicht/shared';
 
-const PHASES_IN_ROUND = ['intro', 'voting', 'closed', 'revealed', 'reaction'] as const;
+// Füllung des laufenden Abschnitts je Phase. closed (nur bei Gleichstand) steht auf Höhe der Abstimmung,
+// mit dem Verlauf ist die Runde voll; die Reaktion gibt es nur mit showReactions.
+const FILL_IN_ROUND: Record<string, number> = { intro: 1 / 3, voting: 2 / 3, closed: 2 / 3, revealed: 1, reaction: 1 };
 
 /** Schmaler Fortschritt über alle Runden: Lobby, Probe, 1 bis n, Bilanz. */
 export function RoundProgress({ state }: { state: PublicState }) {
@@ -15,8 +17,7 @@ export function RoundProgress({ state }: { state: PublicState }) {
   else if (r) current = r.practice ? 1 : (practice ? 1 : 0) + (r.number ?? 0);
 
   // Anteil innerhalb der laufenden Runde, für die Füllung des aktuellen Abschnitts
-  const inRound = PHASES_IN_ROUND.indexOf(state.phase as (typeof PHASES_IN_ROUND)[number]);
-  const fill = state.phase === 'lobby' || state.phase === 'final' ? 1 : (inRound + 1) / PHASES_IN_ROUND.length;
+  const fill = FILL_IN_ROUND[state.phase] ?? 1;
 
   return (
     <ol className="ctl-schritte" aria-label={`Schritt ${current + 1} von ${steps.length}`}>

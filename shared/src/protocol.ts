@@ -19,8 +19,8 @@ export interface RoundView {
 export interface VoteView {
   total: number;                                   // abgegebene Stimmen
   counts: Partial<Record<OptionKey, number>> | null; // null, solange nicht sichtbar
-  winner: OptionKey | null;                        // ab closed, falls eindeutig oder per Override
-  tie: OptionKey[] | null;                         // ab closed bei Gleichstand
+  winner: OptionKey | null;                        // ab dem Schließen, falls eindeutig oder per Override
+  tie: OptionKey[] | null;                         // in closed bei Gleichstand
   overridden: boolean;
 }
 export interface DelayedHit { fromRoundTitle: string; fromOption: OptionKey; fromLabel: string; text: string; effects: Effects }
@@ -46,7 +46,7 @@ export interface PublicState {
   round: RoundView | null;           // null in lobby und final
   votes: VoteView | null;            // ab voting
   kpis: KpiView[];                   // aktueller Stand (in der Proberunde der Probe-Stand)
-  history: HistoryPoint[];           // Punkte für das Diagramm bis zur zuletzt aufgelösten Runde
+  history: HistoryPoint[];           // Punkte für das Diagramm bis zur Runde, deren Verlauf zuletzt gezeigt wurde
   reveal: RevealView | null;         // in revealed und reaction
   reaction: ReactionView | null;     // in reaction
   final: FinalView | null;           // in final
