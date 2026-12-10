@@ -1,16 +1,16 @@
 // Ruhige Phasen auf dem Handy: Lobby, Intro, Geschlossen, Ergebnis, Bilanz
 import type { Effects, FinalView, KpiView, MeState, PublicState, RevealView, RoundView, VoteView } from '@nordlicht/shared';
+import { DecisionRows } from '../../components/DecisionRows';
 import { formatDelta, formatValue } from '../../lib/format';
 import { OptionList } from './OptionList';
 import { roundLabel } from './text';
 
-export function LobbyView({ me, playerCount }: { me: MeState; playerCount: number }) {
+export function LobbyView({ me }: { me: MeState }) {
   return (
     <div className="vt-phase vt-mitte">
       <div className="stack-l">
         <h1 className="h1">Du bist dabei, {me.name}.</h1>
         <p className="lead">Schau jetzt auf die Leinwand. Sobald die erste Runde startet, stimmst du hier ab.</p>
-        {playerCount > 1 && <p className="sm vt-zahl">Ihr seid schon {playerCount}.</p>}
       </div>
     </div>
   );
@@ -27,7 +27,7 @@ export function IntroView({ round }: { round: RoundView }) {
           {round.question}
         </h1>
       </div>
-      <OptionList options={round.options} labelledBy="vt-frage" allowed={null} />
+      <OptionList options={round.options} labelledBy="vt-frage" readOnly />
       <div className="vt-aktion">
         <p className="vt-warten" role="status">
           <span className="vt-punkt" aria-hidden="true" />
@@ -158,17 +158,24 @@ export function FinalPhase({ final, kpis }: { final: FinalView; kpis: KpiView[] 
     return { kpi, i, delta: value - kpi.start, value, sub: 'Endstand' };
   });
   return (
-    <div className="vt-phase vt-ergebnis">
+    <div className="vt-phase vt-ergebnis vt-bilanz">
       <div className="stack">
         <h1 className="h1">Danke fürs Mitspielen</h1>
         <div className="vt-ende">
           <span className="cap">Euer Ende</span>
           <p className="vt-ende-titel">{final.ending.title}</p>
+          <p className="vt-ende-text">{final.ending.text}</p>
         </div>
       </div>
       <section aria-label="Endstand, Veränderung seit dem Start">
         <p className="cap vt-kpi-kopf">Veränderung seit dem Start</p>
         <KpiRows rows={rows} />
+      </section>
+      <section>
+        <p className="cap vt-kpi-kopf" id="vt-t-entscheidungen">
+          Eure Entscheidungen
+        </p>
+        <DecisionRows decisions={final.decisions} labelledBy="vt-t-entscheidungen" />
       </section>
       <p className="sm vt-fuss-hinweis">Die ganze Bilanz seht ihr auf der Leinwand.</p>
     </div>

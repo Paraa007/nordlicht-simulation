@@ -14,7 +14,7 @@ Drei Ansichten: `/vote` (Handy), `/screen` (Beamer oder Fernseher, 16:9), `/cont
 - Fünf Runden plus Proberunde. Pro Runde zwei bis vier Optionen.
 - Die Mehrheit entscheidet. Kein Timer, die Moderation schließt von Hand.
 - Die Moderation kann das Ergebnis von Hand setzen (Override), eine Runde überspringen und alles zurücksetzen.
-- Keine Moderationsnotizen, kein Export, kein Probe/Live-Modus.
+- Keine Moderationsnotizen, kein Probe/Live-Modus. Einziger Export ist die Namensliste als CSV in der Moderation (Wunsch vom 10.12.2026, nach der Besprechung).
 - Auf dem Beamer wenige, große Elemente, lesbar aus 15 Metern. Im Mittelpunkt steht ein Diagramm mit dem Verlauf der drei Kennzahlen über die Runden. Kein Laufband, keine Kachelreihe.
 - Auf dem Handy nur die Abstimmung. Frage und Optionen stehen dort als Rückfalllösung mit. Keine Einleitung, kein Avatar.
 - Beitritt über QR-Code. Session-Code und Passwort stecken im QR-Code. Die Person tippt nur ihren Vornamen ein und sieht danach oben rechts einen Kreis mit ihrem Anfangsbuchstaben. Die Vornamen werden pro Session als Liste gespeichert.
@@ -68,7 +68,6 @@ TypeScript überall, npm-Workspaces, Paketnamen `@nordlicht/shared`, `@nordlicht
     }
   ],
   "final": {
-    "bestPath": ["B", "C", "B", "B", "B"],
     "endings": [
       { "when": { "avgMin": 65, "notChose": [ { "round": 2, "option": "A" } ] }, "title": "…", "text": "…" },
       { "when": { "avgMax": 45 }, "title": "…", "text": "…" },
@@ -84,18 +83,17 @@ Regeln:
 - `effects` nennt nur Schlüssel aus `kpis`. Fehlende Schlüssel zählen als 0.
 - `delayed[].round` verweist auf eine spätere Runde.
 - `reaction` ist optional. `type` ist `social_post`, `call`, `reel`, `newsbreak` oder `headline`. In Version 1 werden alle als einfacher Text-Baustein gezeigt.
-- `final.bestPath` hat einen Eintrag pro gewerteter Runde (ohne Proberunde).
 - `final.endings`: Das erste passende Ende gilt, das letzte hat kein `when`. `avgMin` und `avgMax` beziehen sich auf den Durchschnitt der Endwerte (`avg >= avgMin`, `avg < avgMax`). `chose` und `notChose` prüfen einzelne Entscheidungen.
 
 Die Platzhalter-Inhalte kommen aus dem Briefing, Abschnitte 3 und 5.
 
 ## 5. Spiellogik
 
-- Eine Entscheidung pro Runde: die Option mit den meisten Stimmen. Bei Gleichstand an der Spitze gibt es keinen Sieger. Dann startet die Moderation eine Stichwahl (nur die gleichauf liegenden Optionen, alle Stimmen neu) oder setzt das Ergebnis von Hand.
+- Eine Entscheidung pro Runde: die Option mit den meisten Stimmen. Bei Gleichstand an der Spitze gibt es keinen Sieger. Dann legt die Moderation eine Option von Hand fest (Override). Bis dahin bleibt Weiter gesperrt. Eine Stichwahl gibt es nicht, es geht nicht ums Gewinnen.
 - Werte nach einer Runde: Wert davor, plus Effekte der gewählten Option, plus alle verzögerten Effekte, die auf diese Runde zeigen und deren Auslöser tatsächlich gewählt wurde. Danach auf 0 bis 100 begrenzen.
 - Die Proberunde wird berechnet und gezeigt, zählt aber nicht: Runde 1 startet wieder bei den Startwerten. Verzögerte Effekte aus der Proberunde gibt es nicht.
 - Eine übersprungene Runde hat keine Entscheidung und ändert nichts. Verzögerte Effekte, die auf sie zeigen, verfallen.
-- Am Ende: Durchschnitt der drei Endwerte, passendes Ende, Vergleich mit dem besten Pfad.
+- Am Ende: Durchschnitt der drei Endwerte, passendes Ende und die Entscheidungen der Gruppe. Es gibt keinen Sieger und keinen Vergleich mit einem besten Weg.
 
 ## 6. Ablauf (Phasen)
 
@@ -103,15 +101,29 @@ Die Platzhalter-Inhalte kommen aus dem Briefing, Abschnitte 3 und 5.
 
 | Phase | Beamer | Handy | Weiter mit |
 |---|---|---|---|
-| `lobby` | QR-Code groß, Zahl der Beigetretenen | Vorname eingeben, dann warten | Next |
+| `lobby` | QR-Code groß, ob schon jemand dabei ist (ohne Zahl) | Vorname eingeben, dann warten | Next |
 | `intro` | Rundentitel, Situation, Frage, Optionen | warten | Next |
-| `voting` | wie `intro`, dazu Zahl der abgegebenen Stimmen und Live-Balken | Optionen wählen, absenden, bis zum Schließen änderbar | Next schließt |
-| `closed` | Balken, Sieger hervorgehoben oder "Gleichstand" | "Danke, schau auf die Leinwand" | Next (nur mit Sieger), Stichwahl oder Override |
+| `voting` | wie `intro`, dazu Live-Balken mit Anteilen in Prozent | Optionen wählen, absenden, bis zum Schließen änderbar | Next schließt |
+| `closed` | Balken in Prozent, Sieger hervorgehoben. Bei Gleichstand: "Gleichstand zwischen A und B. Die Moderation entscheidet." | "Danke, schau auf die Leinwand" | Next (nur mit Sieger). Bei Gleichstand erst Override, dann Next |
 | `revealed` | Diagramm rückt eine Runde weiter, Veränderungen pro Kennzahl, verzögerte Effekte in Pink mit Verweis auf die frühere Entscheidung | Ergebnis der Runde | Next |
 | `reaction` | Text-Baustein der gewählten Option. Fehlt er, wird die Phase übersprungen. | wie `revealed` | Next |
-| `final` | Endstand, Verlauf, Ende (Titel und Text), Vergleich mit dem besten Pfad | "Danke fürs Mitspielen" | Reset |
+| `final` | Ende (Titel und Text), Verlauf, Endstand mit Veränderung seit Start, "Eure Entscheidungen": pro gewerteter Runde Nummer, Buchstabe und Titel der gewählten Option, übersprungene Runden als "übersprungen", ohne Proberunde | "Danke fürs Mitspielen", Ende, Veränderung seit Start, "Eure Entscheidungen" | Reset |
 
-Aktionen der Moderation: `next`, `back` (eine Phase zurück, ohne Stimmen zu löschen), `override` (Option festlegen, möglich in `voting` und `closed`, führt nach `closed` mit diesem Sieger), `runoff` (nur in `closed` bei Gleichstand, führt nach `voting`), `skipRound` (springt zum `intro` der nächsten Runde, nach der letzten zu `final`), `reset` (neue Session mit neuem Code, alle Stimmen und Beitritte weg).
+Aktionen der Moderation: `next`, `back` (eine Phase zurück, ohne Stimmen zu löschen), `override` (Option festlegen, möglich in `voting` und `closed`, führt nach `closed` mit diesem Sieger), `skipRound` (springt zum `intro` der nächsten Runde, nach der letzten zu `final`), `reset` und `clearParticipants`.
+
+`reset` führt immer zurück in die Lobby, alle Stimmen und Ergebnisse sind danach weg. Mit `newCode: true` gibt es einen neuen Session-Code, alle Geräte sind draußen und müssen den neuen QR-Code scannen. Mit `newCode: false` bleibt der Code, und alle beigetretenen Geräte bleiben mit Name und Spielernummer angemeldet. Beide Varianten lesen `content/scenario.json` neu ein.
+
+`clearParticipants` leert das Namensarchiv (Abschnitt 9) bis auf die Beigetretenen des laufenden Durchgangs. Damit räumt die Moderation vor dem ersten Workshop Testeinträge weg.
+
+Die Moderations-Seite `/control` zeigt links Stand, Weiter und Zurück, die Stimmen und ab Spielstart dasselbe Verlaufsdiagramm wie der Beamer (gleiche Daten aus `history` und `kpis`). Unter 700 px Breite steht das Diagramm am Ende der Seite. Rechts stehen Eingreifen, Kennzahlen und Session:
+
+- Immer sichtbar sind der Code und als große Zahl, wie viele im laufenden Durchgang beigetreten sind.
+- "Namen anzeigen" klappt die Namensliste aller Durchgänge auf (anfangs zugeklappt). Sie zeigt Code, Spielernummer, Vorname und Uhrzeit des Beitritts, gruppiert nach Code mit einer Zwischenzeile wie "K7Q2X · 23 Personen · läuft gerade". Der laufende Code steht oben, die Liste aktualisiert sich live und scrollt innen.
+- "Namen als CSV herunterladen" erzeugt die Datei im Browser aus `participants`: Spalten Code, Nummer, Vorname, Beitritt (ISO-Zeit), Semikolon, UTF-8 mit BOM, CRLF, alle Felder in Anführungszeichen. Beginnt ein Feld mit `=`, `+`, `-`, `@`, Tab oder Wagenrücklauf, steht ein Hochkomma davor. Dateiname `nordlicht-namen-<JJJJ-MM-TT>.csv`. Ohne Namen ist der Knopf gesperrt.
+- "Namensliste leeren" schickt nach einer Rückfrage auf der Seite `clearParticipants`.
+- "Neuer Durchgang (Reset)" öffnet eine Ebene über der Seite: "Spiel zurücksetzen. Auch den QR-Code ändern?" mit "Ja, neuer QR-Code" (`newCode: true`), "Nein, QR-Code behalten" (`newCode: false`) und "Abbrechen". Der Fokus steht auf Abbrechen, Escape schließt.
+
+Pfeil rechts und Leertaste lösen Weiter aus, Pfeil links Zurück, außer solange eine Rückfrage offen ist oder ein Eingabefeld den Fokus hat.
 
 ## 7. Protokoll
 
@@ -137,8 +149,6 @@ export interface RoundView {
 export interface VoteView {
   total: number;                                   // abgegebene Stimmen
   counts: Partial<Record<OptionKey, number>> | null; // null, solange nicht sichtbar
-  allowed: OptionKey[];                            // wählbare Optionen (bei Stichwahl eingeschränkt)
-  runoff: boolean;
   winner: OptionKey | null;                        // ab closed, falls eindeutig oder per Override
   tie: OptionKey[] | null;                         // ab closed bei Gleichstand
   overridden: boolean;
@@ -147,12 +157,16 @@ export interface DelayedHit { fromRoundTitle: string; fromOption: OptionKey; fro
 export interface RevealView { option: OptionKey; label: string; effects: Effects; delayed: DelayedHit[]; before: Effects; after: Effects }
 export interface ReactionView { type: ReactionType; source?: string; title: string; text: string }
 export interface HistoryPoint { label: string; practice: boolean; values: Effects }   // erster Punkt: label "Start"
+export interface DecisionView {
+  number: number;                    // Rundennummer 1..n
+  option: OptionKey | null;          // null = übersprungen
+  label: string | null;              // Titel der gewählten Option, null = übersprungen
+}
 export interface FinalView {
   values: Effects; average: number;
   ending: { title: string; text: string };
   path: (OptionKey | null)[];        // gewählter Pfad, gewertete Runden
-  bestPath: OptionKey[];
-  bestValues: Effects;
+  decisions: DecisionView[];         // eine Zeile pro gewerteter Runde, ohne Proberunde
 }
 export interface PublicState {
   sessionCode: string;
@@ -168,9 +182,16 @@ export interface PublicState {
   final: FinalView | null;           // in final
 }
 export interface MeState { joined: boolean; name: string | null; number: number | null; vote: OptionKey | null }
-export interface ControlState { canNext: boolean; canBack: boolean; canRunoff: boolean; canOverride: boolean; canSkip: boolean; nextLabel: string; counts: Partial<Record<OptionKey, number>>; players: { number: number; name: string }[] }
+export interface ControlState {
+  canNext: boolean; canBack: boolean; canOverride: boolean; canSkip: boolean; nextLabel: string;
+  counts: Partial<Record<OptionKey, number>>;
+  players: { number: number; name: string }[];                                      // aktueller Durchgang
+  participants: { code: string; number: number; name: string; joinedAt: string }[]; // alle Durchgänge, neueste zuerst
+}
 export type ControlAction =
-  | { type: 'next' } | { type: 'back' } | { type: 'runoff' } | { type: 'skipRound' } | { type: 'reset' }
+  | { type: 'next' } | { type: 'back' } | { type: 'skipRound' }
+  | { type: 'reset'; newCode: boolean }   // true: neuer Code, alle Geräte draußen; false: Code und Geräte bleiben
+  | { type: 'clearParticipants' }         // Archiv leeren bis auf den laufenden Durchgang
   | { type: 'override'; option: OptionKey };
 export type Ack = { ok: true } | { ok: false; error: string };
 
@@ -193,6 +214,8 @@ export interface ServerToClient {
 
 `votes.counts` ist für alle sichtbar in `voting` (Live-Balken) und danach. `ControlState.counts` ist immer gefüllt.
 
+`ControlState.players` nennt die Beigetretenen des laufenden Durchgangs. `ControlState.participants` ist das Namensarchiv über alle Durchgänge, neueste zuerst. Beides geht nur an angemeldete Control-Verbindungen, nie an Beamer oder Handys.
+
 HTTP: `GET /api/info` liefert `{ joinUrl, sessionCode, devTools }` und verlangt das Passwort im Header `x-app-key`. `joinUrl` ist `<Basis>/vote?s=<Code>#k=<Passwort>`.
 
 ## 8. Geräte und Zugang
@@ -201,12 +224,14 @@ HTTP: `GET /api/info` liefert `{ joinUrl, sessionCode, devTools }` und verlangt 
 - Geräte-Kennung: zufällige UUID im `localStorage` unter `nl_device`. Mit `?dev=<n>` in der Adresse heißt der Schlüssel `nl_device_<n>` und wird im `sessionStorage` gehalten, damit mehrere Test-Handys in einem Browser als verschiedene Geräte zählen.
 - Eine Stimme pro Gerät und Runde, bis zum Schließen änderbar.
 - Höchstens 150 Geräte pro Session.
+- Nach einem Reset mit neuem Code gilt der alte Code als veraltet. Nach einem Reset ohne neuen Code bleiben die Geräte angemeldet.
 - Die PIN für `/control` bleibt im `sessionStorage`, damit ein Neuladen nicht aussperrt.
 
 ## 9. Zustand und Last
 
 - Der Zustand liegt im Arbeitsspeicher. Bei jedem Phasenwechsel und spätestens 500 ms nach einer Stimme wird er nach `data/session.json` geschrieben (atomar über eine temporäre Datei). Beim Start wird er wieder geladen.
-- Die Vornamen stehen zusätzlich in `data/teilnehmende-<Code>.json`.
+- Namensarchiv: Der Server führt eine Liste aller Beitritte über alle Durchgänge, einen Eintrag pro Gerät und Session-Code mit Code, Spielernummer, Vorname und Zeitpunkt des Beitritts. Ändert jemand den Namen, wird der Eintrag aktualisiert. Die Liste steht in `data/teilnehmende.json` (atomar geschrieben wie `session.json`) und übersteht Reset und Neustart. Sie hält höchstens 2000 Einträge, die ältesten fallen heraus. Ein neuer Session-Code ist nie einer, der schon im Archiv steht.
+- Dateien `data/teilnehmende-<Code>.json` aus älteren Versionen werden weder gelesen noch geschrieben. Sie bleiben liegen.
 - `state` geht bei Phasenwechseln sofort an alle, bei Stimmen höchstens alle 250 ms.
 - Ausgelegt und getestet für 50 Geräte gleichzeitig, Luft bis 150.
 
@@ -214,7 +239,9 @@ HTTP: `GET /api/info` liefert `{ joinUrl, sessionCode, devTools }` und verlangt 
 
 - Designsystem der Event-Spiele: `web/public/design/kpmg-spiele.css` mit Farbvariablen, Schrift Open Sans (lokal eingebunden, Rückfall Arial), Logos `KPMG-Logo-Weiss.svg` und `KPMG-Logo-Blau.svg`. Der Leitfaden dazu liegt in `web/design-LEITFADEN.md` und wird nicht ausgeliefert. Farben nur über die Variablen.
 - Warnfarbe für verzögerte Effekte: Pink `#FD349C`.
-- Kennzahlen-Farben im Diagramm: Umsatz `#00B8F5`, Publicity `#ACEAFF`, Kundenzufriedenheit Weiß `#FFFFFF` (Lila ist auf dunklem Grund zu schwach). Jede Linie trägt am Ende ihren Namen und Wert als Beschriftung, damit sie nicht nur über die Farbe unterscheidbar ist.
+- Kennzahlen-Farben im Diagramm: Umsatz `#00B8F5`, Publicity `#B17DF3` (aufgehelltes Purple, reines Purple ist auf dunklem Grund zu schwach), Kundenzufriedenheit Weiß `#FFFFFF`. Jede Linie trägt am Ende ihren Namen und Wert als Beschriftung, damit sie nicht nur über die Farbe unterscheidbar ist.
+- Diagramm: Die y-Achse reicht immer fest von 0 bis 100 und trägt Zahlen in Zehnerschritten. Die Linien laufen als weiche Kurven.
+- Das Publikum sieht Anteile, keine Personenzahlen. Beamer und Handy zeigen bei den Balken Prozent, auf ganze Zahlen gerundet (die Summe kann dadurch 99 oder 101 sein, ohne Stimmen überall 0 %). Sätze wie "9 von 12 haben abgestimmt" oder "12 Stimmen" gibt es dort nicht. Die Lobby sagt nur "Noch niemand dabei" oder "Die Ersten sind dabei". Stimmenzahlen und Teilnehmerzahl sieht nur die Moderation.
 - Jede Ansicht zeigt oben links das weiße KPMG-Logo und unten "Powered by AI Center of Excellence".
 - Beamer: Schrift mindestens 28 px bei 1920 × 1080, Überschriften deutlich größer, höchstens drei Blöcke gleichzeitig.
 - Handy: Tippflächen mindestens 56 px hoch, alles ohne Scrollen bedienbar, Kreis mit Anfangsbuchstabe oben rechts.
@@ -226,6 +253,6 @@ HTTP: `GET /api/info` liefert `{ joinUrl, sessionCode, devTools }` und verlangt 
 - `npm test` und `npm run typecheck` laufen ohne Fehler.
 - `npm start` baut alles und startet den Server auf Port 3200.
 - Proberunde und fünf Runden lassen sich mit den Platzhalter-Inhalten bis zur Bilanz durchspielen.
-- Gleichstand, Stichwahl, Override, Runde überspringen und Reset funktionieren.
+- Gleichstand mit Override, Runde überspringen und beide Arten von Reset funktionieren. Das Namensarchiv zeigt Beitritte mehrerer Durchgänge.
 - Verzögerte Effekte erscheinen in der richtigen Runde in Pink.
 - `/dev` zeigt Control, Beamer und drei Handys auf einem Bildschirm.

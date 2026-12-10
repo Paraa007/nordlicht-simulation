@@ -40,15 +40,12 @@
 .vt-runde .cap { font-size: var(--t-s); }
 .vt-frage > * + * { margin-top: var(--s2); }
 .vt-frage .h2 { font-size: 24px; line-height: 1.15; overflow-wrap: anywhere; }
-.vt-stichwahl { min-height: 24px; padding: 2px 8px; }
 
 /* ---------- Optionen ---------- */
 .vt .opt { min-height: 56px; padding-top: 10px; padding-bottom: 10px; font-size: var(--t-m); line-height: 1.3; }
 .vt .opt .ltr { width: 36px; height: 36px; font-size: var(--t-m); }
 .vt .opt-text { overflow-wrap: anywhere; }
 .vt-opt-beschreibung { display: block; margin-top: 2px; font-size: var(--t-s); font-weight: 400; color: var(--text2); }
-.vt .opt.aus { opacity: .5; }
-.vt .opt.aus .ltr { background: transparent; box-shadow: inset 0 0 0 1px var(--linie-mittel); }
 .vt-opts-vorschau { list-style: none; }
 .vt-opts-vorschau .opt { cursor: default; background: var(--flaeche); border-color: var(--linie-fein); }
 .vt-opts-vorschau .opt:hover { border-color: var(--linie-fein); }
@@ -78,7 +75,6 @@
 .vt-ltr { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-s); background: var(--hervorhebung); color: var(--navy); font-size: var(--t-l); font-weight: 700; }
 .vt-wahl .cap { margin-bottom: 2px; }
 .vt-wahl-text { font-size: var(--t-l); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
-.vt-zahl { color: var(--beschriftung); font-weight: 600; }
 
 /* ---------- Kennzahlen ---------- */
 .vt-kpi-kopf { margin-bottom: var(--s2); }
@@ -108,7 +104,11 @@
 .vt-ende { padding: var(--s3) var(--s4); border-radius: var(--r-s); background: var(--besonders); color: var(--weiss); }
 .vt-ende .cap { color: var(--text2); }
 .vt-ende-titel { margin-top: 2px; font-size: var(--t-l); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.vt-ende-text { margin-top: var(--s1); font-size: var(--t-s); line-height: 1.45; overflow-wrap: anywhere; }
 .vt-fuss-hinweis { margin-top: auto; text-align: center; color: var(--text3); }
+/* Die Bilanz hat drei Blöcke untereinander: etwas dichter, damit sie ohne Scrollen auf ein 390 × 844-Handy passt */
+.vt-bilanz { gap: var(--s4); }
+.vt-bilanz .vt-kpi { min-height: 48px; padding: 6px 0; }
 
 /* ---------- Große Handys: mehr Tippfläche ---------- */
 @media (min-height: 780px) {

@@ -43,8 +43,8 @@ export function ScreenView({ state, joinUrl, offline = false }: ScreenViewProps)
       break;
   }
 
-  // Neuer Schlüssel pro Phase und Runde: der Inhalt blendet kurz ein. Stichwahl zählt als neue Abstimmung.
-  const key = `${phase}:${state.round?.index ?? '-'}:${state.votes?.runoff ? 'r' : ''}`;
+  // Neuer Schlüssel pro Phase und Runde: der Inhalt blendet kurz ein.
+  const key = `${phase}:${state.round?.index ?? '-'}`;
 
   return (
     <Shell

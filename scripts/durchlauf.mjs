@@ -9,7 +9,8 @@
 // Schritte: lobby, intro, voting, closed, probe, gleichstand, revealed, folge, reaction, final
 //   (probe: Proberunde aufgelöst, revealed: Runde 2, folge: Runde 4 mit Spätfolge aus 2A, reaction: Runde 2)
 //
-// Achtung: Das Skript setzt die laufende Session zurück.
+// Achtung: Das Skript setzt die laufende Session zurück und trägt Testnamen ins Namensarchiv ein
+// (data/teilnehmende.json). Wegräumen in /control oder mit der Aktion clearParticipants.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -196,7 +197,7 @@ async function haltHere(name) {
 /** Runde von intro bis voting öffnen und prüfen */
 async function openVoting(index, allowed) {
   const s = await step({ type: 'next' }, `voting Runde ${index}`, (st) => st.phase === 'voting' && st.round?.index === index);
-  eq(s.votes, { total: 0, counts: Object.fromEntries(allowed.map((k) => [k, 0])), allowed, runoff: false, winner: null, tie: null, overridden: false }, 'votes beim Öffnen');
+  eq(s.votes, { total: 0, counts: Object.fromEntries(allowed.map((k) => [k, 0])), winner: null, tie: null, overridden: false }, 'votes beim Öffnen');
   eq(ctrl.control.nextLabel, 'Abstimmung schließen', 'nextLabel in voting');
 }
 
@@ -252,7 +253,7 @@ const steps = [
       eq(await before.emit('join', { name: 'Vorher' }), { ok: true }, 'Beitritt vor dem Reset');
       await before.waitFor('me.joined', (c) => c.me.joined);
 
-      const s = await step({ type: 'reset' }, 'neuen Session-Code', (st) => st.sessionCode !== oldCode && st.phase === 'lobby');
+      const s = await step({ type: 'reset', newCode: true }, 'neuen Session-Code', (st) => st.sessionCode !== oldCode && st.phase === 'lobby');
       code = s.sessionCode;
       check(/^[A-Z2-9]{4}$/.test(code), `Session-Code ${code} hat nicht die Form XXXX`);
       eq([s.playerCount, s.round, s.votes, s.reveal, s.reaction, s.final], [0, null, null, null, null, null], 'Lobby nach Reset');
@@ -260,6 +261,7 @@ const steps = [
       expectKpis(s, { U: 50, P: 50, Z: 50 });
       const c = ctrl.control;
       eq([c.canNext, c.canBack, c.canSkip, c.nextLabel, c.players.length], [true, false, false, 'Spiel starten', 0], 'ControlState in lobby');
+      check(c.participants.some((p) => p.code === oldCode && p.name === 'Vorher'), 'Namensarchiv enthält das Gerät aus dem vorigen Durchgang nicht');
     },
   ],
   [
@@ -303,6 +305,13 @@ const steps = [
       check(r.ok === false && /Vornamen/.test(r.error), 'Leerer Vorname wurde nicht abgelehnt');
       await ctrl.waitFor('playerCount 12', (c) => c.state.playerCount === 12 && c.control.players.length === 12);
       eq(ctrl.control.players.map((p) => p.name), NAMES, 'Namensliste der Moderation');
+      eq(
+        ctrl.control.participants.filter((p) => p.code === code).map((p) => p.name),
+        [...NAMES].reverse(),
+        'Namensarchiv des laufenden Durchgangs (neueste zuerst)',
+      );
+      check(ctrl.control.participants.some((p) => p.code === oldCode), 'Namensarchiv hat den vorigen Durchgang verloren');
+      check(!('participants' in players[0].state) && players[0].control === null, 'Namensarchiv ist bei einem Handy angekommen');
       await haltHere('lobby');
     },
   ],
@@ -330,7 +339,7 @@ const steps = [
 
       s = await step({ type: 'next' }, 'closed Proberunde', (st) => st.phase === 'closed');
       eq([s.votes.winner, s.votes.tie, s.votes.overridden, s.votes.total], ['A', null, false, 12], 'Ergebnis Proberunde');
-      eq([ctrl.control.canNext, ctrl.control.canRunoff, ctrl.control.nextLabel], [true, false, 'Auflösen'], 'ControlState in closed');
+      eq([ctrl.control.canNext, ctrl.control.nextLabel], [true, 'Auflösen'], 'ControlState in closed');
       eq(await players[0].emit('vote', { option: 'B' }), { ok: false, error: 'Die Abstimmung ist gerade nicht offen' }, 'Stimme nach dem Schließen');
       await haltHere('closed');
 
@@ -343,7 +352,7 @@ const steps = [
     },
   ],
   [
-    'Runde 1: Gleichstand und Stichwahl',
+    'Runde 1: Gleichstand, Weiter gesperrt, Override löst',
     async () => {
       await openVoting(1, ['A', 'B', 'C']);
       await castVotes({ A: [1, 2, 3, 4, 5], B: [6, 7, 8, 9, 10], C: [11, 12] });
@@ -351,19 +360,17 @@ const steps = [
       let s = await step({ type: 'next' }, 'closed mit Gleichstand', (st) => st.phase === 'closed');
       eq([s.votes.winner, s.votes.tie], [null, ['A', 'B']], 'Gleichstand A und B');
       const c = ctrl.control;
-      eq([c.canNext, c.canRunoff, c.canOverride], [false, true, true], 'ControlState bei Gleichstand');
+      eq([c.canNext, c.canOverride, 'canRunoff' in c], [false, true, false], 'ControlState bei Gleichstand');
       const r = await act({ type: 'next' }, false);
-      check(r.ok === false && /Stichwahl/.test(r.error), 'Weiter bei Gleichstand wurde nicht abgelehnt');
+      check(r.ok === false, 'Weiter bei Gleichstand wurde nicht abgelehnt');
+      const old = await act({ type: 'runoff' }, false);
+      check(old.ok === false, 'Die frühere Aktion runoff wurde angenommen');
+      eq(ctrl.state.phase, 'closed', 'Phase nach abgelehntem Weiter');
       await haltHere('gleichstand');
 
-      s = await step({ type: 'runoff' }, 'Stichwahl', (st) => st.phase === 'voting' && st.votes?.runoff);
-      eq(s.votes, { total: 0, counts: { A: 0, B: 0 }, allowed: ['A', 'B'], runoff: true, winner: null, tie: null, overridden: false }, 'votes in der Stichwahl');
-      await players[0].waitFor('me.vote leer', (p) => p.me.vote === null);
-      eq(await players[10].emit('vote', { option: 'C' }), { ok: false, error: 'Diese Option steht nicht zur Wahl' }, 'Stimme für C in der Stichwahl');
-      await castVotes({ A: [1, 2, 3, 4, 5, 11, 12], B: [6, 7, 8, 9, 10] });
-      await waitCounts({ A: 7, B: 5 });
-      s = await step({ type: 'next' }, 'closed nach Stichwahl', (st) => st.phase === 'closed');
-      eq([s.votes.winner, s.votes.tie, s.votes.runoff], ['A', null, true], 'Ergebnis der Stichwahl');
+      s = await step({ type: 'override', option: 'A' }, 'Override A bei Gleichstand', (st) => st.votes?.winner === 'A');
+      eq([s.phase, s.votes.tie, s.votes.overridden, s.votes.counts], ['closed', null, true, { A: 5, B: 5, C: 2 }], 'Ergebnis nach Override');
+      eq(ctrl.control.canNext, true, 'canNext nach Override');
 
       s = await revealAndLeave(1, { U: 60, P: 55, Z: 55 }, [], 'social_post', 2);
       eq(historyLabels(s), ['Start', 'Probe', 'Runde 1'], 'Verlauf nach Runde 1');
@@ -464,8 +471,13 @@ const steps = [
         average: 55,
         ending: { title: 'Nordlicht testet KI im Kundenservice', text: 'Solide, aber da wäre mehr drin gewesen.' },
         path: ['A', 'A', 'B', 'B', null],
-        bestPath: ['B', 'C', 'B', 'B', 'B'],
-        bestValues: { U: 75, P: 65, Z: 100 },
+        decisions: [
+          { number: 1, option: 'A', label: 'Lösung in 2 Wochen versprechen' },
+          { number: 2, option: 'A', label: 'Trotzdem nutzen, geht schneller' },
+          { number: 3, option: 'B', label: 'Mandanten sofort informieren' },
+          { number: 4, option: 'B', label: 'Mandant im Rampenlicht' },
+          { number: 5, option: null, label: null },
+        ],
       }, 'FinalView');
       const c = ctrl.control;
       eq([c.canNext, c.canBack, c.canSkip, c.canOverride, c.nextLabel], [false, true, false, false, 'Spiel beendet'], 'ControlState in final');
@@ -473,7 +485,29 @@ const steps = [
       await haltHere('final');
     },
   ],
+  [
+    'Reset ohne neuen Code: Geräte bleiben angemeldet',
+    async () => {
+      const s = await step({ type: 'reset', newCode: false }, 'Lobby mit gleichem Code', (st) => st.phase === 'lobby');
+      eq([s.sessionCode, s.playerCount, s.round, s.votes, s.final], [code, 12, null, null, null], 'Lobby nach Reset ohne neuen Code');
+      eq(historyLabels(s), ['Start'], 'Verlauf nach Reset ohne neuen Code');
+      eq(ctrl.control.players.map((p) => p.name), NAMES, 'Namensliste nach Reset ohne neuen Code');
+      for (const [i, p] of players.entries()) {
+        await p.waitFor('me nach Reset', (c) => c.state?.phase === 'lobby' && c.me?.vote === null);
+        eq(p.me, { joined: true, name: NAMES[i], number: i + 1, vote: null }, `me Spieler ${i + 1} nach Reset`);
+      }
+      await openVotingAfterReset();
+    },
+  ],
 ];
+
+/** Nach dem Reset ohne neuen Code: Proberunde öffnen, ein Spieler stimmt ohne neuen Beitritt ab */
+async function openVotingAfterReset() {
+  await step({ type: 'next' }, 'intro Proberunde', (st) => st.phase === 'intro' && st.round?.index === 0);
+  await openVoting(0, ['A', 'B', 'C']);
+  await castVotes({ B: [3] });
+  await waitCounts({ A: 0, B: 1, C: 0 });
+}
 
 function printResults() {
   console.log('\nErgebnis');

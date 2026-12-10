@@ -61,14 +61,13 @@ function Body({ state, me, status, onJoin, onVote, joinCode, preset }: VoteViewP
 
   const { phase, round, votes } = state;
   if (phase === 'final' && state.final) return <FinalPhase final={state.final} kpis={state.kpis} />;
-  if (!round || phase === 'lobby') return <LobbyView me={me} playerCount={state.playerCount} />;
+  if (!round || phase === 'lobby') return <LobbyView me={me} />;
   if (phase === 'intro') return <IntroView round={round} />;
   if (phase === 'voting' && votes) {
     return (
       <VotingView
-        key={`${round.index}-${votes.runoff ? 'stichwahl' : 'wahl'}`}
+        key={round.index}
         round={round}
-        votes={votes}
         me={me}
         connected={connected}
         onVote={onVote}

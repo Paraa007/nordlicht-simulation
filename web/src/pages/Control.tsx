@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ControlAction, ControlState, OptionKey, PublicState } from '@nordlicht/shared';
+import { DecisionRows } from '../components/DecisionRows';
 import { Shell } from '../components/Shell';
 import { PasswordGate } from '../components/PasswordGate';
 import { VoteBars } from '../components/VoteBars';
@@ -7,7 +8,10 @@ import { useGame, type GameStatus } from '../lib/useGame';
 import { getControlPin } from '../lib/auth';
 import { formatDelta, formatValue } from '../lib/format';
 import { ConfirmRow, CONFIRM_MS } from './control/ConfirmRow';
+import { ControlChart } from './control/ControlChart';
+import { Namensliste } from './control/Namensliste';
 import { PinForm } from './control/PinForm';
+import { ResetDialog } from './control/ResetDialog';
 import { RoundProgress } from './control/RoundProgress';
 import {
   ackMessage,
@@ -26,7 +30,7 @@ const ERROR_MS = 6000;
 /** So lange wartet die Seite nach dem Verbinden auf die Anmeldung mit gespeicherter PIN */
 const AUTO_AUTH_MS = 3000;
 
-export type ConfirmKey = 'reset' | 'skip' | `override:${OptionKey}`;
+export type ConfirmKey = 'reset' | 'skip' | 'clear' | `override:${OptionKey}`;
 
 /* ---------- Rahmen ---------- */
 
@@ -67,6 +71,8 @@ export interface ControlViewProps {
   connection?: GameStatus;
   /** Nur für die Vorschau: Rückfrage, die beim Start offen ist */
   initialConfirm?: ConfirmKey | null;
+  /** Nur für die Vorschau: Namensliste beim Start aufgeklappt */
+  initialNamesOpen?: boolean;
 }
 
 function isTyping(el: Element | null): boolean {
@@ -83,14 +89,16 @@ export function ControlView({
   error,
   connection = 'connected',
   initialConfirm = null,
+  initialNamesOpen = false,
 }: ControlViewProps) {
   const [confirm, setConfirm] = useState<ConfirmKey | null>(initialConfirm);
+  const resetButton = useRef<HTMLButtonElement>(null);
   const offline = connection !== 'connected';
   const locked = busy || offline;
 
-  // Rückfrage fällt nach 4 Sekunden von selbst zurück
+  // Rückfrage fällt nach 4 Sekunden von selbst zurück, die Reset-Ebene bleibt bis zur Wahl offen
   useEffect(() => {
-    if (!confirm) return;
+    if (!confirm || confirm === 'reset') return;
     const t = window.setTimeout(() => setConfirm(null), CONFIRM_MS);
     return () => window.clearTimeout(t);
   }, [confirm]);
@@ -152,7 +160,7 @@ export function ControlView({
   const noVotes = state.phase === 'closed' && !state.votes?.winner && !tie;
   let hint: string | null = null;
   if (tie) {
-    hint = `Gleichstand zwischen ${listKeys(tie)}. Weiter geht es erst mit einer Entscheidung: Startet unter „Eingreifen“ eine Stichwahl oder legt eine Option fest.`;
+    hint = `Gleichstand zwischen ${listKeys(tie)}. Legt unter „Eingreifen“ eine Option fest, dann geht es weiter.`;
   } else if (noVotes) {
     hint = 'Es gibt keine Stimme. Legt unter „Eingreifen“ eine Option fest oder überspringt die Runde.';
   } else if (state.phase === 'final') {
@@ -220,6 +228,9 @@ export function ControlView({
           ) : (
             <VotesBlock state={state} control={control} />
           )}
+
+          {/* 3a. Verlauf wie auf dem Beamer, ab Spielstart */}
+          {state.phase !== 'lobby' && <ControlChart state={state} />}
         </div>
 
         <div className="ctl-spalte">
@@ -232,20 +243,6 @@ export function ControlView({
                 </h2>
               </div>
               <div className="ctl-aktionen">
-                <div>
-                  <button
-                    type="button"
-                    className={`btn ghost ctl-stichwahl${control.canRunoff && !locked ? ' ist-empfohlen' : ''}`}
-                    onClick={() => act({ type: 'runoff' })}
-                    disabled={locked || !control.canRunoff}
-                  >
-                    Stichwahl starten
-                  </button>
-                  {control.canRunoff && tie && (
-                    <p className="ctl-klein">Nur {listKeys(tie)} stehen zur Wahl, alle stimmen neu ab.</p>
-                  )}
-                </div>
-
                 <div>
                   <span className="feld-label">Option festlegen</span>
                   <ul className="ctl-optionen">
@@ -327,55 +324,46 @@ export function ControlView({
                 <dd className="num">{state.sessionCode}</dd>
               </div>
               <div>
-                <dt>Beigetreten</dt>
-                <dd className="num">{state.playerCount}</dd>
+                <dt>Beigetreten im laufenden Durchgang</dt>
+                <dd className="ctl-daten-gross num">{state.playerCount}</dd>
               </div>
             </dl>
-            <details className="ctl-liste">
-              <summary>Vornamen anzeigen ({control.players.length})</summary>
-              {control.players.length > 0 ? (
-                <ol>
-                  {control.players.map((p) => (
-                    <li key={p.number}>
-                      <span className="num">{p.number}</span>
-                      <span className="ctl-name">{p.name}</span>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="ctl-klein">Noch niemand beigetreten.</p>
-              )}
-            </details>
+            <Namensliste
+              participants={control.participants}
+              currentCode={state.sessionCode}
+              clearOpen={confirm === 'clear'}
+              onAskClear={() => setConfirm('clear')}
+              onCancelClear={() => setConfirm(null)}
+              onClear={() => act({ type: 'clearParticipants' })}
+              locked={locked}
+              initialOpen={initialNamesOpen}
+            />
             <div className="ctl-gefahr">
-              {confirm === 'reset' ? (
-                <ConfirmRow
-                  question="Wirklich zurücksetzen?"
-                  detail="Alle Stimmen und Beitritte werden gelöscht. Es entsteht ein neuer Code mit neuem QR-Code."
-                  confirmLabel="Zurücksetzen"
-                  tone="gefahr"
-                  disabled={locked}
-                  onConfirm={() => act({ type: 'reset' })}
-                  onCancel={() => setConfirm(null)}
-                />
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className="btn ghost ctl-leise"
-                    onClick={() => setConfirm('reset')}
-                    disabled={locked}
-                  >
-                    Neuer Durchgang (Reset)
-                  </button>
-                  <p className="ctl-klein">
-                    Löscht alle Stimmen und Beitritte. Danach gibt es einen neuen Code und einen neuen QR-Code.
-                  </p>
-                </>
-              )}
+              <button
+                type="button"
+                className="btn ghost ctl-leise"
+                onClick={() => setConfirm('reset')}
+                disabled={locked}
+                aria-haspopup="dialog"
+                ref={resetButton}
+              >
+                Neuer Durchgang (Reset)
+              </button>
+              <p className="ctl-klein">
+                Setzt das Spiel zurück in die Lobby. Danach fragt die Seite, ob es einen neuen QR-Code gibt.
+              </p>
             </div>
           </section>
         </div>
       </div>
+      {confirm === 'reset' && (
+        <ResetDialog
+          disabled={locked}
+          onChoose={(newCode) => act({ type: 'reset', newCode })}
+          onCancel={() => setConfirm(null)}
+          returnFocus={resetButton}
+        />
+      )}
     </ControlFrame>
   );
 }
@@ -399,8 +387,6 @@ function VotesBlock({ state, control }: { state: PublicState; control: ControlSt
         {votes?.overridden && <span className="ctl-klein-inline"> (von Hand festgelegt)</span>}
       </>
     );
-  } else if (state.phase === 'voting' && votes?.runoff) {
-    result = <>Stichwahl zwischen {listKeys(votes.allowed)}, alle stimmen neu ab.</>;
   }
 
   return (
@@ -418,7 +404,6 @@ function VotesBlock({ state, control }: { state: PublicState; control: ControlSt
         counts={control.counts}
         winner={winner}
         tie={votes?.tie ?? null}
-        allowed={votes?.runoff ? votes.allowed : undefined}
         size="phone"
       />
       {result && <p className="ctl-ergebnis">{result}</p>}
@@ -454,29 +439,11 @@ function FinalBlock({ state }: { state: PublicState }) {
         <span className="ctl-zaehlung">Durchschnitt {f.average.toLocaleString('de-DE', { maximumFractionDigits: 1 })}</span>
       </div>
       <p className="ctl-ende">{f.ending.title}</p>
-      <dl className="ctl-pfad">
-        <div>
-          <dt>Euer Weg</dt>
-          <dd>
-            {f.path.map((k, i) => (
-              <span key={i} className={`ctl-pfad-ltr${k && k === f.bestPath[i] ? ' ist-gleich' : ''}`}>
-                {k ?? '·'}
-              </span>
-            ))}
-          </dd>
-        </div>
-        <div>
-          <dt>Bester Weg</dt>
-          <dd>
-            {f.bestPath.map((k, i) => (
-              <span key={i} className="ctl-pfad-ltr">
-                {k}
-              </span>
-            ))}
-          </dd>
-        </div>
-      </dl>
-      <p className="ctl-klein">Hervorgehoben sind die Runden, in denen ihr wie im besten Weg entschieden habt. Ein Punkt steht für eine übersprungene Runde.</p>
+      <p className="ctl-ende-text">{f.ending.text}</p>
+      <h3 className="cap cy ctl-ents-kopf" id="ctl-t-entscheidungen">
+        Eure Entscheidungen
+      </h3>
+      <DecisionRows decisions={f.decisions} labelledBy="ctl-t-entscheidungen" />
     </section>
   );
 }

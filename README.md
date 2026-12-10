@@ -41,7 +41,7 @@ npm test
 node scripts/durchlauf.mjs [http://localhost:3200]
 ```
 
-`scripts/durchlauf.mjs` spielt gegen einen laufenden Server ein ganzes Spiel mit 12 Spielern durch und prüft nach jedem Schritt den Zustand: Mehrheit, Gleichstand mit Stichwahl, Gleichstand mit Override, Zurück und Weiter, verzögerte Folgen in Runde 3 und 4, geänderte Stimme, Neuverbindung, übersprungene Runde und ein Gerät mit altem Session-Code. PIN und Passwort liest das Skript aus `.env`. Achtung: Es setzt die laufende Session zurück.
+`scripts/durchlauf.mjs` spielt gegen einen laufenden Server ein ganzes Spiel mit 12 Spielern durch und prüft nach jedem Schritt den Zustand: Mehrheit, Gleichstand mit Override, Zurück und Weiter, verzögerte Folgen in Runde 3 und 4, geänderte Stimme, Neuverbindung, übersprungene Runde, ein Gerät mit altem Session-Code, das Namensarchiv und einen Reset ohne neuen Code. PIN und Passwort liest das Skript aus `.env`. Achtung: Es setzt die laufende Session zurück und schreibt Testnamen ins Namensarchiv. Vor dem ersten Workshop leert die Moderation das Archiv mit der Aktion `clearParticipants`.
 
 Mit `--halt=<Zustand>` bleibt das Skript stehen und hält die Verbindungen offen, zum Beispiel für Bildschirmfotos. Mögliche Zustände: `lobby`, `intro`, `voting`, `closed`, `probe`, `gleichstand`, `revealed`, `folge`, `reaction`, `final`. Beenden mit Strg+C.
 

@@ -70,17 +70,11 @@
 
 /* Bilanz */
 .ctl-ende { font-size: var(--t-l); font-weight: 700; line-height: 1.3; }
-.ctl-pfad { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s4); }
-.ctl-pfad > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: var(--s3); }
-.ctl-pfad dt { font-size: var(--t-s); font-weight: 600; color: var(--beschriftung); }
-.ctl-pfad dd { display: flex; gap: 6px; flex-wrap: wrap; }
-.ctl-pfad-ltr { width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--r-s); background: var(--linie-fein); font-weight: 700; }
-.ctl-pfad-ltr.ist-gleich { background: var(--hervorhebung); color: var(--navy); }
+.ctl-ende-text { margin-top: var(--s1); font-size: var(--t-s); line-height: 1.45; color: var(--text2); }
+.ctl-ents-kopf { margin: var(--s5) 0 var(--s2); }
 
 /* ---------- 4. Eingreifen ---------- */
 .ctl-aktionen { display: flex; flex-direction: column; gap: var(--s4); }
-.ctl-stichwahl.btn { min-height: 52px; }
-.ctl-stichwahl.ist-empfohlen { border-color: var(--hervorhebung); background: var(--info-bg); box-shadow: inset 0 0 0 1px var(--hervorhebung); }
 .ctl-optionen { list-style: none; display: flex; flex-direction: column; gap: var(--s2); }
 .ctl-option { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: var(--ziel); padding: var(--s1) var(--s3) var(--s1) var(--s1); border-radius: var(--r-s); border: 1px solid var(--linie-mittel); text-align: left; font-size: var(--t-s); font-weight: 600; line-height: 1.3; transition: border-color var(--dauer-kurz) var(--ease), opacity var(--dauer-kurz) var(--ease); }
 .ctl-option:hover:not(:disabled) { border-color: var(--linie-stark); }
@@ -119,19 +113,55 @@
 .ctl-daten { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s7); }
 .ctl-daten dt { font-size: var(--t-xs); font-weight: 600; color: var(--beschriftung); }
 .ctl-daten dd { font-size: var(--t-xl); font-weight: 700; line-height: 1.2; }
-.ctl-liste { margin-top: var(--s2); }
-.ctl-liste summary { min-height: var(--ziel); display: flex; align-items: center; gap: var(--s2); cursor: pointer; font-size: var(--t-s); font-weight: 600; color: var(--beschriftung); }
-.ctl-liste summary::-webkit-details-marker { display: none; }
-.ctl-liste summary::before { content: "▸"; display: inline-block; width: 1em; transition: transform var(--dauer-kurz) var(--ease); }
-.ctl-liste[open] summary::before { transform: rotate(90deg); }
-.ctl-liste ol { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); column-gap: var(--s4); max-height: 240px; overflow-y: auto; font-size: var(--t-s); border-top: 1px solid var(--linie-fein); }
-.ctl-liste li { display: flex; gap: var(--s2); min-width: 0; padding: 6px 0; border-bottom: 1px solid var(--linie-fein); }
-.ctl-liste li .num { flex: none; min-width: 2.5ch; text-align: right; color: var(--text3); }
-.ctl-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctl-daten dd.ctl-daten-gross { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 56px; line-height: 1; }
+
+/* Namensliste: Schalter, Liste mit fester Höhe, Download und Leeren */
+.ctl-namen { margin-top: var(--s3); }
+.ctl-namen-kopf { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--s3); }
+.ctl-namen-schalter.btn { margin-left: calc(var(--s3) * -1); font-size: var(--t-s); }
+.ctl-namen-schalter::before { content: "▸"; display: inline-block; width: 1em; transition: transform var(--dauer-kurz) var(--ease); }
+.ctl-namen-schalter[aria-expanded="true"]::before { transform: rotate(90deg); }
+.ctl-namen-leer { margin: var(--s1) 0 var(--s2); }
+.ctl-namen-box { max-height: 280px; overflow-y: auto; margin-top: var(--s1); border: 1px solid var(--linie-fein); border-radius: var(--r-s); background: var(--navy); }
+.ctl-namen-tabelle { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--t-s); line-height: 1.3; }
+.ctl-namen-tabelle th, .ctl-namen-tabelle td { padding: 6px var(--s2); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctl-namen-tabelle thead th { position: sticky; top: 0; z-index: 1; background: var(--navy); border-bottom: 1px solid var(--linie-mittel); font-size: var(--t-xs); font-weight: 600; color: var(--beschriftung); }
+.ctl-namen-tabelle .ctl-namen-code { width: 5.5em; }
+.ctl-namen-tabelle .ctl-namen-nr { width: 3.5em; text-align: right; }
+.ctl-namen-tabelle .ctl-namen-zeit { width: 5.5em; text-align: right; }
+.ctl-namen-tabelle td { border-bottom: 1px solid var(--linie-fein); color: var(--text2); }
+.ctl-namen-tabelle td.ctl-namen-code, .ctl-namen-tabelle td.ctl-namen-zeit { color: var(--text3); }
+.ctl-namen-gruppe th { padding-top: var(--s3); font-size: var(--t-xs); font-weight: 700; color: var(--text3); border-bottom: 1px solid var(--linie-fein); }
+.ist-laufend .ctl-namen-gruppe th { color: var(--hervorhebung); }
+.ist-laufend td { color: var(--text); }
+.ist-laufend td:first-child { border-left: 3px solid var(--hervorhebung); padding-left: calc(var(--s2) - 3px); }
+.ctl-namen-aktionen { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s3); margin-top: var(--s3); }
+.ctl-namen-leeren.btn { padding: 0 var(--s2); font-size: var(--t-xs); color: var(--text3); }
+.ctl-namen-rueckfrage { margin-top: var(--s3); }
+
+/* Reset-Rückfrage als Ebene über der Seite (Hintergrund aus .spiel-sheet) */
+.ctl-ebene.spiel-sheet { z-index: 80; align-items: center; justify-content: center; padding: var(--s4); }
+.ctl-dialog { width: min(100%, 560px); max-height: 100%; overflow-y: auto; padding: var(--s5); border-radius: var(--r-s); border: 1px solid var(--linie-stark); background: var(--kpmg-blau); animation: fade var(--dauer) var(--ease); }
+.ctl-dialog-titel { font-size: var(--t-xl); font-weight: 700; line-height: 1.25; }
+.ctl-dialog-text { margin-top: var(--s2); font-size: var(--t-s); line-height: 1.45; color: var(--text2); }
+.ctl-dialog-frage { margin-top: var(--s4); font-size: var(--t-l); font-weight: 600; line-height: 1.3; }
+.ctl-dialog-wahl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s4); margin-top: var(--s3); }
+.ctl-wahl-knopf.btn { min-height: 56px; padding: var(--s2) var(--s3); font-size: var(--t-m); }
+.ctl-wahl-hinweis { margin-top: var(--s2); font-size: var(--t-s); line-height: 1.45; color: var(--text2); }
+.ctl-dialog-fuss { display: flex; justify-content: flex-end; margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--linie-fein); }
+
+/* ---------- 3a. Verlauf ---------- */
+.ctl-diagramm-flaeche { position: relative; width: 100%; min-width: 0; }
 
 /* ---------- Schmal und niedrig ---------- */
 @media (max-width: 880px) {
   .ctl { grid-template-columns: minmax(0, 1fr); }
+}
+/* Unter 700 px eine Spalte, das Diagramm rückt ans Ende */
+@media (max-width: 699px) {
+  .ctl { display: flex; flex-direction: column; align-items: stretch; gap: var(--s5); }
+  .ctl-spalte { display: contents; }
+  .ctl-diagramm { order: 1; }
 }
 @media (max-width: 600px) {
   .ctl-root .kopf { padding-left: var(--s4); padding-right: var(--s4); }
@@ -146,6 +176,9 @@
   .ctl-taste { display: none; }
   .ctl-kennzahlen .kennzahl-wert { font-size: 28px; }
   .ctl-kennzahlen .kennzahl-wert small { font-size: var(--t-s); }
+  .ctl-daten dd.ctl-daten-gross { font-size: 44px; }
+  .ctl-dialog { padding: var(--s4); }
+  .ctl-dialog-wahl { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
 }
 @media (max-height: 560px) and (min-width: 601px) {
   .ctl-weiter.btn { min-height: 96px; }

@@ -19,8 +19,6 @@ export interface RoundView {
 export interface VoteView {
   total: number;                                   // abgegebene Stimmen
   counts: Partial<Record<OptionKey, number>> | null; // null, solange nicht sichtbar
-  allowed: OptionKey[];                            // wählbare Optionen (bei Stichwahl eingeschränkt)
-  runoff: boolean;
   winner: OptionKey | null;                        // ab closed, falls eindeutig oder per Override
   tie: OptionKey[] | null;                         // ab closed bei Gleichstand
   overridden: boolean;
@@ -29,12 +27,16 @@ export interface DelayedHit { fromRoundTitle: string; fromOption: OptionKey; fro
 export interface RevealView { option: OptionKey; label: string; effects: Effects; delayed: DelayedHit[]; before: Effects; after: Effects }
 export interface ReactionView { type: ReactionType; source?: string; title: string; text: string }
 export interface HistoryPoint { label: string; practice: boolean; values: Effects }   // erster Punkt: label "Start"
+export interface DecisionView {
+  number: number;                    // Rundennummer 1..n
+  option: OptionKey | null;          // null = übersprungen
+  label: string | null;              // Titel der gewählten Option, null = übersprungen
+}
 export interface FinalView {
   values: Effects; average: number;
   ending: { title: string; text: string };
   path: (OptionKey | null)[];        // gewählter Pfad, gewertete Runden
-  bestPath: OptionKey[];
-  bestValues: Effects;
+  decisions: DecisionView[];         // eine Zeile pro gewerteter Runde, ohne Proberunde
 }
 export interface PublicState {
   sessionCode: string;
@@ -50,9 +52,16 @@ export interface PublicState {
   final: FinalView | null;           // in final
 }
 export interface MeState { joined: boolean; name: string | null; number: number | null; vote: OptionKey | null }
-export interface ControlState { canNext: boolean; canBack: boolean; canRunoff: boolean; canOverride: boolean; canSkip: boolean; nextLabel: string; counts: Partial<Record<OptionKey, number>>; players: { number: number; name: string }[] }
+export interface ControlState {
+  canNext: boolean; canBack: boolean; canOverride: boolean; canSkip: boolean; nextLabel: string;
+  counts: Partial<Record<OptionKey, number>>;
+  players: { number: number; name: string }[];                                      // aktueller Durchgang
+  participants: { code: string; number: number; name: string; joinedAt: string }[]; // alle Durchgänge, neueste zuerst
+}
 export type ControlAction =
-  | { type: 'next' } | { type: 'back' } | { type: 'runoff' } | { type: 'skipRound' } | { type: 'reset' }
+  | { type: 'next' } | { type: 'back' } | { type: 'skipRound' }
+  | { type: 'reset'; newCode: boolean }   // true: neuer Code, alle Geräte draußen; false: Code und Geräte bleiben
+  | { type: 'clearParticipants' }         // Archiv leeren bis auf den laufenden Durchgang
   | { type: 'override'; option: OptionKey };
 export type Ack = { ok: true } | { ok: false; error: string };
 

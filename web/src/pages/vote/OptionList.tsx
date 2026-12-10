@@ -4,8 +4,8 @@ export interface OptionListProps {
   options: OptionView[];
   /** id der Überschrift, die die Liste beschriftet */
   labelledBy: string;
-  /** null: nur ansehen (intro), sonst canPick */
-  allowed: OptionKey[] | null;
+  /** true: nur ansehen (intro), keine Tippflächen */
+  readOnly?: boolean;
   selected?: OptionKey | null;
   /** abgegebene Stimme, bekommt einen Haken */
   voted?: OptionKey | null;
@@ -21,8 +21,8 @@ function Check() {
 }
 
 /** Optionen als große Tippflächen mit Buchstabe und Text */
-export function OptionList({ options, labelledBy, allowed, selected = null, voted = null, onSelect }: OptionListProps) {
-  if (!allowed) {
+export function OptionList({ options, labelledBy, readOnly = false, selected = null, voted = null, onSelect }: OptionListProps) {
+  if (readOnly) {
     return (
       <ul className="opts in vt-opts vt-opts-vorschau" aria-labelledby={labelledBy}>
         {options.map((o) => (
@@ -42,16 +42,14 @@ export function OptionList({ options, labelledBy, allowed, selected = null, vote
   return (
     <div className="opts in vt-opts" role="group" aria-labelledby={labelledBy}>
       {options.map((o) => {
-        const canPick = allowed.includes(o.key);
-        const isSel = canPick && selected === o.key;
+        const isSel = selected === o.key;
         const isVoted = voted === o.key;
         return (
           <button
             key={o.key}
             type="button"
-            className={`opt${isSel ? ' sel' : ''}${canPick ? '' : ' aus'}`}
+            className={`opt${isSel ? ' sel' : ''}`}
             aria-pressed={isSel}
-            disabled={!canPick}
             onClick={() => onSelect?.(o.key)}
           >
             <span className="ltr" aria-hidden="true">{o.key}</span>
@@ -59,7 +57,6 @@ export function OptionList({ options, labelledBy, allowed, selected = null, vote
               <span className="sr-only">{o.key}: </span>
               {o.label}
               {o.description && <span className="vt-opt-beschreibung">{o.description}</span>}
-              {!canPick && <span className="sr-only"> (nicht in der Stichwahl)</span>}
               {isVoted && <span className="sr-only"> (deine abgegebene Stimme)</span>}
             </span>
             {isVoted && <Check />}

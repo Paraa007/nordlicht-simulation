@@ -1,5 +1,5 @@
 // Inhalte der einzelnen Phasen. Alle Komponenten sind rein: sie zeigen nur, was im Zustand steht.
-import type { OptionKey, OptionView, PublicState, RoundView, VoteView } from '@nordlicht/shared';
+import type { DecisionView, OptionView, PublicState, RoundView, VoteView } from '@nordlicht/shared';
 import { VoteBars } from '../../components/VoteBars';
 import { formatDelta, formatValue } from '../../lib/format';
 import { FitChart } from './FitChart';
@@ -7,7 +7,6 @@ import { KpiMark, Letter } from './Parts';
 import { QrCode } from './QrCode';
 import {
   REACTION_LABEL,
-  chartDomain,
   deltaClass,
   hasPracticeSlot,
   joinList,
@@ -21,22 +20,16 @@ import {
 /* ---------- Lobby ---------- */
 
 export function LobbyPhase({ state, joinUrl }: { state: PublicState; joinUrl: string | null }) {
-  const n = state.playerCount;
+  // Das Publikum sieht keine Personenzahl, nur ob schon jemand dabei ist
+  const someone = state.playerCount > 0;
   return (
     <div className="scr-lobby">
       <div className="scr-lobby-links">
         <p className="scr-eyebrow">Mandant: {state.client}</p>
         <h1 className="scr-lobby-titel">{state.title}</h1>
         <p className="scr-lobby-auf">Scannt den Code mit eurem Handy und gebt euren Vornamen ein.</p>
-        <p className="scr-zaehler" aria-live="polite">
-          {n > 0 ? (
-            <>
-              <b className="scr-zaehler-zahl num">{n}</b>
-              <span>{n === 1 ? 'ist dabei' : 'sind dabei'}</span>
-            </>
-          ) : (
-            <span>Noch niemand dabei</span>
-          )}
+        <p className={`scr-zaehler${someone ? ' ist-dabei' : ''}`} aria-live="polite">
+          {someone ? 'Die Ersten sind dabei' : 'Noch niemand dabei'}
         </p>
       </div>
       <div className="scr-lobby-qr">
@@ -52,13 +45,12 @@ export function LobbyPhase({ state, joinUrl }: { state: PublicState; joinUrl: st
 
 /* ---------- intro, voting, closed ---------- */
 
-function RoundEyebrow({ round, runoff }: { round: RoundView; runoff?: boolean }) {
+function RoundEyebrow({ round }: { round: RoundView }) {
   return (
     <p className="scr-eyebrow">
       <span>{roundLabel(round)}</span>
       <span className="scr-eyebrow-trenner" aria-hidden="true" />
       <span className="scr-eyebrow-titel">{roundTitle(round)}</span>
-      {runoff && <span className="scr-badge scr-badge-stichwahl">Stichwahl</span>}
     </p>
   );
 }
@@ -98,8 +90,8 @@ function Outcome({ round, votes }: { round: RoundView; votes: VoteView }) {
     <div className="scr-ergebnis">
       <p className="scr-ergebnis-titel">{tie.length > 1 ? 'Gleichstand' : 'Noch keine Entscheidung'}</p>
       <p className="scr-ergebnis-text">
-        {tie.length > 1 && <>{joinList(tie)} liegen gleichauf. </>}
-        Die Moderation entscheidet, wie es weitergeht.
+        {tie.length > 1 && <>Zwischen {joinList(tie)}. </>}
+        Die Moderation entscheidet.
       </p>
     </div>
   );
@@ -110,19 +102,11 @@ function VoteStatus({ state }: { state: PublicState }) {
   if (state.phase === 'intro' || !v) {
     return <p className="scr-status">Gleich stimmt ihr auf dem Handy ab.</p>;
   }
+  // Keine Personenzahlen: die Balken zeigen nur Anteile
   if (state.phase === 'voting') {
-    return (
-      <p className="scr-status" aria-live="polite">
-        <b className="scr-status-zahl num">{v.total}</b> von <b className="num">{state.playerCount}</b>{' '}
-        {v.total === 1 ? 'hat' : 'haben'} abgestimmt
-      </p>
-    );
+    return <p className="scr-status">Stimmt jetzt auf dem Handy ab.</p>;
   }
-  return (
-    <p className="scr-status">
-      <b className="num">{v.total}</b> {v.total === 1 ? 'Stimme' : 'Stimmen'} abgegeben
-    </p>
-  );
+  return <p className="scr-status">Die Abstimmung ist geschlossen.</p>;
 }
 
 export function QuestionPhase({ state }: { state: PublicState }) {
@@ -130,7 +114,6 @@ export function QuestionPhase({ state }: { state: PublicState }) {
   if (!round) return null;
   const v = state.votes;
   const phase = state.phase;
-  const runoff = !!v?.runoff;
   // Dichte nach Textmenge, damit auch lange Inhalte ohne Überlauf auf die Leinwand passen
   const cls = [
     'scr-frage-layout',
@@ -144,14 +127,9 @@ export function QuestionPhase({ state }: { state: PublicState }) {
   return (
     <div className={cls}>
       <div className="scr-frage-links">
-        <RoundEyebrow round={round} runoff={runoff} />
+        <RoundEyebrow round={round} />
         {phase !== 'closed' && <p className="scr-situation">{round.situation}</p>}
         <h1 className={phase === 'closed' ? 'scr-frage scr-frage-klein' : 'scr-frage'}>{round.question}</h1>
-        {phase === 'voting' && runoff && v && (
-          <p className="scr-stichwahl-text">
-            Nur {joinList(v.allowed)} {v.allowed.length === 1 ? 'steht' : 'stehen'} noch zur Wahl. Alle stimmen neu ab.
-          </p>
-        )}
         {phase === 'closed' && v && <Outcome round={round} votes={v} />}
       </div>
       <div className="scr-frage-rechts">
@@ -163,7 +141,7 @@ export function QuestionPhase({ state }: { state: PublicState }) {
             counts={v.counts}
             winner={phase === 'closed' ? v.winner : null}
             tie={phase === 'closed' ? v.tie : null}
-            allowed={runoff ? v.allowed : undefined}
+            anzeige="prozent"
           />
         )}
         <VoteStatus state={state} />
@@ -183,17 +161,18 @@ export function RevealPhase({ state }: { state: PublicState }) {
       <header className="scr-reveal-kopf">
         <div className="scr-reveal-titel">
           {round && <RoundEyebrow round={round} />}
+          {/* Eigene Klassen: .scr-entscheidung gehört zur Liste in der Bilanz (Raster mit festen Spalten) */}
           {reveal && (
-            <p className="scr-entscheidung">
-              <span className="scr-entscheidung-cap">Eure Entscheidung:</span>
+            <p className="scr-teamwahl">
+              <span className="scr-teamwahl-cap">Eure Entscheidung:</span>
               <Letter k={reveal.option} size="s" className="ist-sieger" />
-              <span className="scr-entscheidung-label">{reveal.label}</span>
+              <span className="scr-teamwahl-label">{reveal.label}</span>
             </p>
           )}
         </div>
         {round?.practice && (
           <p className="scr-probe">
-            <b>Die Proberunde zählt nicht.</b> Runde 1 startet wieder beim Startwert.
+            <b>Die Proberunde zählt nicht.</b> Runde{'\u00A0'}1 startet wieder beim Startwert.
           </p>
         )}
       </header>
@@ -204,7 +183,6 @@ export function RevealPhase({ state }: { state: PublicState }) {
           kpis={state.kpis}
           totalRounds={totalRounds(state)}
           practice={hasPracticeSlot(state)}
-          domain={chartDomain(state)}
           labelSize={46}
           axisSize={30}
         />
@@ -291,16 +269,29 @@ export function ReactionPhase({ state }: { state: PublicState }) {
 
 /* ---------- final ---------- */
 
-function PathRow({ label, path, compare }: { label: string; path: (OptionKey | null)[]; compare?: (OptionKey | null)[] }) {
+/** Liste der Entscheidungen: eine Zeile pro gewerteter Runde, übersprungene Runden als „übersprungen“ */
+function DecisionList({ decisions }: { decisions: DecisionView[] }) {
   return (
-    <div className="scr-pfad">
-      <span className="scr-pfad-label">{label}</span>
-      <span className="scr-pfad-reihe">
-        {path.map((k, i) => (
-          <Letter key={i} k={k} size="s" className={compare && k && compare[i] === k ? 'ist-treffer' : undefined} />
+    <section className="scr-entscheidungen" aria-labelledby="scr-t-entscheidungen">
+      <h2 className="scr-cap" id="scr-t-entscheidungen">
+        Eure Entscheidungen
+      </h2>
+      <ol className="scr-entscheidungen-liste">
+        {decisions.map((d) => (
+          <li key={d.number} className={`scr-entscheidung${d.option ? '' : ' ist-uebersprungen'}`}>
+            <span className="scr-entscheidung-runde">Runde {d.number}</span>
+            {d.option ? (
+              <>
+                <Letter k={d.option} size="s" />
+                <span className="scr-entscheidung-titel">{d.label}</span>
+              </>
+            ) : (
+              <span className="scr-entscheidung-titel">übersprungen</span>
+            )}
+          </li>
         ))}
-      </span>
-    </div>
+      </ol>
+    </section>
   );
 }
 
@@ -322,55 +313,27 @@ export function FinalPhase({ state }: { state: PublicState }) {
           kpis={state.kpis}
           totalRounds={rounds}
           practice={hasPracticeSlot(state)}
-          domain={chartDomain(state)}
           labelSize={46}
           axisSize={30}
         />
         <div className="scr-final-rechts">
-          <table className="scr-bilanz">
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span className="sr-only">Kennzahl</span>
-                </th>
-                <th scope="col">
-                  Endstand <span className="scr-bilanz-unter">und seit Start</span>
-                </th>
-                <th scope="col">Bester Weg</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state.kpis.map((k, i) => {
-                const v = f.values[k.key] ?? k.value;
-                return (
-                  <tr key={k.key} className={kpiClass(i)}>
-                    <th scope="row">
-                      <KpiMark />
-                      {k.label}
-                    </th>
-                    <td className="num">
-                      <span className="scr-bilanz-ihr">
-                        <b className="scr-bilanz-wert">{formatValue(v)}</b>
-                        <span className={`scr-bilanz-delta ${deltaClass(v - k.start)}`} aria-label={`${formatDelta(v - k.start)} seit Start`}>
-                          {formatDelta(v - k.start)}
-                        </span>
-                      </span>
-                    </td>
-                    <td className="scr-bilanz-best num">{formatValue(f.bestValues[k.key] ?? k.start)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <div className="scr-pfade">
-            <PathRow label="Euer Weg" path={f.path} compare={f.bestPath} />
-            <PathRow label="Bester Weg" path={f.bestPath} />
-            <p className="scr-pfad-legende">
-              <span className="scr-pfad-muster" aria-hidden="true" />
-              wie beim besten Weg
-            </p>
-          </div>
+          <DecisionList decisions={f.decisions} />
         </div>
+      </div>
+      <div className="scr-leiste scr-leiste-ende" aria-label="Endstand der Kennzahlen, Veränderung seit Start">
+        <span className="scr-leiste-titel">Endstand</span>
+        {state.kpis.map((k, i) => {
+          const v = f.values[k.key] ?? k.value;
+          return (
+            <span key={k.key} className={`scr-leiste-kpi ${kpiClass(i)}`}>
+              <KpiMark />
+              <span className="scr-leiste-name">{k.label}</span>
+              <b className="scr-leiste-wert num">{formatValue(v)}</b>
+              <span className={`scr-leiste-delta num ${deltaClass(v - k.start)}`}>{formatDelta(v - k.start)}</span>
+            </span>
+          );
+        })}
+        <span className="scr-leiste-fuss">seit Start</span>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import type { DelayedHit, Effects, FinalView, HistoryPoint, KpiView, OptionKey, RevealView } from './protocol.js';
+import type { DecisionView, DelayedHit, Effects, FinalView, HistoryPoint, KpiView, OptionKey, RevealView } from './protocol.js';
 import type { Scenario, ScenarioEnding, ScenarioOption } from './schema.js';
 
 // Spiellogik nach Spezifikation, Abschnitt 5. Reine Funktionen ohne Ein- und Ausgabe.
@@ -9,7 +9,7 @@ export interface TallyResult {
 }
 
 /**
- * Wertet Stimmen aus. Gezählt werden nur Optionen aus `allowed` (bei Stichwahl eingeschränkt).
+ * Wertet Stimmen aus. Gezählt werden nur Optionen aus `allowed` (die Optionen der Runde).
  * Eindeutige Spitze: winner. Mehrere gleichauf an der Spitze: tie in der Reihenfolge von `allowed`.
  * Keine Stimmen: beides null.
  */
@@ -180,7 +180,7 @@ function endingMatches(
   return true;
 }
 
-/** Bilanz am Ende: Endwerte, Durchschnitt, erstes passendes Ende, gewählter und bester Pfad. */
+/** Bilanz am Ende: Endwerte, Durchschnitt, erstes passendes Ende und die Entscheidungen der Gruppe. */
 export function evaluateFinal(scenario: Scenario, decisions: (OptionKey | null)[]): FinalView {
   const { values } = computeTimeline(scenario, decisions);
   const avg = average(scenario, values);
@@ -188,15 +188,16 @@ export function evaluateFinal(scenario: Scenario, decisions: (OptionKey | null)[
   const ending = endings.find((e) => endingMatches(scenario, e, avg, decisions)) ?? endings[endings.length - 1]!;
 
   const path: (OptionKey | null)[] = [];
-  const bestDecisions: (OptionKey | null)[] = [];
-  let b = 0;
+  const chosen: DecisionView[] = [];
   scenario.rounds.forEach((round, i) => {
-    if (round.practice) {
-      bestDecisions.push(null);
-      return;
-    }
-    path.push(decisions[i] ?? null);
-    bestDecisions.push(scenario.final.bestPath[b++] ?? null);
+    if (round.practice) return;
+    const option = decisions[i] ?? null;
+    path.push(option);
+    chosen.push({
+      number: roundNumber(scenario, i)!,
+      option,
+      label: option === null ? null : findOption(scenario, i, option).label,
+    });
   });
 
   return {
@@ -204,7 +205,6 @@ export function evaluateFinal(scenario: Scenario, decisions: (OptionKey | null)[
     average: avg,
     ending: { title: ending.title, text: ending.text },
     path,
-    bestPath: [...scenario.final.bestPath],
-    bestValues: computeTimeline(scenario, bestDecisions).values,
+    decisions: chosen,
   };
 }

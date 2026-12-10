@@ -36,13 +36,13 @@ export function hasPracticeSlot(s: PublicState): boolean {
 
 /** Zahl der gewerteten Runden, auch in lobby und final */
 export function totalRounds(s: PublicState): number {
-  return s.round?.total ?? s.final?.path.length ?? s.final?.bestPath.length ?? 5;
+  return s.round?.total ?? s.final?.path.length ?? 5;
 }
 
 /**
  * Wertebereich der y-Achse nach den Werten im Verlauf: Rand von 15, auf Zehner gerundet,
- * mindestens 40 Punkte Spanne, nie über 0 bis 100 hinaus. Die Achse trägt keine Zahlen,
- * so werden Veränderungen sichtbar, ohne einen Höchstwert zu zeigen.
+ * mindestens 40 Punkte Spanne, nie über 0 bis 100 hinaus. Der Beamer braucht das nicht mehr
+ * (feste Achse 0 bis 100), die Moderation nutzt es noch.
  */
 export function chartDomain(s: PublicState): [number, number] {
   const values = s.history.flatMap((p) => Object.values(p.values));

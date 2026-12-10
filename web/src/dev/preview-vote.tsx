@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import type { Ack, MeState, OptionView, PublicState, RoundView, VoteView as Votes } from '@nordlicht/shared';
 import type { GameStatus } from '../lib/useGame';
 import { VoteView, type VotePreset } from '../pages/Vote';
+import { decisions } from './decisions';
 import '../styles/app.css';
 
 const CODE = 'K7Q2';
@@ -43,8 +44,6 @@ const round = (options: OptionView[] = OPTS_3, extra: Partial<RoundView> = {}): 
 const votes = (extra: Partial<Votes> = {}): Votes => ({
   total: 17,
   counts: { A: 6, B: 8, C: 3 },
-  allowed: ['A', 'B', 'C'],
-  runoff: false,
   winner: null,
   tie: null,
   overridden: false,
@@ -99,17 +98,12 @@ const faelle: Record<string, Fall> = {
   },
   abgestimmt: { state: { ...base, phase: 'voting', round: round(), votes: votes() }, me: meIn('B') },
   aendern: { state: { ...base, phase: 'voting', round: round(), votes: votes() }, me: meIn('B'), preset: { selected: 'C' } },
-  stichwahl: {
-    state: { ...base, phase: 'voting', round: round(), votes: votes({ runoff: true, allowed: ['A', 'B'], total: 4 }) },
-    me: meIn(),
-    preset: { selected: 'A' },
-  },
   'vier-lang': {
     state: {
       ...base,
       phase: 'voting',
       round: round(OPTS_4_LANG, { title: 'Presse', number: 4, question: 'Eine Journalistin fragt nach dem KI-Projekt. Wie reagiert ihr?' }),
-      votes: votes({ allowed: ['A', 'B', 'C', 'D'] }),
+      votes: votes({ counts: { A: 4, B: 8, C: 3, D: 2 } }),
     },
     me: meIn('B'),
     preset: { selected: 'C' },
@@ -119,7 +113,7 @@ const faelle: Record<string, Fall> = {
       ...base,
       phase: 'voting',
       round: round(OPTS_4_LANG, { title: 'Presse', number: 4, question: 'Eine Journalistin fragt nach dem KI-Projekt. Wie reagiert ihr?' }),
-      votes: votes({ allowed: ['A', 'B', 'C', 'D'] }),
+      votes: votes({ counts: { A: 4, B: 8, C: 3, D: 2 } }),
     },
     me: meIn(),
     preset: { selected: 'D', voteError: 'offline' },
@@ -194,8 +188,22 @@ const faelle: Record<string, Fall> = {
         average: 54.3,
         ending: { title: 'Nordlicht testet KI im Kundenservice', text: 'Solide Arbeit.' },
         path: ['A', 'C', 'B', 'A', 'B'],
-        bestPath: ['B', 'C', 'B', 'B', 'B'],
-        bestValues: { U: 80, P: 70, Z: 85 },
+        decisions: decisions(['A', 'C', 'B', 'A', 'B']),
+      },
+    },
+    me: meIn(),
+  },
+  'bilanz-luecke': {
+    state: {
+      ...base,
+      phase: 'final',
+      kpis: kpis(65, 45, 55),
+      final: {
+        values: { U: 65, P: 45, Z: 55 },
+        average: 55,
+        ending: { title: 'Nordlicht testet KI im Kundenservice', text: 'Solide, aber da wäre mehr drin gewesen.' },
+        path: ['A', 'A', 'B', 'B', null],
+        decisions: decisions(['A', 'A', 'B', 'B', null]),
       },
     },
     me: meIn(),

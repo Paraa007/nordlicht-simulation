@@ -80,16 +80,6 @@ describe('parseScenario', () => {
     expectError(missing, 'Runde 1 „Angebot“, Option A', 'Runde 9, die es nicht gibt');
   });
 
-  it('prüft den besten Pfad gegen die gewerteten Runden', () => {
-    const short = rawScenario();
-    short.final.bestPath = ['B', 'C', 'B', 'B'];
-    expectError(short, 'hat 4 Einträge, es gibt aber 5 gewertete Runden');
-
-    const wrongKey = rawScenario();
-    wrongKey.final.bestPath = ['B', 'C', 'B', 'D', 'B'];
-    expectError(wrongKey, 'Runde 4 „Presse“ hat keine Option D');
-  });
-
   it('verlangt ein letztes Ende ohne when', () => {
     const data = rawScenario();
     data.final.endings[2].when = { avgMin: 0 };

@@ -2,13 +2,14 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parseScenario, type OptionKey, type Scenario } from '@nordlicht/shared';
+import { ARCHIVE_MAX, ParticipantArchive } from '../src/archive.js';
 import { CODE_ALPHABET, MAX_DEVICES, Session } from '../src/session.js';
 
 const scenarioPath = fileURLToPath(new URL('../../content/scenario.json', import.meta.url));
 const raw = () => JSON.parse(readFileSync(scenarioPath, 'utf8'));
 const scenario = (): Scenario => parseScenario(raw());
 
-function act(s: Session, type: 'next' | 'back' | 'runoff' | 'skipRound' | 'reset') {
+function act(s: Session, type: 'next' | 'back' | 'skipRound' | 'clearParticipants') {
   const r = s.action({ type });
   expect(r, `${type} in ${s.phase}`).toEqual({ ok: true });
 }
@@ -38,7 +39,7 @@ function playRound(s: Session, option: OptionKey, players: number) {
 }
 
 describe('Session', () => {
-  it('spielt den besten Pfad komplett bis zur Bilanz', () => {
+  it('spielt B·C·B·B·B komplett bis zur Bilanz', () => {
     const s = withPlayers(3);
     expect(s.code).toMatch(new RegExp(`^[${CODE_ALPHABET}]{4}$`));
     expect(s.controlState().nextLabel).toBe('Spiel starten');
@@ -82,9 +83,14 @@ describe('Session', () => {
       values: { U: 75, P: 65, Z: 100 },
       average: 80,
       path: ['B', 'C', 'B', 'B', 'B'],
-      bestPath: ['B', 'C', 'B', 'B', 'B'],
-      bestValues: { U: 75, P: 65, Z: 100 },
     });
+    expect(st.final?.decisions).toEqual([
+      { number: 1, option: 'B', label: 'Ehrlicher Pilot' },
+      { number: 2, option: 'C', label: 'Datenprozess mit Mandant aufbauen' },
+      { number: 3, option: 'B', label: 'Mandanten sofort informieren' },
+      { number: 4, option: 'B', label: 'Mandant im Rampenlicht' },
+      { number: 5, option: 'B', label: 'Mitarbeitende schulen' },
+    ]);
     expect(st.final?.ending.title).toContain('Mittelständler');
     expect(st.kpis.map((k) => [k.key, k.value, k.delta])).toEqual([['U', 75, 25], ['P', 65, 15], ['Z', 100, 50]]);
     expect(st.history.map((h) => h.label)).toEqual(['Start', 'Probe', 'Runde 1', 'Runde 2', 'Runde 3', 'Runde 4', 'Runde 5']);
@@ -129,24 +135,28 @@ describe('Session', () => {
     expect(reveal.delayed[0]).toMatchObject({ fromOption: 'A', fromRoundTitle: 'Angebot', effects: { Z: -10 } });
   });
 
-  it('Gleichstand mit Stichwahl', () => {
+  it('Gleichstand sperrt Weiter, bis die Moderation per Override festlegt', () => {
     const s = withPlayers(4);
     act(s, 'next');
     act(s, 'next');
     castVotes(s, ['A', 'B', 'A', 'B']);
     act(s, 'next');
-    expect(s.publicState().votes).toMatchObject({ winner: null, tie: ['A', 'B'] });
-    expect(s.controlState()).toMatchObject({ canNext: false, canRunoff: true, canOverride: true });
-    expect(s.action({ type: 'next' }).ok).toBe(false);
-    act(s, 'runoff');
-    expect(s.phase).toBe('voting');
-    expect(s.publicState().votes).toMatchObject({ total: 0, allowed: ['A', 'B'], runoff: true, counts: { A: 0, B: 0 } });
-    expect(s.meState('d1').vote).toBeNull();
-    expect(s.vote('d1', 'C').ok).toBe(false);
-    castVotes(s, ['B', 'B', 'A']);
+    expect(s.phase).toBe('closed');
+    const v = s.publicState().votes!;
+    expect(v).toEqual({ total: 4, counts: { A: 2, B: 2, C: 0 }, winner: null, tie: ['A', 'B'], overridden: false });
+    expect(s.controlState()).toMatchObject({ canNext: false, canOverride: true });
+    expect(s.controlState()).not.toHaveProperty('canRunoff');
+    const r = s.action({ type: 'next' });
+    expect(r.ok).toBe(false);
+    expect(s.phase).toBe('closed');
+    expect(s.action({ type: 'runoff' } as never).ok).toBe(false); // gibt es nicht mehr
+    expect(s.phase).toBe('closed');
+    expect(s.vote('d1', 'A').ok).toBe(false); // keine neue Abstimmung
+    expect(s.action({ type: 'override', option: 'B' })).toEqual({ ok: true });
+    expect(s.publicState().votes).toMatchObject({ winner: 'B', tie: null, overridden: true, counts: { A: 2, B: 2, C: 0 } });
+    expect(s.controlState().canNext).toBe(true);
     act(s, 'next');
-    expect(s.publicState().votes).toMatchObject({ winner: 'B', tie: null, runoff: true });
-    expect(s.controlState().canRunoff).toBe(false);
+    expect(s.publicState()).toMatchObject({ phase: 'revealed', reveal: { option: 'B' } });
   });
 
   it('Gleichstand zu dritt', () => {
@@ -156,17 +166,16 @@ describe('Session', () => {
     castVotes(s, ['C', 'B', 'A']);
     act(s, 'next');
     expect(s.publicState().votes?.tie).toEqual(['A', 'B', 'C']);
-    act(s, 'runoff');
-    expect(s.publicState().votes?.allowed).toEqual(['A', 'B', 'C']);
+    expect(s.controlState().canNext).toBe(false);
   });
 
-  it('keine Stimmen: kein Sieger, keine Stichwahl, aber Override', () => {
+  it('keine Stimmen: kein Sieger, kein Gleichstand, aber Override', () => {
     const s = withPlayers(1);
     act(s, 'next');
     act(s, 'next');
     act(s, 'next');
     expect(s.publicState().votes).toMatchObject({ winner: null, tie: null });
-    expect(s.controlState()).toMatchObject({ canNext: false, canRunoff: false, canOverride: true });
+    expect(s.controlState()).toMatchObject({ canNext: false, canOverride: true });
   });
 
   it('Override in voting und nach Gleichstand', () => {
@@ -189,7 +198,7 @@ describe('Session', () => {
     expect(s.action({ type: 'override', option: 'D' }).ok).toBe(false); // gibt es nicht
     expect(s.action({ type: 'override', option: 'B' }).ok).toBe(true);
     expect(s.publicState().votes).toMatchObject({ winner: 'B', tie: null, overridden: true });
-    expect(s.controlState()).toMatchObject({ canNext: true, canRunoff: false });
+    expect(s.controlState()).toMatchObject({ canNext: true });
   });
 
   it('Runde überspringen: keine Entscheidung, verzögerte Effekte verfallen', () => {
@@ -211,6 +220,7 @@ describe('Session', () => {
     const f = s.publicState().final!;
     expect(s.phase).toBe('final');
     expect(f.path).toEqual(['A', null, null, 'B', null]);
+    expect(f.decisions.map((d) => d.label)).toEqual(['Lösung in 2 Wochen versprechen', null, null, 'Mandant im Rampenlicht', null]);
     // 50 + R1 A (U10 P5 Z5) + R4 B (P10 Z10), kein verzögerter Effekt
     expect(f.values).toEqual({ U: 60, P: 65, Z: 65 });
   });
@@ -293,23 +303,91 @@ describe('Session', () => {
     expect(s.phase).toBe('revealed');
   });
 
-  it('Reset mit neuem Code und neuem Szenario', () => {
+  it('Reset mit neuem Code wirft alle Geräte hinaus', () => {
     const s = withPlayers(3);
     act(s, 'next');
     act(s, 'next');
     castVotes(s, ['A', 'B', 'C']);
     const old = s.code;
-    act(s, 'reset');
+    expect(s.action({ type: 'reset', newCode: true })).toEqual({ ok: true });
     expect(s.code).not.toBe(old);
     expect(s.code).toMatch(new RegExp(`^[${CODE_ALPHABET}]{4}$`));
     expect(s.publicState()).toMatchObject({ phase: 'lobby', playerCount: 0, votes: null, round: null });
     expect(s.meState('d1')).toEqual({ joined: false, name: null, number: null, vote: null });
+    expect(s.controlState().players).toEqual([]);
     const r = raw();
     r.meta.title = 'Neu';
-    s.reset(parseScenario(r));
+    s.reset(true, parseScenario(r));
     expect(s.publicState().title).toBe('Neu');
     expect(s.join('x', 'Neu').ok).toBe(true);
     expect(s.meState('x').number).toBe(1);
+    expect(s.action({ type: 'reset' } as never).ok).toBe(false); // newCode fehlt
+  });
+
+  it('Reset ohne neuen Code behält Code und Geräte, Stimmen und Ergebnisse sind weg', () => {
+    const s = withPlayers(3);
+    act(s, 'next');
+    playRound(s, 'A', 3); // Probe
+    act(s, 'next');
+    castVotes(s, ['A', 'B', 'B']);
+    act(s, 'next');
+    const code = s.code;
+    expect(s.action({ type: 'reset', newCode: false })).toEqual({ ok: true });
+    expect(s.code).toBe(code);
+    expect(s.publicState()).toMatchObject({ phase: 'lobby', playerCount: 3, round: null, votes: null, reveal: null, final: null });
+    expect(s.publicState().history.map((h) => h.label)).toEqual(['Start']);
+    expect(s.meState('d2')).toEqual({ joined: true, name: 'Name2', number: 2, vote: null });
+    expect(s.controlState().players).toEqual([
+      { number: 1, name: 'Name1' },
+      { number: 2, name: 'Name2' },
+      { number: 3, name: 'Name3' },
+    ]);
+    // neues Spiel mit denselben Geräten, Stimmen beginnen leer
+    act(s, 'next');
+    act(s, 'next');
+    expect(s.publicState().votes).toMatchObject({ total: 0, winner: null });
+    expect(s.vote('d3', 'C').ok).toBe(true);
+    expect(s.join('d4', 'Neu').ok).toBe(true);
+    expect(s.meState('d4').number).toBe(4);
+    expect(s.controlState().participants.filter((p) => p.code === code)).toHaveLength(4);
+  });
+
+  it('Namensarchiv: zwei Codes, Namensänderung, Löschen bis auf den laufenden Durchgang', () => {
+    const s = withPlayers(2);
+    const first = s.code;
+    expect(s.join('d1', 'Anne').ok).toBe(true); // Namensänderung aktualisiert den Eintrag
+    expect(s.action({ type: 'reset', newCode: true }).ok).toBe(true);
+    const second = s.code;
+    expect(s.join('d1', 'Anna').ok).toBe(true); // dasselbe Gerät im neuen Durchgang: eigener Eintrag
+    expect(s.join('z', 'Zoe').ok).toBe(true);
+    const list = s.controlState().participants;
+    expect(list.map((p) => [p.code, p.number, p.name])).toEqual([
+      [second, 2, 'Zoe'],
+      [second, 1, 'Anna'],
+      [first, 2, 'Name2'],
+      [first, 1, 'Anne'],
+    ]);
+    for (const p of list) expect(Object.keys(p).sort()).toEqual(['code', 'joinedAt', 'name', 'number']);
+    expect(s.controlState().players).toHaveLength(2);
+    // Reset ohne neuen Code ändert das Archiv nicht
+    expect(s.action({ type: 'reset', newCode: false }).ok).toBe(true);
+    expect(s.controlState().participants).toHaveLength(4);
+    act(s, 'clearParticipants');
+    expect(s.controlState().participants.map((p) => [p.code, p.name])).toEqual([[second, 'Zoe'], [second, 'Anna']]);
+    expect(s.controlState().players).toHaveLength(2);
+    // neuer Code nie aus dem Archiv
+    expect(s.archive.codes().has(second)).toBe(true);
+    expect(s.archive.codes().has(first)).toBe(false);
+  });
+
+  it('Namensarchiv: höchstens 2000 Einträge, älteste fallen heraus', () => {
+    const a = new ParticipantArchive();
+    for (let i = 0; i < ARCHIVE_MAX + 5; i++) a.record(`C${Math.floor(i / 100)}`, `g${i}`, (i % 100) + 1, `N${i}`, new Date(i).toISOString());
+    expect(a.size).toBe(ARCHIVE_MAX);
+    expect(a.list()[0]!.name).toBe(`N${ARCHIVE_MAX + 4}`);
+    expect(a.list().at(-1)!.name).toBe('N5');
+    const copy = ParticipantArchive.fromJSON(JSON.parse(JSON.stringify(a)));
+    expect(copy.list()).toEqual(a.list());
   });
 
   it('Namensregeln und Nummern', () => {
@@ -361,7 +439,7 @@ describe('Session', () => {
     playRound(s, 'A', 3); // Runde 1 A
     act(s, 'next');
     castVotes(s, ['C', 'C', 'B']);
-    const copy = Session.fromJSON(sc, JSON.parse(JSON.stringify(s)));
+    const copy = Session.fromJSON(sc, JSON.parse(JSON.stringify(s)), ParticipantArchive.fromJSON(JSON.parse(JSON.stringify(s.archive))));
     expect(copy.publicState()).toEqual(s.publicState());
     expect(copy.controlState()).toEqual(s.controlState());
     expect(copy.meState('d2')).toEqual(s.meState('d2'));
@@ -370,6 +448,11 @@ describe('Session', () => {
     expect(copy.publicState().reveal?.option).toBe('C');
     expect(copy.join('d4', 'Neu').ok).toBe(true);
     expect(copy.meState('d4').number).toBe(4);
+
+    // älterer Stand mit Feldern der früheren Stichwahl lädt weiter
+    const older = JSON.parse(JSON.stringify(s));
+    for (const r of older.rounds) Object.assign(r, { allowed: ['A', 'B'], runoff: true });
+    expect(Session.fromJSON(sc, older).publicState()).toEqual(s.publicState());
 
     expect(() => Session.fromJSON(sc, { v: 1 })).toThrow();
     const broken = JSON.parse(JSON.stringify(s));

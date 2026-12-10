@@ -258,7 +258,6 @@
     }
   ],
   "final": {
-    "bestPath": ["B", "C", "B", "B", "B"],
     "endings": [
       {
         "when": { "avgMin": 65, "notChose": [{ "round": 2, "option": "A" }] },

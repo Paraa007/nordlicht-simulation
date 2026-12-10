@@ -20,6 +20,7 @@ import {
   type Scenario,
   type VoteView,
 } from '@nordlicht/shared';
+import { ParticipantArchive } from './archive.js';
 
 // Spielzustand einer Session (Spezifikation, Abschnitte 5, 6, 8). Keine Ein- und Ausgabe.
 
@@ -32,8 +33,6 @@ const ROUND_PHASES: Phase[] = ['intro', 'voting', 'closed', 'revealed', 'reactio
 
 interface RoundState {
   votes: Record<string, OptionKey>; // Gerät → Option
-  allowed: OptionKey[];
-  runoff: boolean;
   winner: OptionKey | null;
   tie: OptionKey[] | null;
   overridden: boolean;
@@ -51,11 +50,12 @@ interface Player {
 const ok: Ack = { ok: true };
 const fail = (error: string): Ack => ({ ok: false, error });
 
-export function newCode(previous?: string): string {
+/** Neuer Session-Code, verschieden vom bisherigen und von allen Codes im Namensarchiv. */
+export function newCode(previous?: string, taken?: Set<string>): string {
   let code = '';
   do {
     code = Array.from({ length: 4 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
-  } while (code === previous);
+  } while (code === previous || taken?.has(code));
   return code;
 }
 
@@ -69,7 +69,7 @@ export function cleanName(name: unknown): string | null {
 
 const validDevice = (d: unknown): d is string => typeof d === 'string' && d.length >= 1 && d.length <= 100;
 
-// Schema für gespeicherte Sessions (data/session.json)
+// Schema für gespeicherte Sessions (data/session.json). Felder älterer Stände (allowed, runoff) werden ignoriert.
 const optionKey = z.enum(['A', 'B', 'C', 'D']);
 const roundPhase = z.enum(['intro', 'voting', 'closed', 'revealed', 'reaction']);
 const dataSchema = z.object({
@@ -81,8 +81,6 @@ const dataSchema = z.object({
   rounds: z.array(
     z.object({
       votes: z.record(z.string(), optionKey),
-      allowed: z.array(optionKey).min(1),
-      runoff: z.boolean(),
       winner: optionKey.nullable(),
       tie: z.array(optionKey).nullable(),
       overridden: z.boolean(),
@@ -100,16 +98,18 @@ export class Session {
   private players = new Map<string, Player>();
   private rounds: RoundState[];
 
-  constructor(public scenario: Scenario, code?: string) {
-    this.code = code ?? newCode();
+  /** Namensarchiv über alle Durchgänge; übersteht Reset und wird getrennt gespeichert. */
+  readonly archive: ParticipantArchive;
+
+  constructor(public scenario: Scenario, code?: string, archive?: ParticipantArchive) {
+    this.archive = archive ?? new ParticipantArchive();
+    this.code = code ?? newCode(undefined, this.archive.codes());
     this.rounds = this.freshRounds();
   }
 
   private freshRounds(): RoundState[] {
-    return this.scenario.rounds.map((r) => ({
+    return this.scenario.rounds.map(() => ({
       votes: {},
-      allowed: r.options.map((o) => o.key),
-      runoff: false,
       winner: null,
       tie: null,
       overridden: false,
@@ -136,13 +136,15 @@ export class Session {
     if (!validDevice(device)) return fail('Ungültige Geräte-Kennung');
     const clean = cleanName(name);
     if (!clean) return fail(`Bitte gib einen Vornamen mit 1 bis ${NAME_MAX} Zeichen ein`);
-    const existing = this.players.get(device);
-    if (existing) {
-      existing.name = clean; // Namensänderung, Nummer bleibt
-      return ok;
+    let p = this.players.get(device);
+    if (p) {
+      p.name = clean; // Namensänderung, Nummer bleibt
+    } else {
+      if (this.players.size >= MAX_DEVICES) return fail(`Die Session ist voll (höchstens ${MAX_DEVICES} Geräte)`);
+      p = { device, number: this.players.size + 1, name: clean, joinedAt: new Date().toISOString() };
+      this.players.set(device, p);
     }
-    if (this.players.size >= MAX_DEVICES) return fail(`Die Session ist voll (höchstens ${MAX_DEVICES} Geräte)`);
-    this.players.set(device, { device, number: this.players.size + 1, name: clean, joinedAt: new Date().toISOString() });
+    this.archive.record(this.code, device, p.number, p.name, p.joinedAt);
     return ok;
   }
 
@@ -150,7 +152,7 @@ export class Session {
     const r = this.current;
     if (this.phase !== 'voting' || !r) return fail('Die Abstimmung ist gerade nicht offen');
     if (!this.players.has(device)) return fail('Bitte tritt zuerst mit deinem Vornamen bei');
-    if (!r.allowed.includes(option)) return fail('Diese Option steht nicht zur Wahl');
+    if (!this.optionKeys(this.round).includes(option)) return fail('Diese Option steht nicht zur Wahl');
     r.votes[device] = option;
     return ok;
   }
@@ -161,21 +163,32 @@ export class Session {
     switch (a?.type) {
       case 'next': return this.next();
       case 'back': return this.back();
-      case 'runoff': return this.runoff();
       case 'skipRound': return this.skipRound();
       case 'override': return this.override(a.option);
-      case 'reset': this.reset(); return ok;
+      case 'reset':
+        if (typeof a.newCode !== 'boolean') return fail('Reset braucht die Angabe newCode');
+        this.reset(a.newCode);
+        return ok;
+      case 'clearParticipants':
+        this.archive.keepOnly(this.code);
+        return ok;
       default: return fail('Unbekannte Aktion');
     }
   }
 
-  /** Neue Session: neuer Code, Beitritte, Stimmen und Entscheidungen weg. Optional mit neu geladenem Szenario. */
-  reset(scenario?: Scenario): void {
+  /**
+   * Zurück in die Lobby, Stimmen und Entscheidungen weg. Optional mit neu geladenem Szenario.
+   * newCode true: neuer Session-Code, alle Beitritte weg. false: Code und Beitritte (Name, Nummer) bleiben.
+   * Das Namensarchiv bleibt in beiden Fällen.
+   */
+  reset(newSessionCode: boolean, scenario?: Scenario): void {
     if (scenario) this.scenario = scenario;
-    this.code = newCode(this.code);
+    if (newSessionCode) {
+      this.code = newCode(this.code, this.archive.codes());
+      this.players.clear();
+    }
     this.phase = 'lobby';
     this.round = -1;
-    this.players.clear();
     this.rounds = this.freshRounds();
   }
 
@@ -190,7 +203,7 @@ export class Session {
         this.phase = 'voting';
         return ok;
       case 'voting': {
-        const t = tally(this.counts(r!), r!.allowed);
+        const t = tally(this.counts(this.round), this.optionKeys(this.round));
         r!.winner = t.winner;
         r!.tie = t.tie;
         r!.overridden = false;
@@ -198,7 +211,7 @@ export class Session {
         return ok;
       }
       case 'closed':
-        if (!r!.winner) return fail('Kein eindeutiges Ergebnis: Stichwahl starten oder Ergebnis festlegen');
+        if (!r!.winner) return fail('Kein eindeutiges Ergebnis: bitte unter „Eingreifen“ eine Option festlegen');
         this.phase = 'revealed';
         return ok;
       case 'revealed':
@@ -229,8 +242,7 @@ export class Session {
    * - intro einer späteren Runde bzw. final → die vorige (bzw. letzte) Runde in genau der Phase,
    *   in der sie verlassen wurde (reaction, revealed oder bei übersprungenen Runden die Phase des
    *   Überspringens). Ein Überspringen wird dabei rückgängig gemacht.
-   * - voting → intro, auch in einer Stichwahl: Einschränkung und Stimmen der Stichwahl bleiben,
-   *   die gelöschten Stimmen der ersten Abstimmung kommen nicht zurück.
+   * - voting → intro, Stimmen bleiben.
    * - closed → voting öffnet wieder; Sieger, Gleichstand und Override werden aufgehoben.
    * - revealed → closed (Sieger bleibt), reaction → revealed.
    */
@@ -279,25 +291,11 @@ export class Session {
   private override(option: OptionKey): Ack {
     const r = this.current;
     if (!r || (this.phase !== 'voting' && this.phase !== 'closed')) return fail('Festlegen geht nur während oder nach der Abstimmung');
-    const keys = this.scenario.rounds[this.round]!.options.map((o) => o.key);
-    if (!keys.includes(option)) return fail('Diese Option gibt es in dieser Runde nicht');
+    if (!this.optionKeys(this.round).includes(option)) return fail('Diese Option gibt es in dieser Runde nicht');
     r.winner = option;
     r.tie = null;
     r.overridden = true;
     this.phase = 'closed';
-    return ok;
-  }
-
-  private runoff(): Ack {
-    const r = this.current;
-    if (this.phase !== 'closed' || !r?.tie) return fail('Eine Stichwahl gibt es nur bei Gleichstand nach dem Schließen');
-    r.allowed = [...r.tie];
-    r.votes = {};
-    r.runoff = true;
-    r.winner = null;
-    r.tie = null;
-    r.overridden = false;
-    this.phase = 'voting';
     return ok;
   }
 
@@ -317,10 +315,14 @@ export class Session {
     return this.scenario.rounds[index]!.options.find((o) => o.key === r.winner)?.reaction;
   }
 
-  private counts(r: RoundState): Partial<Record<OptionKey, number>> {
+  private optionKeys(index: number): OptionKey[] {
+    return this.scenario.rounds[index]!.options.map((o) => o.key);
+  }
+
+  private counts(index: number): Partial<Record<OptionKey, number>> {
     const counts: Partial<Record<OptionKey, number>> = {};
-    for (const key of r.allowed) counts[key] = 0;
-    for (const option of Object.values(r.votes)) if (counts[option] !== undefined) counts[option]!++;
+    for (const key of this.optionKeys(index)) counts[key] = 0;
+    for (const option of Object.values(this.rounds[index]!.votes)) if (counts[option] !== undefined) counts[option]!++;
     return counts;
   }
 
@@ -361,12 +363,10 @@ export class Session {
         options: sr.options.map((o) => (o.description ? { key: o.key, label: o.label, description: o.description } : { key: o.key, label: o.label })),
       };
       if (this.phase !== 'intro') {
-        const counts = this.counts(r);
+        const counts = this.counts(this.round);
         votes = {
           total: Object.values(counts).reduce((a, b) => a + b, 0),
           counts,
-          allowed: [...r.allowed],
-          runoff: r.runoff,
           winner: this.phase === 'voting' ? null : r.winner,
           tie: this.phase === 'closed' ? r.tie : null,
           overridden: this.phase === 'voting' ? false : r.overridden,
@@ -415,18 +415,13 @@ export class Session {
     return {
       canNext: phase === 'closed' ? !!r?.winner : phase !== 'final',
       canBack: phase !== 'lobby',
-      canRunoff: phase === 'closed' && !!r?.tie,
       canOverride: phase === 'voting' || phase === 'closed',
       canSkip: this.inRound,
       nextLabel: labels[phase],
-      counts: r ? this.counts(r) : {},
+      counts: r ? this.counts(this.round) : {},
       players: [...this.players.values()].map((p) => ({ number: p.number, name: p.name })),
+      participants: this.archive.list(),
     };
-  }
-
-  /** Vornamen-Liste für data/teilnehmende-<Code>.json */
-  participants(): { number: number; name: string; joinedAt: string }[] {
-    return [...this.players.values()].map((p) => ({ number: p.number, name: p.name, joinedAt: p.joinedAt }));
   }
 
   // ---- Speichern und Laden ----
@@ -438,12 +433,15 @@ export class Session {
       phase: this.phase,
       round: this.round,
       players: [...this.players.values()].map((p) => ({ ...p })),
-      rounds: this.rounds.map((r) => ({ ...r, votes: { ...r.votes }, allowed: [...r.allowed], tie: r.tie ? [...r.tie] : null })),
+      rounds: this.rounds.map((r) => ({ ...r, votes: { ...r.votes }, tie: r.tie ? [...r.tie] : null })),
     };
   }
 
-  /** Lädt einen gespeicherten Stand. Wirft einen Fehler, wenn er nicht zum Szenario passt. */
-  static fromJSON(scenario: Scenario, data: unknown): Session {
+  /**
+   * Lädt einen gespeicherten Stand. Wirft einen Fehler, wenn er nicht zum Szenario passt.
+   * Beigetretene Geräte, die im Archiv fehlen, werden dort nachgetragen.
+   */
+  static fromJSON(scenario: Scenario, data: unknown, archive?: ParticipantArchive): Session {
     const d = dataSchema.parse(data);
     const n = scenario.rounds.length;
     if (d.rounds.length !== n) throw new Error(`Gespeicherte Session hat ${d.rounds.length} Runden, das Szenario ${n}`);
@@ -451,14 +449,17 @@ export class Session {
     if (d.phase === 'final' && d.round !== n - 1) throw new Error('Gespeicherte Session: final muss auf der letzten Runde stehen');
     d.rounds.forEach((r, i) => {
       const keys = scenario.rounds[i]!.options.map((o) => o.key);
-      const used = [...r.allowed, ...Object.values(r.votes), ...(r.tie ?? []), ...(r.winner ? [r.winner] : [])];
+      const used = [...Object.values(r.votes), ...(r.tie ?? []), ...(r.winner ? [r.winner] : [])];
       if (used.some((k) => !keys.includes(k))) throw new Error(`Gespeicherte Session: Runde ${i} nennt Optionen, die es im Szenario nicht gibt`);
     });
-    const s = new Session(scenario, d.code);
+    const s = new Session(scenario, d.code, archive);
     s.phase = d.phase;
     s.round = d.round;
-    for (const p of d.players) s.players.set(p.device, { ...p });
-    s.rounds = d.rounds;
+    for (const p of d.players) {
+      s.players.set(p.device, { ...p });
+      s.archive.record(d.code, p.device, p.number, p.name, p.joinedAt);
+    }
+    s.rounds = d.rounds.map((r) => ({ votes: r.votes, winner: r.winner, tie: r.tie, overridden: r.overridden, skipped: r.skipped, left: r.left }));
     // Ab revealed braucht die aktuelle Runde einen Sieger
     const cur = s.current;
     if ((d.phase === 'revealed' || d.phase === 'reaction') && !cur?.winner) throw new Error('Gespeicherte Session: aufgelöste Runde ohne Sieger');

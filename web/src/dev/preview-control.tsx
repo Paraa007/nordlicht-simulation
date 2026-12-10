@@ -6,6 +6,7 @@ import { ControlFrame, ControlView, type ConfirmKey } from '../pages/Control';
 import { DevView } from '../pages/Dev';
 import { PinForm } from '../pages/control/PinForm';
 import type { GameStatus } from '../lib/useGame';
+import { decisions } from './decisions';
 import '../styles/app.css';
 
 const kpis = (u: number, p: number, z: number): KpiView[] => [
@@ -52,6 +53,16 @@ const practice: RoundView = {
 const names = ['Anna', 'Ben', 'Clara', 'David', 'Elif', 'Finn', 'Greta', 'Hamza', 'Ida', 'Jonas', 'Kaja', 'Luca', 'Mia', 'Noah', 'Ole', 'Paula', 'Quentin', 'Rana', 'Sami', 'Tara', 'Umut', 'Vera', 'Wanda'];
 const players = names.map((name, i) => ({ number: i + 1, name }));
 
+// Namensarchiv: drei Durchgänge, 40 Namen, neueste zuerst wie vom Server
+const at = (h: number, m: number) => new Date(2026, 11, 10, h, m).toISOString();
+const frueher1 = ['Zoë', 'Jean-Luc', 'Maximilian-Alexander von Hohenzollern', 'Ömer', 'Lea', 'Tim', 'Sara', 'Jan', 'Nele', 'Malte'];
+const frueher2 = ['Ayşe', 'Björn', 'Chiara', 'Dörte', 'Emil', 'Fatma', 'Gustav'];
+const participants: ControlState['participants'] = [
+  ...players.map((p) => ({ code: 'K7Q2X', ...p, joinedAt: at(14, 2 + p.number) })).reverse(),
+  ...frueher1.map((name, i) => ({ code: 'TDAW', number: i + 1, name, joinedAt: at(11, 5 + i) })).reverse(),
+  ...frueher2.map((name, i) => ({ code: 'M4RB', number: i + 1, name, joinedAt: at(9, 31 + i) })).reverse(),
+];
+
 const history = [
   { label: 'Start', practice: false, values: { U: 50, P: 50, Z: 50 } },
   { label: 'Probe', practice: true, values: { U: 50, P: 50, Z: 55 } },
@@ -77,19 +88,17 @@ const base: PublicState = {
 const ctl: ControlState = {
   canNext: true,
   canBack: true,
-  canRunoff: false,
   canOverride: false,
   canSkip: true,
   nextLabel: 'Weiter',
   counts: {},
   players,
+  participants,
 };
 
 const votes = (v: Partial<VoteView>): VoteView => ({
   total: 0,
   counts: null,
-  allowed: ['A', 'B', 'C'],
-  runoff: false,
   winner: null,
   tie: null,
   overridden: false,
@@ -103,6 +112,7 @@ interface Fall {
   busy?: boolean;
   connection?: GameStatus;
   confirm?: ConfirmKey;
+  namesOpen?: boolean;
 }
 
 const inRound: PublicState = { ...base, round: round3, kpis: kpis(55, 50, 65), history };
@@ -126,15 +136,7 @@ const faelle: Record<string, Fall> = {
   },
   gleichstand: {
     state: { ...inRound, phase: 'closed', votes: votes({ total: 22, counts: { A: 9, B: 4, C: 9 }, tie: ['A', 'C'] }) },
-    control: { ...ctl, canNext: false, canRunoff: true, canOverride: true, nextLabel: 'Ergebnis zeigen', counts: { A: 9, B: 4, C: 9 } },
-  },
-  stichwahl: {
-    state: {
-      ...inRound,
-      phase: 'voting',
-      votes: votes({ total: 8, counts: { A: 3, B: 0, C: 5 }, allowed: ['A', 'C'], runoff: true }),
-    },
-    control: { ...ctl, canOverride: true, nextLabel: 'Stichwahl schließen', counts: { A: 3, B: 0, C: 5 } },
+    control: { ...ctl, canNext: false, canOverride: true, nextLabel: 'Ergebnis zeigen', counts: { A: 9, B: 4, C: 9 } },
   },
   aufloesung: {
     state: {
@@ -177,8 +179,7 @@ const faelle: Record<string, Fall> = {
         average: 64.7,
         ending: { title: 'Nordlicht testet KI im Kundenservice', text: 'Solide Arbeit.' },
         path: ['B', 'A', 'B', null, 'B'],
-        bestPath: ['B', 'C', 'B', 'B', 'B'],
-        bestValues: { U: 70, P: 70, Z: 80 },
+        decisions: decisions(['B', 'A', 'B', null, 'B']),
       },
     },
     control: { ...ctl, canNext: false, canBack: true, canSkip: false, nextLabel: 'Spiel ist zu Ende' },
@@ -189,13 +190,29 @@ const faelle: Record<string, Fall> = {
       phase: 'voting',
       round: practice,
       kpis: kpis(50, 50, 50),
-      votes: votes({ total: 19, counts: { A: 4, B: 6, C: 2, D: 7 }, allowed: ['A', 'B', 'C', 'D'] }),
+      votes: votes({ total: 19, counts: { A: 4, B: 6, C: 2, D: 7 } }),
     },
     control: { ...ctl, canOverride: true, nextLabel: 'Abstimmung schließen', counts: { A: 4, B: 6, C: 2, D: 7 } },
   },
+  namen: {
+    state: base,
+    control: { ...ctl, canBack: false, canSkip: false, nextLabel: 'Proberunde starten' },
+    namesOpen: true,
+  },
+  'namen-leer': {
+    state: { ...base, playerCount: 0 },
+    control: { ...ctl, canBack: false, canSkip: false, nextLabel: 'Proberunde starten', players: [], participants: [] },
+    namesOpen: true,
+  },
+  'namen-leeren': {
+    state: base,
+    control: { ...ctl, canBack: false, canSkip: false, nextLabel: 'Proberunde starten' },
+    namesOpen: true,
+    confirm: 'clear',
+  },
   rueckfrage: {
     state: { ...inRound, phase: 'closed', votes: votes({ total: 22, counts: { A: 9, B: 4, C: 9 }, tie: ['A', 'C'] }) },
-    control: { ...ctl, canNext: false, canRunoff: true, canOverride: true, nextLabel: 'Ergebnis zeigen', counts: { A: 9, B: 4, C: 9 } },
+    control: { ...ctl, canNext: false, canOverride: true, nextLabel: 'Ergebnis zeigen', counts: { A: 9, B: 4, C: 9 } },
     confirm: 'override:C',
   },
   reset: {
@@ -250,6 +267,7 @@ function pick(name: string | null): ReactNode {
       error={f.error ?? null}
       connection={f.connection ?? 'connected'}
       initialConfirm={f.confirm ?? null}
+      initialNamesOpen={f.namesOpen ?? false}
     />
   );
 }

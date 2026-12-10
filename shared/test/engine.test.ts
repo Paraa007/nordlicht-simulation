@@ -35,7 +35,7 @@ describe('tally', () => {
 });
 
 describe('computeTimeline', () => {
-  it('rechnet den besten Pfad mit Begrenzung auf 100', () => {
+  it('rechnet B·C·B·B·B mit Begrenzung auf 100', () => {
     const t = computeTimeline(scenario, scored('B', 'C', 'B', 'B', 'B'));
     expect(t.values).toEqual({ U: 75, P: 65, Z: 100 });
     // Runde 5: Z wäre 105, wird auf 100 begrenzt
@@ -116,13 +116,20 @@ describe('evaluateFinal', () => {
   const bad = 'Kundendaten im Chatbot: Datenschutzpanne bei Nordlicht';
   const neutral = 'Nordlicht testet KI im Kundenservice';
 
-  it('wählt für den besten Pfad das gute Ende', () => {
+  it('wählt für B·C·B·B·B das gute Ende und listet die Entscheidungen ohne Proberunde', () => {
     const f = evaluateFinal(scenario, ['A', 'B', 'C', 'B', 'B', 'B']);
     expect(f.average).toBe(80);
     expect(f.ending.title).toBe(good);
     expect(f.path).toEqual(['B', 'C', 'B', 'B', 'B']);
-    expect(f.bestPath).toEqual(['B', 'C', 'B', 'B', 'B']);
-    expect(f.bestValues).toEqual({ U: 75, P: 65, Z: 100 });
+    expect(f.decisions).toEqual([
+      { number: 1, option: 'B', label: 'Ehrlicher Pilot' },
+      { number: 2, option: 'C', label: 'Datenprozess mit Mandant aufbauen' },
+      { number: 3, option: 'B', label: 'Mandanten sofort informieren' },
+      { number: 4, option: 'B', label: 'Mandant im Rampenlicht' },
+      { number: 5, option: 'B', label: 'Mitarbeitende schulen' },
+    ]);
+    expect(f).not.toHaveProperty('bestPath');
+    expect(f).not.toHaveProperty('bestValues');
   });
 
   it('wählt für A·A·B·B·B trotz Durchschnitt 65 nicht das gute Ende (notChose 2A)', () => {
@@ -139,8 +146,10 @@ describe('evaluateFinal', () => {
     expect(f.ending.title).toBe(bad);
   });
 
-  it('führt übersprungene Runden im Pfad als null', () => {
+  it('führt übersprungene Runden im Pfad und in den Entscheidungen als null', () => {
     const f = evaluateFinal(scenario, scored('B', 'C', null, 'B', 'B'));
     expect(f.path).toEqual(['B', 'C', null, 'B', 'B']);
+    expect(f.decisions[2]).toEqual({ number: 3, option: null, label: null });
+    expect(f.decisions.map((d) => d.number)).toEqual([1, 2, 3, 4, 5]);
   });
 });

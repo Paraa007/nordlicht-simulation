@@ -20,6 +20,7 @@ import { Shell } from '../components/Shell';
 import { ScreenView } from '../pages/Screen';
 import { WaitingView } from '../pages/screen/Phases';
 import { EmptyCorner } from '../pages/screen/Parts';
+import { decisions } from './decisions';
 
 const JOIN = 'http://192.168.178.24:3200/vote?s=K7M2QX#k=beispiel-passwort';
 const KPI_DEF = [
@@ -100,9 +101,10 @@ const P3 = v(65, 55, 50);
 const P4 = v(65, 35, 45);
 const P5 = v(75, 40, 60);
 
-function votes(p: Partial<VoteView> & { counts: VoteView['counts'] }, options: OptionView[]): VoteView {
+/** Stimmen; options nur, damit die Fälle zeigen, zu welcher Runde die Zahlen gehören */
+function votes(p: Partial<VoteView> & { counts: VoteView['counts'] }, _options: OptionView[]): VoteView {
   const total = Object.values(p.counts ?? {}).reduce((s, n) => s + (n ?? 0), 0);
-  return { total, allowed: options.map((o) => o.key), runoff: false, winner: null, tie: null, overridden: false, ...p };
+  return { total, winner: null, tie: null, overridden: false, ...p };
 }
 
 function base(p: Partial<PublicState>): PublicState {
@@ -139,15 +141,6 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
 
   voting: {
     state: base({ phase: 'voting', round: R2, kpis: kpis(P1), history: hist(P1), votes: votes({ counts: { A: 9, B: 4, C: 7 } }, R2.options) }),
-  },
-  'voting-stichwahl': {
-    state: base({
-      phase: 'voting',
-      round: R2,
-      kpis: kpis(P1),
-      history: hist(P1),
-      votes: votes({ counts: { A: 6, C: 8 }, runoff: true, allowed: ['A', 'C'] }, R2.options),
-    }),
   },
   'voting-lang': {
     state: base({
@@ -219,6 +212,22 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
       ]),
     }),
   },
+  // Langer Rundentitel und langer Optionstitel: der Titel bricht zwischen Wörtern in eine zweite Zeile um
+  'revealed-lang': {
+    state: base({
+      phase: 'revealed',
+      round: R_LANG,
+      kpis: kpis(P5),
+      history: hist(P1, P2, P3, P4, P5),
+      votes: votes({ counts: { A: 3, B: 11, C: 2, D: 5 }, winner: 'D' }, R_LANG.options),
+      reveal: reveal('D', 'Drei Monate Betreuung zum Festpreis mit monatlichem Bericht', P4, P5, { U: 10, P: 5, Z: 15 }, [
+        { fromRoundTitle: 'Presse', fromOption: 'B', fromLabel: 'Mandant im Rampenlicht', text: 'Der Mandant empfiehlt euch weiter', effects: { U: 5 } },
+      ]),
+    }),
+  },
+  'voting-leer': {
+    state: base({ phase: 'voting', round: R2, kpis: kpis(P1), history: hist(P1), votes: votes({ counts: {} }, R2.options) }),
+  },
 
   reaction: {
     state: base({
@@ -261,8 +270,7 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
         average: 58.3,
         ending: { title: 'Nordlicht testet KI im Kundenservice', text: 'Solide, aber da wäre mehr drin gewesen.' },
         path: ['A', 'A', 'A', 'B', 'B'],
-        bestPath: ['B', 'C', 'B', 'B', 'B'],
-        bestValues: v(75, 65, 100),
+        decisions: decisions(['A', 'A', 'A', 'B', 'B']),
       },
     }),
   },
@@ -279,8 +287,53 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
           text: 'Ihr habt uns ehrlich beraten, gerne wieder.',
         },
         path: ['B', 'C', 'B', 'B', 'A'],
-        bestPath: ['B', 'C', 'B', 'B', 'B'],
-        bestValues: v(75, 65, 100),
+        decisions: decisions(['B', 'C', 'B', 'B', 'A']),
+      },
+    }),
+  },
+  // Runde 3 übersprungen: kein Punkt im Diagramm, in der Liste „übersprungen“
+  'final-luecke': {
+    state: base({
+      phase: 'final',
+      kpis: kpis(v(65, 65, 90)),
+      history: [
+        H_START,
+        H_PROBE,
+        { label: 'Runde 1', practice: false, values: v(55, 55, 60) },
+        { label: 'Runde 2', practice: false, values: v(50, 55, 70) },
+        { label: 'Runde 4', practice: false, values: v(55, 65, 80) },
+        { label: 'Runde 5', practice: false, values: v(65, 65, 90) },
+      ],
+      final: {
+        values: v(65, 65, 90),
+        average: 73.3,
+        ending: { title: 'Nordlicht testet KI im Kundenservice', text: 'Solide, aber da wäre mehr drin gewesen.' },
+        path: ['B', 'C', null, 'B', 'B'],
+        decisions: decisions(['B', 'C', null, 'B', 'B']),
+      },
+    }),
+  },
+  // Belastungsprobe: lange Titel brechen um oder enden mit Auslassung
+  'final-ueberlang': {
+    state: base({
+      phase: 'final',
+      kpis: kpis(P5),
+      history: hist(P1, P2, P3, P4, P5),
+      final: {
+        values: P5,
+        average: 58.3,
+        ending: {
+          title: 'Nordlicht-Chatbot: Mittelständler zeigt, wie KI-Service geht',
+          text: 'Ihr habt uns ehrlich beraten, gerne wieder. Beim nächsten Projekt melden wir uns bei euch.',
+        },
+        path: ['A', 'C', 'A', null, 'B'],
+        decisions: decisions(
+          ['A', 'C', 'A', null, 'B'],
+          [
+            'Lösung in zwei Wochen fest zusagen und das Team dafür am Wochenende einplanen',
+            'Gemeinsam mit dem Mandanten einen sauberen Datenprozess mit Löschfristen und Freigaben aufbauen',
+          ],
+        ),
       },
     }),
   },

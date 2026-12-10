@@ -65,7 +65,6 @@ export const scenarioSchema = z.strictObject({
     .min(1),
   rounds: z.array(roundSchema).min(1),
   final: z.strictObject({
-    bestPath: z.array(optionKey),
     endings: z.array(endingSchema).min(1),
   }),
 });
@@ -215,16 +214,6 @@ function crossCheck(s: Scenario): string[] {
 
   const scored = s.rounds.filter((r) => !r.practice);
   if (scored.length === 0) problems.push('Es gibt keine gewertete Runde (alle Runden sind Proberunden)');
-  const bp = s.final.bestPath;
-  if (bp.length !== scored.length) {
-    problems.push(`Bester Pfad (final.bestPath) hat ${bp.length} Einträge, es gibt aber ${scored.length} gewertete Runden`);
-  }
-  bp.forEach((key, i) => {
-    const round = scored[i];
-    if (round && !round.options.some((o) => o.key === key)) {
-      problems.push(`Bester Pfad (final.bestPath), Eintrag ${i + 1}: Runde ${round.id} „${round.title}“ hat keine Option ${key}`);
-    }
-  });
 
   const endings = s.final.endings;
   endings.forEach((ending, i) => {

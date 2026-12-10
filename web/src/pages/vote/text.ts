@@ -36,7 +36,7 @@ export function voteErrorText(error: string): string {
   if (e === 'offline') return 'Keine Verbindung. Sende gleich noch einmal.';
   if (e === 'timeout') return 'Keine Antwort vom Server. Sende noch einmal.';
   if (/closed|phase|not-voting|geschlossen/.test(e)) return 'Die Abstimmung ist schon geschlossen.';
-  if (/allowed|option|runoff/.test(e)) return 'Diese Option steht gerade nicht zur Wahl.';
+  if (/option/.test(e)) return 'Diese Option steht gerade nicht zur Wahl.';
   if (/join|player|device/.test(e)) return 'Du bist nicht mehr angemeldet. Lade die Seite neu.';
   return serverSentence(error) ?? 'Deine Stimme kam nicht an. Versuch es noch einmal.';
 }

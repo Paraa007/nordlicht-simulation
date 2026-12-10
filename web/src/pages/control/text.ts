@@ -25,7 +25,7 @@ export function phaseLabel(s: PublicState): string {
     case 'intro':
       return 'Frage wird gezeigt';
     case 'voting':
-      return s.votes?.runoff ? 'Stichwahl läuft' : 'Abstimmung läuft';
+      return 'Abstimmung läuft';
     case 'closed':
       return 'Abstimmung geschlossen';
     case 'revealed':

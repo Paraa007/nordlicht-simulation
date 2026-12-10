@@ -66,7 +66,8 @@ export function lanAddress(): string {
 export async function createApp(config: Config, opts: AppOptions) {
   const scenario = loadScenario(opts.scenarioPath);
   const store = new Store(opts.dataDir);
-  const session = store.load(scenario) ?? new Session(scenario);
+  const archive = store.loadArchive();
+  const session = store.load(scenario, archive) ?? new Session(scenario, undefined, archive);
   store.saveNow(session);
 
   const app: FastifyInstance = Fastify({ logger: false });
@@ -216,6 +217,7 @@ export async function createApp(config: Config, opts: AppOptions) {
       if (!socket.data.control) return reply({ ok: false, error: 'Nicht angemeldet, bitte PIN eingeben' });
       let r: Ack;
       if (a?.type === 'reset') {
+        if (typeof a.newCode !== 'boolean') return reply({ ok: false, error: 'Reset braucht die Angabe newCode' });
         // Inhalt neu lesen; ist er fehlerhaft, startet die neue Session mit dem bisherigen Szenario
         let fresh: Scenario | undefined;
         let problem: string | null = null;
@@ -224,7 +226,7 @@ export async function createApp(config: Config, opts: AppOptions) {
         } catch (e) {
           problem = (e as Error).message;
         }
-        session.reset(fresh);
+        session.reset(a.newCode, fresh);
         r = problem
           ? { ok: false, error: `Neue Session gestartet, aber scenario.json ist fehlerhaft, der bisherige Inhalt bleibt aktiv.\n${problem}` }
           : { ok: true };
