@@ -55,3 +55,5 @@ Reaktionen gibt es nur als Text-Baustein, und sie sind im Ablauf ausgeschaltet (
 ## Aufbau
 
 `shared/` enthält Typen, Schema und Spiellogik, `server/` Fastify und Socket.IO, `web/` die Oberfläche mit React und Vite. Das Designsystem der Event-Spiele liegt in `web/public/design/`, sein Leitfaden in `web/design-LEITFADEN.md`, damit er nicht öffentlich ausgeliefert wird.
+
+Das Projekt ist ein einziges npm-Paket im Wurzelordner, ohne Workspaces. Alle Abhängigkeiten stehen in der `package.json` im Wurzelordner, die `package.json` in `shared/`, `server/` und `web/` legen nur `"type": "module"` fest. Der Import `@nordlicht/shared` zeigt direkt auf `shared/src/index.ts`: für TypeScript und tsx über `paths` in `tsconfig.base.json`, für Vite und Vitest über einen Alias, für den Server-Build über `server/build.mjs`. So legt `npm ci` in `node_modules` keine Verknüpfungen auf Projektordner an.

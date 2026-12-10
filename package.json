@@ -2,17 +2,40 @@
   "name": "nordlicht-simulation",
   "private": true,
   "type": "module",
-  "workspaces": ["shared", "server", "web"],
+  "engines": {
+    "node": ">=20.11"
+  },
   "scripts": {
-    "dev": "concurrently -n srv,web -c blue,magenta \"npm -w server run dev\" \"npm -w web run dev\"",
-    "build": "npm -w web run build && npm -w server run build",
-    "start": "npm run build && npm -w server run start",
-    "test": "npm -w shared run test && npm -w server run test",
-    "typecheck": "npm -w shared run typecheck && npm -w server run typecheck && npm -w web run typecheck",
+    "dev": "concurrently -n srv,web -c blue,magenta \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:server": "tsx watch --tsconfig server/tsconfig.json --include .env --include content/scenario.json server/src/index.ts",
+    "dev:web": "vite --host --config web/vite.config.ts",
+    "build": "vite build --config web/vite.config.ts && node server/build.mjs",
+    "start": "npm run build && node server/dist/index.js",
+    "test": "vitest run",
+    "typecheck": "tsc -p shared && tsc -p server && tsc -p web",
     "katalog": "node scripts/katalog.mjs"
   },
+  "dependencies": {
+    "@fastify/static": "^10.1.10",
+    "fastify": "^5.0.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "socket.io": "^4.8.0",
+    "socket.io-client": "^4.8.0",
+    "zod": "^4.0.0"
+  },
   "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
     "concurrently": "^9.0.0",
-    "typescript": "^5.6.0"
+    "esbuild": "^0.28.2",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.0.0"
   }
 }

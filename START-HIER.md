@@ -88,6 +88,7 @@ Meldet `git pull` einen Konflikt, wurde lokal etwas am Code geändert. Dann die 
 
 - **`node -v` zeigt eine Version unter 20.11:** Node.js aktualisieren.
 - **`npm ci` bricht mit einem Netzwerkfehler ab:** Das Firmennetz blockiert vermutlich den Zugriff auf `registry.npmjs.org`. Proxy-Einstellungen prüfen oder ein anderes Netz nehmen.
+- **`npm ci` bricht mit `EPERM: operation not permitted` ab:** Die Umgebung, in der der Assistent Befehle ausführt, ist eingeschränkt. Den Befehl selbst in einem normalen Terminal außerhalb der Sandbox des Assistenten ausführen, im Projektordner.
 - **Der Server meldet, dass `CONTROL_PIN` oder `APP_PASSWORD` fehlt:** `.env` fehlt oder ist unvollständig.
 - **Port 3200 ist belegt:** In `.env` einen anderen Wert für `PORT` eintragen und die Adressen entsprechend anpassen.
 - **Der Beamer zeigt ein Passwortfeld:** Das Passwort aus `.env` eingeben oder die Adresse mit `#k=<Passwort>` aufrufen.
