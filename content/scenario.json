@@ -1,0 +1,279 @@
+{
+  "meta": { "title": "Mini-Mandat Nordlicht", "client": "Nordlicht GmbH" },
+  "kpis": [
+    { "key": "U", "label": "Umsatz", "start": 50 },
+    { "key": "P", "label": "Publicity", "start": 50 },
+    { "key": "Z", "label": "Kundenzufriedenheit", "start": 50 }
+  ],
+  "rounds": [
+    {
+      "id": 0,
+      "practice": true,
+      "title": "Proberunde: Kick-off",
+      "situation": "Die Nordlicht GmbH lädt euch zum Kick-off in ihre Zentrale ein. Das Team des Mandanten wartet schon im Besprechungsraum.",
+      "question": "Wie startet ihr?",
+      "options": [
+        {
+          "key": "A",
+          "label": "Kaffee & Smalltalk",
+          "effects": { "Z": 5 },
+          "reaction": {
+            "type": "social_post",
+            "source": "Leitung Kundenservice, Nordlicht GmbH (Entwurf)",
+            "title": "Guter Start mit KPMG",
+            "text": "Erst mal Kaffee und ein bisschen Kennenlernen. So fühlt sich das gleich nach Zusammenarbeit an."
+          }
+        },
+        {
+          "key": "B",
+          "label": "Direkt ins Thema",
+          "effects": { "U": 5 },
+          "reaction": {
+            "type": "social_post",
+            "source": "Geschäftsführung Nordlicht GmbH (Entwurf)",
+            "title": "Keine Minute verschenkt",
+            "text": "Nach zehn Minuten lagen die ersten Zahlen auf dem Tisch. Effizient war das, kennengelernt haben wir uns aber kaum."
+          }
+        },
+        {
+          "key": "C",
+          "label": "KI-Demo zum Einstieg",
+          "effects": { "P": 5 },
+          "reaction": {
+            "type": "social_post",
+            "source": "Branchen-Influencerin für Kundenservice (Entwurf)",
+            "title": "Live-Demo zum Auftakt",
+            "text": "Das Beraterteam bei Nordlicht hat gleich mit einer KI-Demo losgelegt. Mutig, und der Raum war sofort wach."
+          }
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "title": "Angebot",
+      "situation": "Nordlicht will den Kundenservice mit KI modernisieren und erwartet bis Freitag euer Angebot. Die Konkurrenz verspricht schnelle Ergebnisse.",
+      "question": "Wie positioniert ihr euch?",
+      "options": [
+        {
+          "key": "A",
+          "label": "Lösung in 2 Wochen versprechen",
+          "effects": { "U": 10, "P": 5, "Z": 5 },
+          "delayed": [{ "round": 3, "effects": { "Z": -10 }, "text": "Zeitdruck: Der KI-Fehler trifft härter" }],
+          "reaction": {
+            "type": "social_post",
+            "source": "Geschäftsführung Nordlicht GmbH (Entwurf)",
+            "title": "In zwei Wochen live",
+            "text": "KPMG bringt unseren KI-Kundenservice in nur zwei Wochen an den Start. Wir sind gespannt, ob das Tempo hält."
+          }
+        },
+        {
+          "key": "B",
+          "label": "Ehrlicher Pilot",
+          "effects": { "U": 5, "Z": 10 },
+          "reaction": {
+            "type": "social_post",
+            "source": "Geschäftsführung Nordlicht GmbH (Entwurf)",
+            "title": "Erst testen, dann ausrollen",
+            "text": "Wir starten mit einem kleinen Pilot im Kundenservice. Uns gefällt, dass KPMG nichts verspricht, was noch niemand ausprobiert hat."
+          }
+        },
+        {
+          "key": "C",
+          "label": "Große Transformation verkaufen",
+          "effects": { "U": 15, "Z": -10 },
+          "reaction": {
+            "type": "social_post",
+            "source": "Betriebsrat Nordlicht GmbH (Entwurf)",
+            "title": "Alles neu im Kundenservice?",
+            "text": "Auf einmal soll der ganze Service umgebaut werden. Viele im Team fragen sich, wer das eigentlich bestellt hat."
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Daten",
+      "situation": "Für das Training des Chatbots schickt Nordlicht echte Kundendaten. Die Datensätze sind nicht anonymisiert.",
+      "question": "Wie geht ihr mit den Daten um?",
+      "options": [
+        {
+          "key": "A",
+          "label": "Trotzdem nutzen, geht schneller",
+          "effects": { "U": 5, "Z": 5 },
+          "delayed": [{ "round": 4, "effects": { "P": -20, "Z": -15 }, "text": "Datenschutz-Panne wird publik" }],
+          "reaction": {
+            "type": "call",
+            "source": "Projektleiterin Nordlicht GmbH (Entwurf)",
+            "title": "Anruf vom Mandanten",
+            "text": "Toll, dass es so schnell weitergeht. Ihr habt die Daten vorher geprüft, oder?"
+          }
+        },
+        {
+          "key": "B",
+          "label": "Erst anonymisieren (+1 Woche)",
+          "effects": { "U": -5 },
+          "reaction": {
+            "type": "call",
+            "source": "Projektleiterin Nordlicht GmbH (Entwurf)",
+            "title": "Anruf vom Mandanten",
+            "text": "Eine Woche mehr ist ehrlich gesagt ärgerlich. Ich verstehe aber, warum ihr das so macht."
+          }
+        },
+        {
+          "key": "C",
+          "label": "Datenprozess mit Mandant aufbauen",
+          "effects": { "U": 10, "Z": 10 },
+          "reaction": {
+            "type": "call",
+            "source": "Projektleiterin Nordlicht GmbH (Entwurf)",
+            "title": "Anruf vom Mandanten",
+            "text": "Unsere IT freut sich, dass ihr sie einbindet. So einen Datenprozess hätten wir schon lange gebraucht."
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "KI-Fehler",
+      "situation": "Der Chatbot hat einer Kundin eine falsche Auskunft zu ihrer Garantie gegeben. Bisher weiß nur euer Team davon.",
+      "question": "Was tut ihr?",
+      "options": [
+        {
+          "key": "A",
+          "label": "Leise beheben",
+          "effects": {},
+          "delayed": [{ "round": 4, "effects": { "P": -10 }, "text": "Vertuschter Fehler landet in der Zeitung" }],
+          "reaction": {
+            "type": "reel",
+            "source": "Kundin von Nordlicht (Entwurf)",
+            "title": "Plötzlich eine andere Antwort",
+            "text": "Gestern sagt mir der Chatbot das eine, heute etwas ganz anderes. Hat da jemand heimlich was geändert?"
+          }
+        },
+        {
+          "key": "B",
+          "label": "Mandanten sofort informieren",
+          "effects": { "Z": 10 },
+          "reaction": {
+            "type": "reel",
+            "source": "Kundin von Nordlicht (Entwurf)",
+            "title": "Fehler zugegeben",
+            "text": "Ich habe den Fehler gemeldet und am selben Tag eine Entschuldigung bekommen. So stelle ich mir Service vor."
+          }
+        },
+        {
+          "key": "C",
+          "label": "Bot komplett abschalten",
+          "effects": { "U": -5, "Z": -10 },
+          "reaction": {
+            "type": "reel",
+            "source": "Kundin von Nordlicht (Entwurf)",
+            "title": "Chatbot einfach weg",
+            "text": "Der Chatbot ist verschwunden und in der Hotline hänge ich seit 40 Minuten in der Warteschleife. Danke für nichts."
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Presse",
+      "situation": "Die Lokalzeitung hat vom KI-Projekt bei Nordlicht gehört und will darüber berichten. Die Redaktion fragt bei euch an.",
+      "question": "Wie reagiert ihr?",
+      "options": [
+        {
+          "key": "A",
+          "label": "Interview, KPMG im Fokus",
+          "effects": { "P": 10, "Z": -10 },
+          "reaction": {
+            "type": "newsbreak",
+            "source": "Regionalnachrichten (Entwurf)",
+            "title": "KPMG erklärt KI im Mittelstand",
+            "text": "Im Interview spricht das Beraterteam ausführlich über seinen Chatbot. Von Nordlicht selbst ist kaum die Rede."
+          }
+        },
+        {
+          "key": "B",
+          "label": "Mandant im Rampenlicht",
+          "effects": { "P": 10, "Z": 10 },
+          "reaction": {
+            "type": "newsbreak",
+            "source": "Regionalnachrichten (Entwurf)",
+            "title": "Nordlicht setzt auf KI im Service",
+            "text": "Die Geschäftsführerin stellt das Projekt selbst vor. KPMG wird als Partner im Hintergrund genannt."
+          }
+        },
+        {
+          "key": "C",
+          "label": "Kein Kommentar",
+          "effects": { "P": -5 },
+          "reaction": {
+            "type": "newsbreak",
+            "source": "Regionalnachrichten (Entwurf)",
+            "title": "Schweigen zum KI-Projekt",
+            "text": "Weder Nordlicht noch die Berater wollten sich äußern. Die Redaktion bleibt an der Geschichte dran."
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Abschluss",
+      "situation": "Der Chatbot läuft und die vier Wochen sind fast vorbei. Nordlicht fragt, wie es weitergehen soll.",
+      "question": "Was schlagt ihr vor?",
+      "options": [
+        {
+          "key": "A",
+          "label": "Sofort Upselling",
+          "effects": { "U": 15, "Z": -10 },
+          "reaction": {
+            "type": "headline",
+            "source": "Nordstadt-Kurier (Entwurf)",
+            "title": "Berater wollen mehr",
+            "text": "Kaum ist der Chatbot live, liegt schon das nächste Angebot auf dem Tisch. Bei Nordlicht ist man skeptisch."
+          }
+        },
+        {
+          "key": "B",
+          "label": "Mitarbeitende schulen",
+          "effects": { "U": 10, "P": 5, "Z": 15 },
+          "reaction": {
+            "type": "headline",
+            "source": "Nordstadt-Kurier (Entwurf)",
+            "title": "Nordlicht-Team arbeitet mit KI",
+            "text": "Die Servicekräfte haben gelernt, den Chatbot im Alltag zu nutzen. Das Projekt wird verlängert."
+          }
+        },
+        {
+          "key": "C",
+          "label": "Übergabe und Ende",
+          "effects": { "Z": 5 },
+          "reaction": {
+            "type": "headline",
+            "source": "Nordstadt-Kurier (Entwurf)",
+            "title": "KI-Projekt abgeschlossen",
+            "text": "Der Chatbot ist übergeben und das Beraterteam abgereist. Ob er sich im Alltag bewährt, zeigt sich in den nächsten Monaten."
+          }
+        }
+      ]
+    }
+  ],
+  "final": {
+    "bestPath": ["B", "C", "B", "B", "B"],
+    "endings": [
+      {
+        "when": { "avgMin": 65, "notChose": [{ "round": 2, "option": "A" }] },
+        "title": "Nordlicht-Chatbot: Mittelständler zeigt, wie KI-Service geht",
+        "text": "Ihr habt uns ehrlich beraten, gerne wieder."
+      },
+      {
+        "when": { "avgMax": 45 },
+        "title": "Kundendaten im Chatbot: Datenschutzpanne bei Nordlicht",
+        "text": "Schnell war es, aber zu welchem Preis?"
+      },
+      {
+        "title": "Nordlicht testet KI im Kundenservice",
+        "text": "Solide, aber da wäre mehr drin gewesen."
+      }
+    ]
+  }
+}
