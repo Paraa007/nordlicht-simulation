@@ -135,6 +135,7 @@ const faelle: Record<string, Fall> = {
     state: { ...base, phase: 'closed', round: round(), votes: votes({ counts: { A: 8, B: 8, C: 1 }, tie: ['A', 'B'] }) },
     me: meIn(),
   },
+  // Nach dem Schließen zeigt das Handy nur die eigene Stimme, keine Gruppenwahl und keine Kennzahlen
   verlauf: {
     state: {
       ...base,
@@ -146,20 +147,30 @@ const faelle: Record<string, Fall> = {
         option: 'B',
         label: 'Mandanten sofort informieren',
         effects: { P: 5, Z: 5 },
-        delayed: [
-          {
-            fromRoundTitle: 'Angebot',
-            fromOption: 'A',
-            fromLabel: 'Lösung in 2 Wochen versprechen',
-            text: 'Zeitdruck: Der KI-Fehler trifft härter',
-            effects: { Z: -10 },
-          },
-        ],
+        delayed: [],
         before: { U: 65, P: 50, Z: 50 },
         after: { U: 65, P: 55, Z: 45 },
       },
     },
     me: meIn('B'),
+  },
+  'verlauf-ohne': {
+    state: {
+      ...base,
+      phase: 'revealed',
+      round: round(OPTS_3, { index: 4, id: 3, number: 3, title: 'KI-Fehler', question: 'Was tut ihr?' }),
+      votes: votes({ winner: 'B' }),
+      kpis: kpis(65, 55, 45),
+      reveal: {
+        option: 'B',
+        label: 'Mandanten sofort informieren',
+        effects: { P: 5, Z: 5 },
+        delayed: [],
+        before: { U: 65, P: 50, Z: 50 },
+        after: { U: 65, P: 55, Z: 45 },
+      },
+    },
+    me: meIn(),
   },
   'probe-ergebnis': {
     state: {

@@ -1,5 +1,5 @@
-// Ruhige Phasen auf dem Handy: Lobby, Intro, Geschlossen, Ergebnis, Bilanz
-import type { Effects, FinalView, KpiView, MeState, PublicState, RevealView, RoundView, VoteView } from '@nordlicht/shared';
+// Ruhige Phasen auf dem Handy: Lobby, Intro, nach dem Schließen, Bilanz
+import type { FinalView, KpiView, MeState, PublicState, RoundView } from '@nordlicht/shared';
 import { DecisionRows } from '../../components/DecisionRows';
 import { formatDelta, formatValue } from '../../lib/format';
 import { OptionList } from './OptionList';
@@ -38,28 +38,31 @@ export function IntroView({ round }: { round: RoundView }) {
   );
 }
 
+/** Nach dem Schließen (closed, revealed, reaction): nur die eigene Stimme und der Hinweis auf die Leinwand */
 export function ClosedView({ round, me }: { round: RoundView; me: MeState }) {
   const mine = me.vote ? round.options.find((o) => o.key === me.vote) : undefined;
   return (
     <div className="vt-phase vt-mitte">
       <div className="stack-l">
-        <span className="cap cy">{roundLabel(round)}</span>
-        <h1 className="h1">Danke, schau auf die Leinwand.</h1>
-        <p className="lead">Die Abstimmung ist geschlossen. Gleich seht ihr auf der Leinwand, wie es weitergeht.</p>
+        <p className="vt-runde">
+          <span className="cap cy">{roundLabel(round)}</span>
+          {round.practice && <span className="chip">zählt nicht</span>}
+        </p>
         {mine ? (
           <div className="vt-wahl">
             <span className="vt-ltr" aria-hidden="true">{mine.key}</span>
             <div>
               <span className="cap">Deine Stimme</span>
               <p className="vt-wahl-text">
-                <span className="sr-only">{mine.key}: </span>
+                <span className="sr-only">{mine.key}, </span>
                 {mine.label}
               </p>
             </div>
           </div>
         ) : (
-          <p className="sm">In dieser Runde hast du nicht abgestimmt.</p>
+          <p className="lead">Du hast nicht abgestimmt.</p>
         )}
+        <p className="h2">Schau auf die Leinwand, dort siehst du den Verlauf.</p>
       </div>
     </div>
   );
@@ -83,72 +86,6 @@ function KpiRows({ rows }: { rows: { kpi: KpiView; i: number; delta: number; val
         </li>
       ))}
     </ul>
-  );
-}
-
-function effectsText(effects: Effects, kpis: KpiView[]): string {
-  return kpis
-    .filter((k) => (effects[k.key] ?? 0) !== 0)
-    .map((k) => `${k.label} ${formatDelta(effects[k.key]!)}`)
-    .join(', ');
-}
-
-export function RevealedView({
-  round,
-  reveal,
-  votes,
-  kpis,
-}: {
-  round: RoundView;
-  reveal: RevealView;
-  votes: VoteView | null;
-  kpis: KpiView[];
-}) {
-  const rows = kpis.map((kpi, i) => {
-    const before = reveal.before[kpi.key] ?? kpi.start;
-    const after = reveal.after[kpi.key] ?? before;
-    return { kpi, i, delta: after - before, value: after, sub: 'jetzt' };
-  });
-  return (
-    <div className="vt-phase vt-ergebnis">
-      <div className="stack">
-        <p className="vt-runde">
-          <span className="cap cy">{roundLabel(round)}, Ergebnis</span>
-          {round.practice && <span className="chip">zählt nicht</span>}
-        </p>
-        <div className="vt-wahl vt-wahl-team">
-          <span className="vt-ltr" aria-hidden="true">{reveal.option}</span>
-          <div>
-            <span className="cap">{votes?.overridden ? 'Festgelegt von der Moderation' : 'Ihr habt entschieden'}</span>
-            <p className="vt-wahl-text">
-              <span className="sr-only">{reveal.option}: </span>
-              {reveal.label}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <section aria-label="Veränderung in dieser Runde">
-        <KpiRows rows={rows} />
-      </section>
-
-      {reveal.delayed.length > 0 && (
-        <div className="vt-spaet-liste">
-          {reveal.delayed.map((d, i) => (
-            <div key={i} className="warnung-box vt-spaet">
-              <p className="vt-spaet-kopf">Spätfolge aus „{d.fromRoundTitle}“</p>
-              <p className="vt-spaet-text">{d.text}</p>
-              <p className="vt-spaet-fuss">
-                Damals: {d.fromOption}, {d.fromLabel}
-                {effectsText(d.effects, kpis) && <> · {effectsText(d.effects, kpis)}</>}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <p className="sm vt-fuss-hinweis">Schau auf die Leinwand, dort seht ihr den Verlauf.</p>
-    </div>
   );
 }
 

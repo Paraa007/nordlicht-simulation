@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mini-Mandat Nordlicht: Fragenkatalog</title>
+<style>
+@font-face{font-family:"Open Sans";font-style:normal;font-weight:300 800;font-stretch:75% 100%;
+  src:url("../../web/public/design/fonts/open-sans-latin-wdth-normal.woff2") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Open Sans";font-style:normal;font-weight:300 800;font-stretch:75% 100%;
+  src:url("../../web/public/design/fonts/open-sans-latin-ext-wdth-normal.woff2") format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"KPMG Titel";src:local("KPMG Bold"),local("KPMG-Bold");font-weight:700;font-stretch:75%}
+
+:root{
+  --kpmg-blau:#00338D;--cobalt:#1E49E2;--purple:#7213EA;--navy:#0C233C;--hellblau:#ACEAFF;--grau:#E5E5E5;--weiss:#FFFFFF;
+  --gedaempft:#666666;--zeile:#EEF1F8;
+  --plus:#2E6E40;   /* Wortfarbe Grün aus dem Styleguide, 6,1:1 auf Weiß, 5,4:1 auf Zeile */
+  --minus:#A8322D;  /* Wortfarbe Rot, 6,7:1 auf Weiß, 5,9:1 auf Zeile */
+  --schrift:"Open Sans",Arial,sans-serif;
+  --schrift-titel:"KPMG Titel","Open Sans",Arial,sans-serif;
+}
+@page{
+  size:A4;margin:24mm 15mm 18mm;
+  @top-left{content:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2226.34mm%22%20height%3D%2210.58mm%22%20viewBox%3D%220%200%20283.44%20113.84%22%20fill%3D%22%2300338D%22%3E%3Cpath%20d%3D%27M328.14%2C175.54H313.41l2.43-9.74H286.34l-2.43%2C9.74H269.66v-2c.22-1.1.41-2.25.69-3.48%2C2.59-10.5%2C9.49-20.88%2C21.41-20.88%2C4.72%2C0%2C9.41%2C1.8%2C8.77%2C8.33h17.55c.69-3%2C1.85-8.23-1.46-13-3.74-5.18-11.28-7.26-21.05-7.26-7%2C0-17.12%2C1.11-25.91%2C6.85v-53h58.48Zm-34.51%2C14.27a56%2C56%2C0%2C0%2C1-9.83%2C1c-8.43%2C0-14.29-3.92-14.42-13.06h27.24Zm-33.7-48.22%2C0%2C12.1a48.79%2C48.79%2C0%2C0%2C0-7.79%2C16.73%2C33.85%2C33.85%2C0%2C0%2C0-.93%2C5.12h-8.59l7.34-34.85-24.72%2C0-22.13%2C34.88h-1.61V91.13h58.45Zm-32.64%2C34h-8.79L231.8%2C154.6Zm-35.49-34.94H177.16l-10%2C34.94H151.62c7.91-2.92%2C12.72-8.51%2C14.2-16.79%2C1.23-6.44.64-10.68-2-13.85-3.94-4.72-11.83-4.32-18.85-4.32l-11.6%2C0V91.13h58.41Zm-9.36%2C34.94%2C6.16-21.85.22%2C21.85Zm-42.54-8.31h0c-.57%2C0-1.14.08-1.79.08-.85%2C0-1.52%2C0-2.15%2C0l-3.74%2C0%2C1.73-6.4.82-3.18%2C2-7.44c.87%2C0%2C1.72%2C0%2C2.54%2C0h2.9c4.94%2C0%2C8.07.28%2C9.21%2C1.87.87%2C1.19.76%2C3.26-.27%2C6.39-1.76%2C5.41-4%2C8.15-11.19%2C8.7m-16.25-23.53-.92%2C3-8.36%2C27.83-.33%2C1H86.52L84.37%2C171%2C114%2C140.69H95l-23.2%2C25%2C7.52-25H65.23V91.13h58.41ZM267.44%2C88.88v56.81a38.49%2C38.49%2C0%2C0%2C0-5.24%2C5.05V88.88H199.27v51.73h-5.21V88.88H131.12v51.81h-5.21V88.88H63v59L46.92%2C201.47H61l7.09-23.71h2l11.71%2C23.71H99L87.59%2C177.76h25.79l-7.16%2C23.71h15.43l7.06-23.64h3.39v-.07h34.36l-6.81%2C23.64h15.56l6.6-23.64h7L189%2C201.4h13.05l15-23.64h9.81l-5.06%2C23.64H237.1l5-23.64h8.86c-.35%2C7.33%2C1.52%2C14%2C6.38%2C18.47%2C5.94%2C5.46%2C15.05%2C6.5%2C21.8%2C6.5a130.34%2C130.34%2C0%2C0%2C0%2C28.45-3.5l5.31-21.47h17.49V88.88Z%27%20transform%3D%27translate(-46.92%20-88.88)%27%2F%3E%3C%2Fsvg%3E");vertical-align:bottom;padding-bottom:5mm}
+  @bottom-left{content:"Powered by AI Center of Excellence";vertical-align:top;padding-top:5mm;font-family:"Open Sans",Arial,sans-serif;font-size:8pt;color:#666666}
+  @bottom-right{content:"Seite " counter(page) " von " counter(pages);vertical-align:top;padding-top:5mm;font-family:"Open Sans",Arial,sans-serif;font-size:8pt;color:#666666}
+}
+@page :first{margin-top:15mm;@top-left{content:none}}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:var(--weiss);color:var(--kpmg-blau);font-family:var(--schrift);font-size:10pt;line-height:1.45}
+.seite{max-width:180mm;margin:0 auto}
+h1,h2,h3{margin:0;color:var(--kpmg-blau);line-height:1.15}
+h1,h2{font-family:var(--schrift-titel);font-weight:700;font-stretch:75%}
+h1{font-size:28pt;line-height:1.05;margin-top:5mm}
+h2{font-size:18pt;margin:0 0 2mm;break-after:avoid}
+h3{font-size:12pt;font-weight:700;break-after:avoid}
+h3.klein{font-size:11pt;margin:3mm 0 1mm}
+p{margin:0 0 2mm}
+b,strong{font-weight:700}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.logo{display:block;height:40px;width:auto}
+.stand{margin:2mm 0 0;color:var(--gedaempft)}
+.abschnitt{padding:3.5mm 0 0;margin-top:3.5mm;border-top:1px solid var(--grau)}
+.einleitung{margin-bottom:1.5mm}
+code{font-family:var(--schrift);font-weight:600}
+
+/* Kennzahlen mit Druckfarbe und Startwert */
+.kennzahlen{list-style:none;display:flex;gap:8mm;margin:0;padding:0}
+.kennzahlen li{display:flex;align-items:center;gap:2mm;margin:0}
+.farbe{display:inline-block;flex:none;width:9px;height:9px;margin-right:5px;vertical-align:0}
+
+/* Übersicht: Cobalt-Kopf, Zeilen in Zeilenfarbe, weiße Trennlinien, Navy-Linie zwischen den Runden */
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.uebersicht{table-layout:fixed;font-size:9.5pt;line-height:1.3}
+.uebersicht th,.uebersicht td{padding:0.9mm 2mm;text-align:left;vertical-align:top}
+.uebersicht .c-runde{width:22mm}.uebersicht .c-option{width:52mm}.uebersicht .c-wert{width:18mm}.uebersicht .c-wert:nth-last-of-type(2){width:26mm}.uebersicht .c-folge{width:44mm}
+.uebersicht thead th.num{white-space:normal}
+.uebersicht thead tr{background:var(--cobalt)}
+.uebersicht thead th{color:var(--weiss);font-weight:700;vertical-align:bottom;border-bottom:2px solid var(--weiss)}
+.uebersicht tbody tr{background:var(--zeile)}
+.uebersicht tbody th,.uebersicht tbody td{border-bottom:1px solid var(--weiss)}
+.uebersicht tbody + tbody tr:first-child > *{border-top:1px solid var(--navy)}
+.uebersicht tbody th{font-weight:400}
+.uebersicht tbody th b{display:block}
+.uebersicht .zusatz{display:block}
+.uebersicht tr{break-inside:avoid}
+.leer{color:var(--gedaempft);font-weight:400}
+.num{text-align:right !important;white-space:nowrap}
+
+/* Werte: Vorzeichen immer im Text, Farbe nur zusätzlich */
+td.plus,span.plus{color:var(--plus);font-weight:700}
+td.minus,span.minus{color:var(--minus);font-weight:700}
+td.null{color:var(--gedaempft);font-weight:400}
+
+.buchstabe{display:inline-block;min-width:5.2mm;padding:0 1mm;margin-right:1.5mm;text-align:center;font-weight:700;color:var(--weiss);background:var(--cobalt);border-radius:2px}
+
+/* Runden */
+.runden-start{padding-top:3.5mm;margin-top:3.5mm;border-top:1px solid var(--grau)}
+.runden-start > h2{margin-bottom:1mm}
+.runde{break-inside:avoid;padding:2.5mm 0 2.8mm;border-top:1px solid var(--grau)}
+.runden-start > h2 + .runde{border-top:0;padding-top:1mm}
+.runde h3{margin-bottom:1mm}
+.marke{display:inline-block;margin-left:2mm;padding:0 2mm;font-size:9pt;font-weight:700;line-height:1.6;color:var(--weiss);background:var(--navy);border-radius:2px;vertical-align:2px}
+.situation{margin-bottom:0.5mm}
+.frage{font-weight:700;margin-bottom:1mm}
+.optionen{font-size:9.5pt;line-height:1.35}
+.optionen th,.optionen td{padding:0.9mm 2mm;text-align:left;vertical-align:top;border-bottom:1px solid var(--grau)}
+.optionen thead th{font-weight:700;border-bottom:1px solid var(--navy);vertical-align:bottom}
+.optionen tbody th{font-weight:400}
+.opt{display:flex;align-items:flex-start}
+.opt .buchstabe{flex:none}
+.optionen td.num{width:24mm}
+.opt-text{display:block}
+.optionen tr.hat-folge > *{border-bottom:0}
+.optionen tr.folgezeile td{padding:0 2mm 1mm 9.6mm}
+.spaetfolge{display:block;padding-left:2mm;border-left:2px solid var(--cobalt);color:var(--kpmg-blau)}
+.eingehend{margin:1.5mm 0 0;padding-left:2mm;border-left:2px solid var(--cobalt);font-size:9.5pt}
+
+/* Werte ändern */
+.aendern{break-inside:avoid}
+.enden{break-inside:avoid}
+.enden tbody th{width:62mm}
+.enden td:nth-child(2){width:72mm}
+</style>
+</head>
+<body>
+<div class="seite">
+<header>
+  <img class="logo" src="../../web/public/design/KPMG-Logo-Blau.svg" alt="KPMG">
+  <h1>Mini-Mandat Nordlicht: Fragenkatalog</h1>
+</header>
+
+<main>
+<section class="abschnitt" aria-labelledby="t-rechnen">
+  <h2 id="t-rechnen">So wird gerechnet</h2>
+  <p class="einleitung">Es gibt drei Kennzahlen: Umsatz, Publicity und Kundenzufriedenheit. Alle starten bei 50. In jeder Runde zählt die Option mit den meisten Stimmen. Ihre Punkte werden zu den Kennzahlen addiert, die Werte bleiben dabei zwischen 0 und 100. Bei Gleichstand legt die Moderation die Option fest. Manche Optionen haben eine Spätfolge: Ihre Punkte kommen erst in einer späteren Runde dazu, wenn die Option gewählt wurde. Die Proberunde wird gezeigt, zählt aber nicht. Runde 1 beginnt wieder bei den Startwerten.</p>
+  <ul class="kennzahlen" aria-label="Kennzahlen und Farben">
+    <li><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span><span><b>Umsatz</b>, Start 50</span></li>
+    <li><span class="farbe" style="background:#7213EA" aria-hidden="true"></span><span><b>Publicity</b>, Start 50</span></li>
+    <li><span class="farbe" style="background:#0C233C" aria-hidden="true"></span><span><b>Kundenzufriedenheit</b>, Start 50</span></li>
+  </ul>
+</section>
+
+<section class="abschnitt" aria-labelledby="t-uebersicht">
+  <h2 id="t-uebersicht">Alle Runden auf einen Blick</h2>
+  <table class="uebersicht">
+    <caption class="sr-only">Punkte je Runde und Option</caption>
+    <colgroup><col class="c-runde"><col class="c-option"><col class="c-wert"><col class="c-wert"><col class="c-wert"><col class="c-folge"></colgroup>
+    <thead><tr><th scope="col">Runde</th><th scope="col">Option</th><th scope="col" class="num">Umsatz</th><th scope="col" class="num">Publicity</th><th scope="col" class="num">Kunden&shy;zufriedenheit</th><th scope="col">Spätfolge</th></tr></thead>
+<tbody class="ist-probe">
+<tr><th scope="rowgroup" rowspan="3"><b>Proberunde: Kick-off</b><span class="zusatz">zählt nicht</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Kaffee &amp; Smalltalk</span></div></td><td class="num null" data-r="0" data-o="A" data-k="U" data-v="0">±0</td><td class="num null" data-r="0" data-o="A" data-k="P" data-v="0">±0</td><td class="num plus" data-r="0" data-o="A" data-k="Z" data-v="5">+5</td><td class="folge"><span class="leer">keine</span></td></tr>
+<tr><td><div class="opt"><span class="buchstabe">B</span><span>Direkt ins Thema</span></div></td><td class="num plus" data-r="0" data-o="B" data-k="U" data-v="5">+5</td><td class="num null" data-r="0" data-o="B" data-k="P" data-v="0">±0</td><td class="num null" data-r="0" data-o="B" data-k="Z" data-v="0">±0</td><td class="folge"><span class="leer">keine</span></td></tr>
+<tr><td><div class="opt"><span class="buchstabe">C</span><span>KI-Demo zum Einstieg</span></div></td><td class="num null" data-r="0" data-o="C" data-k="U" data-v="0">±0</td><td class="num plus" data-r="0" data-o="C" data-k="P" data-v="5">+5</td><td class="num null" data-r="0" data-o="C" data-k="Z" data-v="0">±0</td><td class="folge"><span class="leer">keine</span></td></tr>
+</tbody>
+<tbody class="">
+<tr><th scope="rowgroup" rowspan="3"><b>Runde 1</b><span class="zusatz">Angebot</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Lösung in 2 Wochen versprechen</span></div></td><td class="num plus" data-r="1" data-o="A" data-k="U" data-v="10">+10</td><td class="num plus" data-r="1" data-o="A" data-k="P" data-v="5">+5</td><td class="num plus" data-r="1" data-o="A" data-k="Z" data-v="5">+5</td><td class="folge">Runde 3: Kundenzufriedenheit <span class="minus">−10</span></td></tr>
+<tr><td><div class="opt"><span class="buchstabe">B</span><span>Ehrlicher Pilot</span></div></td><td class="num plus" data-r="1" data-o="B" data-k="U" data-v="5">+5</td><td class="num null" data-r="1" data-o="B" data-k="P" data-v="0">±0</td><td class="num plus" data-r="1" data-o="B" data-k="Z" data-v="10">+10</td><td class="folge"><span class="leer">keine</span></td></tr>
+<tr><td><div class="opt"><span class="buchstabe">C</span><span>Große Transformation verkaufen</span></div></td><td class="num plus" data-r="1" data-o="C" data-k="U" data-v="15">+15</td><td class="num null" data-r="1" data-o="C" data-k="P" data-v="0">±0</td><td class="num minus" data-r="1" data-o="C" data-k="Z" data-v="-10">−10</td><td class="folge"><span class="leer">keine</span></td></tr>
+</tbody>
+<tbody class="">
+<tr><th scope="rowgroup" rowspan="3"><b>Runde 2</b><span class="zusatz">Daten</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Trotzdem nutzen, geht schneller</span></div></td><td class="num plus" data-r="2" data-o="A" data-k="U" data-v="5">+5</td><td class="num null" data-r="2" data-o="A" data-k="P" data-v="0">±0</td><td class="num plus" data-r="2" data-o="A" data-k="Z" data-v="5">+5</td><td class="folge">Runde 4: Publicity <span class="minus">−20</span>, Kundenzufriedenheit <span class="minus">−15</span></td></tr>
+<tr><td><div class="opt"><span class="buchstabe">B</span><span>Erst anonymisieren (+1 Woche)</span></div></td><td class="num minus" data-r="2" data-o="B" data-k="U" data-v="-5">−5</td><td class="num null" data-r="2" data-o="B" data-k="P" data-v="0">±0</td><td class="num null" data-r="2" data-o="B" data-k="Z" data-v="0">±0</td><td class="folge"><span class="leer">keine</span></td></tr>
+<tr><td><div class="opt"><span class="buchstabe">C</span><span>Datenprozess mit Mandant aufbauen</span></div></td><td class="num plus" data-r="2" data-o="C" data-k="U" data-v="10">+10</td><td class="num null" data-r="2" data-o="C" data-k="P" data-v="0">±0</td><td class="num plus" data-r="2" data-o="C" data-k="Z" data-v="10">+10</td><td class="folge"><span class="leer">keine</span></td></tr>
+</tbody>
+<tbody class="">
+<tr><th scope="rowgroup" rowspan="3"><b>Runde 3</b><span class="zusatz">KI-Fehler</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Leise beheben</span></div></td><td class="num null" data-r="3" data-o="A" data-k="U" data-v="0">±0</td><td class="num null" data-r="3" data-o="A" data-k="P" data-v="0">±0</td><td class="num null" data-r="3" data-o="A" data-k="Z" data-v="0">±0</td><td class="folge">Runde 4: Publicity <span class="minus">−10</span></td></tr>
+<tr><td><div class="opt"><span class="buchstabe">B</span><span>Mandanten sofort informieren</span></div></td><td class="num null" data-r="3" data-o="B" data-k="U" data-v="0">±0</td><td class="num null" data-r="3" data-o="B" data-k="P" data-v="0">±0</td><td class="num plus" data-r="3" data-o="B" data-k="Z" data-v="10">+10</td><td class="folge"><span class="leer">keine</span></td></tr>
+<tr><td><div class="opt"><span class="buchstabe">C</span><span>Bot komplett abschalten</span></div></td><td class="num minus" data-r="3" data-o="C" data-k="U" data-v="-5">−5</td><td class="num null" data-r="3" data-o="C" data-k="P" data-v="0">±0</td><td class="num minus" data-r="3" data-o="C" data-k="Z" data-v="-10">−10</td><td class="folge"><span class="leer">keine</span></td></tr>
+</tbody>
+<tbody class="">
+<tr><th scope="rowgroup" rowspan="3"><b>Runde 4</b><span class="zusatz">Presse</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Interview, KPMG im Fokus</span></div></td><td class="num null" data-r="4" data-o="A" data-k="U" data-v="0">±0</td><td class="num plus" data-r="4" data-o="A" data-k="P" data-v="10">+10</td><td class="num minus" data-r="4" data-o="A" data-k="Z" data-v="-10">−10</td><td class="folge"><span class="leer">keine</span></td></tr>
+<tr><td><div class="opt"><span class="buchstabe">B</span><span>Mandant im Rampenlicht</span></div></td><td class="num null" data-r="4" data-o="B" data-k="U" data-v="0">±0</td><td class="num plus" data-r="4" data-o="B" data-k="P" data-v="10">+10</td><td class="num plus" data-r="4" data-o="B" data-k="Z" data-v="10">+10</td><td class="folge"><span class="leer">keine</span></td></tr>
+<tr><td><div class="opt"><span class="buchstabe">C</span><span>Kein Kommentar</span></div></td><td class="num null" data-r="4" data-o="C" data-k="U" data-v="0">±0</td><td class="num minus" data-r="4" data-o="C" data-k="P" data-v="-5">−5</td><td class="num null" data-r="4" data-o="C" data-k="Z" data-v="0">±0</td><td class="folge"><span class="leer">keine</span></td></tr>
+</tbody>
+<tbody class="">
+<tr><th scope="rowgroup" rowspan="3"><b>Runde 5</b><span class="zusatz">Abschluss</span></th><td><div class="opt"><span class="buchstabe">A</span><span>Sofort Upselling</span></div></td><td class="num plus" data-r="5" data-o="A" data-k="U" data-v="15">+15</td><td class="num null" data-r="5" data-o="A" data-k="P" data-v="0">±0</td><td class="num minus" data-r="5" data-o="A" data-k="Z" data-v="-10">−10</td><td class="folge"><span class="leer">keine</span></td></tr>
+<tr><td><div class="opt"><span class="buchstabe">B</span><span>Mitarbeitende schulen</span></div></td><td class="num plus" data-r="5" data-o="B" data-k="U" data-v="10">+10</td><td class="num plus" data-r="5" data-o="B" data-k="P" data-v="5">+5</td><td class="num plus" data-r="5" data-o="B" data-k="Z" data-v="15">+15</td><td class="folge"><span class="leer">keine</span></td></tr>
+<tr><td><div class="opt"><span class="buchstabe">C</span><span>Übergabe und Ende</span></div></td><td class="num null" data-r="5" data-o="C" data-k="U" data-v="0">±0</td><td class="num null" data-r="5" data-o="C" data-k="P" data-v="0">±0</td><td class="num plus" data-r="5" data-o="C" data-k="Z" data-v="5">+5</td><td class="folge"><span class="leer">keine</span></td></tr>
+</tbody>
+  </table>
+</section>
+
+<section class="runden-start" aria-labelledby="t-runden">
+  <h2 id="t-runden">Die Runden im Einzelnen</h2>
+
+<section class="runde" aria-labelledby="runde-0">
+  <h3 id="runde-0">Proberunde: Kick-off <span class="marke">zählt nicht</span></h3>
+  <p class="situation">Die Nordlicht GmbH lädt euch zum Kick-off in ihre Zentrale ein. Das Team des Mandanten wartet schon im Besprechungsraum.</p>
+  <p class="frage">Wie startet ihr?</p>
+  <table class="optionen">
+    <caption class="sr-only">Optionen der Proberunde und ihre Punkte</caption>
+    <thead><tr><th scope="col">Option</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
+    <tbody>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Kaffee &amp; Smalltalk</b></div></th><td class="num null" data-r="0" data-o="A" data-k="U" data-v="0">±0</td><td class="num null" data-r="0" data-o="A" data-k="P" data-v="0">±0</td><td class="num plus" data-r="0" data-o="A" data-k="Z" data-v="5">+5</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><b>Direkt ins Thema</b></div></th><td class="num plus" data-r="0" data-o="B" data-k="U" data-v="5">+5</td><td class="num null" data-r="0" data-o="B" data-k="P" data-v="0">±0</td><td class="num null" data-r="0" data-o="B" data-k="Z" data-v="0">±0</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>KI-Demo zum Einstieg</b></div></th><td class="num null" data-r="0" data-o="C" data-k="U" data-v="0">±0</td><td class="num plus" data-r="0" data-o="C" data-k="P" data-v="5">+5</td><td class="num null" data-r="0" data-o="C" data-k="Z" data-v="0">±0</td></tr>
+    </tbody>
+  </table>
+  
+</section>
+
+<section class="runde" aria-labelledby="runde-1">
+  <h3 id="runde-1">Runde 1: Angebot</h3>
+  <p class="situation">Nordlicht will den Kundenservice mit KI modernisieren und erwartet bis Freitag euer Angebot. Die Konkurrenz verspricht schnelle Ergebnisse.</p>
+  <p class="frage">Wie positioniert ihr euch?</p>
+  <table class="optionen">
+    <caption class="sr-only">Optionen in Runde 1 und ihre Punkte</caption>
+    <thead><tr><th scope="col">Option</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
+    <tbody>
+<tr class="hat-folge"><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Lösung in 2 Wochen versprechen</b></div></th><td class="num plus" data-r="1" data-o="A" data-k="U" data-v="10">+10</td><td class="num plus" data-r="1" data-o="A" data-k="P" data-v="5">+5</td><td class="num plus" data-r="1" data-o="A" data-k="Z" data-v="5">+5</td></tr>
+<tr class="folgezeile"><td colspan="4"><span class="spaetfolge">Spätfolge in Runde 3: Kundenzufriedenheit <span class="minus">−10</span>, Zeitdruck: Der KI-Fehler trifft härter</span></td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><b>Ehrlicher Pilot</b></div></th><td class="num plus" data-r="1" data-o="B" data-k="U" data-v="5">+5</td><td class="num null" data-r="1" data-o="B" data-k="P" data-v="0">±0</td><td class="num plus" data-r="1" data-o="B" data-k="Z" data-v="10">+10</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>Große Transformation verkaufen</b></div></th><td class="num plus" data-r="1" data-o="C" data-k="U" data-v="15">+15</td><td class="num null" data-r="1" data-o="C" data-k="P" data-v="0">±0</td><td class="num minus" data-r="1" data-o="C" data-k="Z" data-v="-10">−10</td></tr>
+    </tbody>
+  </table>
+  
+</section>
+
+<section class="runde" aria-labelledby="runde-2">
+  <h3 id="runde-2">Runde 2: Daten</h3>
+  <p class="situation">Für das Training des Chatbots schickt Nordlicht echte Kundendaten. Die Datensätze sind nicht anonymisiert.</p>
+  <p class="frage">Wie geht ihr mit den Daten um?</p>
+  <table class="optionen">
+    <caption class="sr-only">Optionen in Runde 2 und ihre Punkte</caption>
+    <thead><tr><th scope="col">Option</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
+    <tbody>
+<tr class="hat-folge"><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Trotzdem nutzen, geht schneller</b></div></th><td class="num plus" data-r="2" data-o="A" data-k="U" data-v="5">+5</td><td class="num null" data-r="2" data-o="A" data-k="P" data-v="0">±0</td><td class="num plus" data-r="2" data-o="A" data-k="Z" data-v="5">+5</td></tr>
+<tr class="folgezeile"><td colspan="4"><span class="spaetfolge">Spätfolge in Runde 4: Publicity <span class="minus">−20</span>, Kundenzufriedenheit <span class="minus">−15</span>, Datenschutz-Panne wird publik</span></td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><b>Erst anonymisieren (+1 Woche)</b></div></th><td class="num minus" data-r="2" data-o="B" data-k="U" data-v="-5">−5</td><td class="num null" data-r="2" data-o="B" data-k="P" data-v="0">±0</td><td class="num null" data-r="2" data-o="B" data-k="Z" data-v="0">±0</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>Datenprozess mit Mandant aufbauen</b></div></th><td class="num plus" data-r="2" data-o="C" data-k="U" data-v="10">+10</td><td class="num null" data-r="2" data-o="C" data-k="P" data-v="0">±0</td><td class="num plus" data-r="2" data-o="C" data-k="Z" data-v="10">+10</td></tr>
+    </tbody>
+  </table>
+  
+</section>
+
+<section class="runde" aria-labelledby="runde-3">
+  <h3 id="runde-3">Runde 3: KI-Fehler</h3>
+  <p class="situation">Der Chatbot hat einer Kundin eine falsche Auskunft zu ihrer Garantie gegeben. Bisher weiß nur euer Team davon.</p>
+  <p class="frage">Was tut ihr?</p>
+  <table class="optionen">
+    <caption class="sr-only">Optionen in Runde 3 und ihre Punkte</caption>
+    <thead><tr><th scope="col">Option</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
+    <tbody>
+<tr class="hat-folge"><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Leise beheben</b></div></th><td class="num null" data-r="3" data-o="A" data-k="U" data-v="0">±0</td><td class="num null" data-r="3" data-o="A" data-k="P" data-v="0">±0</td><td class="num null" data-r="3" data-o="A" data-k="Z" data-v="0">±0</td></tr>
+<tr class="folgezeile"><td colspan="4"><span class="spaetfolge">Spätfolge in Runde 4: Publicity <span class="minus">−10</span>, Vertuschter Fehler landet in der Zeitung</span></td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><b>Mandanten sofort informieren</b></div></th><td class="num null" data-r="3" data-o="B" data-k="U" data-v="0">±0</td><td class="num null" data-r="3" data-o="B" data-k="P" data-v="0">±0</td><td class="num plus" data-r="3" data-o="B" data-k="Z" data-v="10">+10</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>Bot komplett abschalten</b></div></th><td class="num minus" data-r="3" data-o="C" data-k="U" data-v="-5">−5</td><td class="num null" data-r="3" data-o="C" data-k="P" data-v="0">±0</td><td class="num minus" data-r="3" data-o="C" data-k="Z" data-v="-10">−10</td></tr>
+    </tbody>
+  </table>
+  <p class="eingehend">Hier wirken auch Spätfolgen früherer Runden, falls dort gewählt: Runde 1, Option A (Kundenzufriedenheit <span class="minus">−10</span>).</p>
+</section>
+
+<section class="runde" aria-labelledby="runde-4">
+  <h3 id="runde-4">Runde 4: Presse</h3>
+  <p class="situation">Die Lokalzeitung hat vom KI-Projekt bei Nordlicht gehört und will darüber berichten. Die Redaktion fragt bei euch an.</p>
+  <p class="frage">Wie reagiert ihr?</p>
+  <table class="optionen">
+    <caption class="sr-only">Optionen in Runde 4 und ihre Punkte</caption>
+    <thead><tr><th scope="col">Option</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
+    <tbody>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Interview, KPMG im Fokus</b></div></th><td class="num null" data-r="4" data-o="A" data-k="U" data-v="0">±0</td><td class="num plus" data-r="4" data-o="A" data-k="P" data-v="10">+10</td><td class="num minus" data-r="4" data-o="A" data-k="Z" data-v="-10">−10</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><b>Mandant im Rampenlicht</b></div></th><td class="num null" data-r="4" data-o="B" data-k="U" data-v="0">±0</td><td class="num plus" data-r="4" data-o="B" data-k="P" data-v="10">+10</td><td class="num plus" data-r="4" data-o="B" data-k="Z" data-v="10">+10</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>Kein Kommentar</b></div></th><td class="num null" data-r="4" data-o="C" data-k="U" data-v="0">±0</td><td class="num minus" data-r="4" data-o="C" data-k="P" data-v="-5">−5</td><td class="num null" data-r="4" data-o="C" data-k="Z" data-v="0">±0</td></tr>
+    </tbody>
+  </table>
+  <p class="eingehend">Hier wirken auch Spätfolgen früherer Runden, falls dort gewählt: Runde 2, Option A (Publicity <span class="minus">−20</span>, Kundenzufriedenheit <span class="minus">−15</span>); Runde 3, Option A (Publicity <span class="minus">−10</span>).</p>
+</section>
+
+<section class="runde" aria-labelledby="runde-5">
+  <h3 id="runde-5">Runde 5: Abschluss</h3>
+  <p class="situation">Der Chatbot läuft und die vier Wochen sind fast vorbei. Nordlicht fragt, wie es weitergehen soll.</p>
+  <p class="frage">Was schlagt ihr vor?</p>
+  <table class="optionen">
+    <caption class="sr-only">Optionen in Runde 5 und ihre Punkte</caption>
+    <thead><tr><th scope="col">Option</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
+    <tbody>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Sofort Upselling</b></div></th><td class="num plus" data-r="5" data-o="A" data-k="U" data-v="15">+15</td><td class="num null" data-r="5" data-o="A" data-k="P" data-v="0">±0</td><td class="num minus" data-r="5" data-o="A" data-k="Z" data-v="-10">−10</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><b>Mitarbeitende schulen</b></div></th><td class="num plus" data-r="5" data-o="B" data-k="U" data-v="10">+10</td><td class="num plus" data-r="5" data-o="B" data-k="P" data-v="5">+5</td><td class="num plus" data-r="5" data-o="B" data-k="Z" data-v="15">+15</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>Übergabe und Ende</b></div></th><td class="num null" data-r="5" data-o="C" data-k="U" data-v="0">±0</td><td class="num null" data-r="5" data-o="C" data-k="P" data-v="0">±0</td><td class="num plus" data-r="5" data-o="C" data-k="Z" data-v="5">+5</td></tr>
+    </tbody>
+  </table>
+  
+</section>
+</section>
+
+<section class="abschnitt aendern" aria-labelledby="t-aendern">
+  <h2 id="t-aendern">Werte ändern</h2>
+  <p>Die Punkte stehen in <code>nordlicht/content/scenario.json</code> im Feld <code>effects</code> jeder Option, die Spätfolgen im Feld <code>delayed</code>. Nach dem Ändern in der Moderation „Neuer Durchgang (Reset)“ drücken, dann liest der Server die Datei neu ein. Danach mit <code>npm run katalog</code> im Ordner <code>nordlicht/</code> diesen Katalog neu erzeugen.</p>
+  
+  <h3 class="klein">Enden und Fazit</h3>
+  <p>Am Ende zählt der Durchschnitt der drei Endwerte. Es gilt das erste Ende, dessen Bedingung passt.</p>
+  <table class="optionen enden">
+    <caption class="sr-only">Enden mit Bedingungen</caption>
+    <thead><tr><th scope="col">Bedingung</th><th scope="col">Schlagzeile</th><th scope="col">Fazit</th></tr></thead>
+    <tbody>
+<tr><th scope="row">Durchschnitt der Endwerte mindestens 65 und in Runde 2 nicht Option A gewählt</th><td>Nordlicht-Chatbot: Mittelständler zeigt, wie KI-Service geht</td><td>Ihr habt uns ehrlich beraten, gerne wieder.</td></tr>
+<tr><th scope="row">Durchschnitt der Endwerte unter 45</th><td>Kundendaten im Chatbot: Datenschutzpanne bei Nordlicht</td><td>Schnell war es, aber zu welchem Preis?</td></tr>
+<tr><th scope="row">in allen anderen Fällen</th><td>Nordlicht testet KI im Kundenservice</td><td>Solide, aber da wäre mehr drin gewesen.</td></tr>
+    </tbody>
+  </table>
+</section>
+</main>
+</div>
+</body>
+</html>

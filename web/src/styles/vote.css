@@ -66,12 +66,11 @@
   font-weight: 600; color: var(--text2); border: 1px dashed var(--linie-mittel); border-radius: var(--r-s);
 }
 
-/* ---------- Gewählte Option (eigene oder Team) ---------- */
+/* ---------- Eigene Stimme ---------- */
 .vt-wahl {
   display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4) var(--s3) var(--s3);
   background: var(--flaeche-2); border: 1px solid var(--linie-mittel); border-radius: var(--r-s);
 }
-.vt-wahl-team { border-color: var(--hervorhebung); }
 .vt-ltr { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-s); background: var(--hervorhebung); color: var(--navy); font-size: var(--t-l); font-weight: 700; }
 .vt-wahl .cap { margin-bottom: 2px; }
 .vt-wahl-text { font-size: var(--t-l); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
@@ -93,12 +92,6 @@
 .vt-delta.ist-plus { color: var(--richtig); }
 .vt-delta.ist-minus { color: var(--falsch); }
 .vt-delta.ist-null { color: var(--text3); }
-
-/* ---------- Verzögerte Effekte (Pink) ---------- */
-.vt-spaet-liste > * + * { margin-top: var(--s2); }
-.vt-spaet-kopf { font-size: var(--t-s); font-weight: 700; color: var(--warnung-wort); line-height: 1.3; }
-.vt-spaet-text { margin-top: 2px; font-weight: 600; line-height: 1.35; }
-.vt-spaet-fuss { margin-top: var(--s1); font-size: var(--t-xs); line-height: 1.4; color: var(--text2); }
 
 /* ---------- Bilanz ---------- */
 .vt-ende { padding: var(--s3) var(--s4); border-radius: var(--r-s); background: var(--besonders); color: var(--weiss); }

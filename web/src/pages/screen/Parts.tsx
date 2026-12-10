@@ -1,13 +1,11 @@
 // Kleine Bausteine, die mehrere Phasen teilen
-import type { KpiView, OptionKey } from '@nordlicht/shared';
-import { formatDelta, formatValue } from '../../lib/format';
+import type { OptionKey } from '@nordlicht/shared';
 import { QrCode } from './QrCode';
-import { deltaClass, kpiClass } from './text';
 
-/** Buchstabe einer Option als Kachel */
-export function Letter({ k, size = 'm', className }: { k: OptionKey | null; size?: 's' | 'm' | 'l'; className?: string }) {
+/** Buchstabe einer Option als Kachel (Liste der Entscheidungen in der Bilanz) */
+export function Letter({ k }: { k: OptionKey | null }) {
   return (
-    <span className={`scr-ltr scr-ltr-${size}${k ? '' : ' ist-leer'}${className ? ` ${className}` : ''}`} aria-label={k ? undefined : 'übersprungen'}>
+    <span className={`scr-ltr${k ? '' : ' ist-leer'}`} aria-label={k ? undefined : 'übersprungen'}>
       {k ?? '–'}
     </span>
   );
@@ -48,24 +46,6 @@ export function SessionCorner({ code, offline }: { code: string; offline?: boole
     <div className="scr-ecke scr-ecke-code">
       <span className="scr-ecke-hinweis">{offline ? 'Verbindung unterbrochen' : 'Session-Code'}</span>
       <span className="scr-ecke-wert num">{code}</span>
-    </div>
-  );
-}
-
-/** Schmale Leiste mit dem aktuellen Stand, wenn das Diagramm nicht zu sehen ist */
-export function KpiStrip({ kpis, practice }: { kpis: KpiView[]; practice: boolean }) {
-  return (
-    <div className="scr-leiste" aria-label="Aktueller Stand der Kennzahlen">
-      <span className="scr-leiste-titel">{practice ? 'Probestand' : 'Stand'}</span>
-      {kpis.map((k, i) => (
-        <span key={k.key} className={`scr-leiste-kpi ${kpiClass(i)}`}>
-          <KpiMark />
-          <span className="scr-leiste-name">{k.label}</span>
-          <b className="scr-leiste-wert num">{formatValue(k.value)}</b>
-          <span className={`scr-leiste-delta num ${deltaClass(k.delta)}`}>{formatDelta(k.delta)}</span>
-        </span>
-      ))}
-      <span className="scr-leiste-fuss">seit Start</span>
     </div>
   );
 }

@@ -107,11 +107,11 @@ Die Moderation klickt pro Runde dreimal: "Abstimmung öffnen", "Abstimmung schli
 | Phase | Beamer | Handy | Weiter mit |
 |---|---|---|---|
 | `lobby` | QR-Code groß, ob schon jemand dabei ist (ohne Zahl) | Vorname eingeben, dann warten | Next |
-| `intro` | Rundentitel, Situation, Frage, Optionen | warten | Next |
-| `voting` | wie `intro`, dazu Live-Balken mit Anteilen in Prozent | Optionen wählen, absenden, bis zum Schließen änderbar | Next schließt |
-| `closed` | nur bei Gleichstand oder ohne Stimme: Balken in Prozent, "Gleichstand zwischen A und B. Die Moderation entscheidet." | "Danke, schau auf die Leinwand" | Override, danach direkt `revealed` |
-| `revealed` (Verlauf) | Diagramm rückt eine Runde weiter, gewählte Option, Veränderungen pro Kennzahl, verzögerte Effekte in Pink mit Verweis auf die frühere Entscheidung | wofür die Gruppe entschieden hat, Veränderung der Kennzahlen, Hinweis auf die Leinwand | Next ("Nächste Runde", nach der letzten Runde "Bilanz zeigen"; mit `showReactions: true` "Reaktion zeigen") |
-| `reaction` | nur mit `showReactions: true`: Text-Baustein der gewählten Option. Fehlt er, wird die Phase übersprungen. | wie `revealed` | Next |
+| `intro` | Kopfzeile ("Proberunde" mit "zählt nicht" bzw. "Runde 2 von 5", dazu die Frage in einer Zeile), darunter nur das Verlaufsdiagramm mit dem Stand vor der Runde | Frage und Optionen, warten | Next |
+| `voting` | wie `intro`, rechts in der Kopfzeile "Stimmt jetzt auf dem Handy ab". Keine Optionen, keine Balken, keine Anteile | Optionen wählen, absenden, bis zum Schließen änderbar | Next schließt |
+| `closed` | nur bei Gleichstand oder ohne Stimme: wie `intro`, rechts in der Kopfzeile "Die Moderation entscheidet" | eigene Stimme ("Deine Stimme" mit Buchstabe und Titel oder "Du hast nicht abgestimmt."), "Schau auf die Leinwand, dort siehst du den Verlauf." | Override, danach direkt `revealed` |
+| `revealed` (Verlauf) | wie `intro`, das Diagramm bekommt den Punkt der Runde (die Linie wächst aus dem alten Punkt heraus). Keine gewählte Option, keine Veränderungen, keine Spätfolgen. Die aktuellen Werte stehen am Linienende | wie `closed` | Next ("Nächste Runde", nach der letzten Runde "Bilanz zeigen"; mit `showReactions: true` "Reaktion zeigen") |
+| `reaction` | nur mit `showReactions: true`: wie `revealed`, der Text-Baustein erscheint auf dem Beamer nicht. Fehlt er, wird die Phase übersprungen. | wie `closed` | Next |
 | `final` | Ende (Titel und Text), Verlauf, Endstand mit Veränderung seit Start, "Eure Entscheidungen": pro gewerteter Runde Nummer, Buchstabe und Titel der gewählten Option, übersprungene Runden als "übersprungen", ohne Proberunde | "Danke fürs Mitspielen", Ende, Veränderung seit Start, "Eure Entscheidungen" | Reset |
 
 Aktionen der Moderation: `next`, `back` (eine Phase zurück, ohne Stimmen zu löschen), `override` (Option festlegen, möglich in `voting` und `closed`, schließt die Abstimmung und führt mit diesem Sieger direkt nach `revealed`), `skipRound` (springt zum `intro` der nächsten Runde, nach der letzten zu `final`), `reset` und `clearParticipants`.
@@ -248,9 +248,9 @@ HTTP: `GET /api/info` liefert `{ joinUrl, sessionCode, devTools }` und verlangt 
 - Warnfarbe für verzögerte Effekte: Pink `#FD349C`.
 - Kennzahlen-Farben im Diagramm: Umsatz `#00B8F5`, Publicity `#B17DF3` (aufgehelltes Purple, reines Purple ist auf dunklem Grund zu schwach), Kundenzufriedenheit Weiß `#FFFFFF`. Jede Linie trägt am Ende ihren Namen und Wert als Beschriftung, damit sie nicht nur über die Farbe unterscheidbar ist.
 - Diagramm: Die y-Achse reicht immer fest von 0 bis 100 und trägt Zahlen in Zehnerschritten. Die Linien laufen als weiche Kurven.
-- Das Publikum sieht Anteile, keine Personenzahlen. Beamer und Handy zeigen bei den Balken Prozent, auf ganze Zahlen gerundet (die Summe kann dadurch 99 oder 101 sein, ohne Stimmen überall 0 %). Sätze wie "9 von 12 haben abgestimmt" oder "12 Stimmen" gibt es dort nicht. Die Lobby sagt nur "Noch niemand dabei" oder "Die Ersten sind dabei". Stimmenzahlen und Teilnehmerzahl sieht nur die Moderation.
+- Die Stimmen sieht nur die Moderation. Beamer und Handy zeigen weder Balken noch Anteile oder Personenzahlen, auch nicht, wofür die Gruppe entschieden hat; das Handy zeigt nach dem Schließen nur die eigene Stimme. Sätze wie "9 von 12 haben abgestimmt" oder "12 Stimmen" gibt es dort nicht. Die Lobby sagt nur "Noch niemand dabei" oder "Die Ersten sind dabei". Die Auflösung, also Ende und Entscheidungen, gibt es erst in der Bilanz.
 - Jede Ansicht zeigt oben links das weiße KPMG-Logo und unten "Powered by AI Center of Excellence".
-- Beamer: Schrift mindestens 28 px bei 1920 × 1080, Überschriften deutlich größer, höchstens drei Blöcke gleichzeitig.
+- Beamer: Schrift mindestens 28 px bei 1920 × 1080, Überschriften deutlich größer, höchstens drei Blöcke gleichzeitig. In allen Phasen einer Runde steht dasselbe Bild: eine schlanke Kopfzeile (Runde, Frage mit Auslassung bei Überlänge, rechts ein kurzer Status) und darunter das Verlaufsdiagramm über die ganze Breite, dieselbe Grafik wie in der Moderation. Das Diagramm bleibt beim Wechsel der Phasen und Runden stehen, nur die Kopfzeile wechselt. Logo, kleiner QR-Code oben rechts und Fußzeile bleiben.
 - Handy: Tippflächen mindestens 56 px hoch, alles ohne Scrollen bedienbar, Kreis mit Anfangsbuchstabe oben rechts.
 - Texte auf Deutsch, Anrede "ihr".
 - Keine Browser-Dialoge (`alert`, `confirm`, `prompt`). Rückfragen stehen in der Oberfläche.

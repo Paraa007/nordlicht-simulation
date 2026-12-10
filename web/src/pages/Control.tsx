@@ -308,7 +308,7 @@ export function ControlView({
             </section>
           )}
 
-          {/* 5. Kennzahlen */}
+          {/* 5. Spätfolge (nur wenn eine wirkt) */}
           <KpiBlock state={state} />
 
           {/* 6. Session */}
@@ -450,33 +450,16 @@ function FinalBlock({ state }: { state: PublicState }) {
 
 function KpiBlock({ state }: { state: PublicState }) {
   const reveal = state.reveal;
-  const practice = state.round?.practice ?? false;
+  if (!reveal || reveal.delayed.length === 0) return null;
   return (
-    <section className="ctl-block" aria-labelledby="ctl-t-kennzahlen">
+    <section className="ctl-block" aria-labelledby="ctl-t-spaetfolge">
       <div className="ctl-block-kopf">
-        <h2 className="ctl-titel" id="ctl-t-kennzahlen">
-          Kennzahlen
+        <h2 className="ctl-titel" id="ctl-t-spaetfolge">
+          Spätfolge in dieser Runde
         </h2>
-        <span className="ctl-notiz">{practice ? 'Probe-Stand, zählt nicht' : 'Wert und Veränderung seit Start'}</span>
       </div>
-      <ul className="kennzahlen ctl-kennzahlen">
-        {state.kpis.map((k) => {
-          const step = reveal ? (reveal.after[k.key] ?? k.value) - (reveal.before[k.key] ?? k.value) : null;
-          return (
-            <li key={k.key} className="kennzahl">
-              <span className="kennzahl-wert num">
-                {formatValue(k.value)}
-                <small className={k.delta > 0 ? 'ist-plus' : k.delta < 0 ? 'ist-minus' : undefined}>
-                  {formatDelta(k.delta)}
-                </small>
-              </span>
-              <span className="kennzahl-label">{k.label}</span>
-              {step !== null && <span className="ctl-schritt num">diese Runde {formatDelta(step)}</span>}
-            </li>
-          );
-        })}
-      </ul>
-      {reveal && reveal.delayed.length > 0 && (
+      {(
+
         <ul className="ctl-spaet">
           {reveal.delayed.map((d, i) => (
             <li key={i} className="warnung-box">

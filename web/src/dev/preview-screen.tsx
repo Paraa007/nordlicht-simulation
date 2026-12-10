@@ -2,10 +2,9 @@
 // Ohne ?fall erscheint eine Liste aller Fälle. Nur für die Entwicklung, nicht Teil des Builds.
 // Wie in main.tsx: app.css zuerst, die Seite bringt screen.css selbst mit
 import '../styles/app.css';
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type {
-  DelayedHit,
   Effects,
   HistoryPoint,
   KpiView,
@@ -66,12 +65,6 @@ const R3 = round(3, 'KI-Fehler', 'Der Chatbot hat einer Kundin eine falsche Ausk
   opt('B', 'Mandanten sofort informieren'),
   opt('C', 'Bot komplett abschalten'),
 ]);
-const R3_VIER: RoundView = { ...R3, options: [...R3.options, opt('D', 'Externe Prüfung beauftragen')] };
-const R4 = round(4, 'Presse', 'Die Lokalzeitung hat vom KI-Projekt bei Nordlicht gehört und will darüber berichten. Die Redaktion fragt bei euch an.', 'Wie reagiert ihr?', [
-  opt('A', 'Interview, KPMG im Fokus'),
-  opt('B', 'Mandant im Rampenlicht'),
-  opt('C', 'Kein Kommentar'),
-]);
 // Absichtlich lang: längste denkbare Texte für Situation, Frage und Optionen
 const R_LANG = round(
   5,
@@ -125,8 +118,9 @@ function base(p: Partial<PublicState>): PublicState {
   };
 }
 
-function reveal(option: OptionKey, label: string, before: Effects, after: Effects, effects: Effects, delayed: DelayedHit[] = []): RevealView {
-  return { option, label, effects, delayed, before, after };
+// Der Beamer zeigt die Wahl nicht mehr, der Zustand trägt sie aber weiter mit
+function reveal(option: OptionKey, label: string, before: Effects, after: Effects, effects: Effects): RevealView {
+  return { option, label, effects, delayed: [], before, after };
 }
 
 const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null; offline?: boolean }> = {
@@ -136,20 +130,11 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
 
   'intro-probe': { state: base({ phase: 'intro', round: R0 }) },
   intro: { state: base({ phase: 'intro', round: R2, kpis: kpis(P1), history: hist(P1) }) },
-  'intro-vier': { state: base({ phase: 'intro', round: R3_VIER, kpis: kpis(P2), history: hist(P1, P2) }) },
   'intro-lang': { state: base({ phase: 'intro', round: R_LANG, kpis: kpis(P4), history: hist(P1, P2, P3, P4) }) },
 
+  // Runde 1 nach der Proberunde: der Probe-Punkt steht noch im Diagramm, die Linie beginnt wieder beim Start
   voting: {
-    state: base({ phase: 'voting', round: R2, kpis: kpis(P1), history: hist(P1), votes: votes({ counts: { A: 9, B: 4, C: 7 } }, R2.options) }),
-  },
-  'voting-lang': {
-    state: base({
-      phase: 'voting',
-      round: R_LANG,
-      kpis: kpis(P4),
-      history: hist(P1, P2, P3, P4),
-      votes: votes({ counts: { A: 3, B: 11, C: 2, D: 5 } }, R_LANG.options),
-    }),
+    state: base({ phase: 'voting', round: R1, history: [H_START, H_PROBE], votes: votes({ counts: { A: 9, B: 4, C: 7 } }, R1.options) }),
   },
   // closed gibt es nur noch bei Gleichstand (oder ohne Stimme); eine klare Mehrheit oder ein Override führt direkt in den Verlauf
   'closed-gleichstand': {
@@ -179,32 +164,17 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
       reveal: reveal('A', 'Lösung in 2 Wochen versprechen', START, P1, { U: 10, P: 5, Z: 5 }),
     }),
   },
-  'revealed-eine-folge': {
+  'revealed-runde3': {
     state: base({
       phase: 'revealed',
       round: R3,
-      kpis: kpis(v(65, 55, 60)),
-      history: hist(P1, P2, v(65, 55, 60)),
-      votes: votes({ counts: { A: 4, B: 15, C: 3 }, winner: 'B' }, R3.options),
-      reveal: reveal('B', 'Mandanten sofort informieren', P2, v(65, 55, 60), { Z: 10 }, [
-        { fromRoundTitle: 'Angebot', fromOption: 'A', fromLabel: 'Lösung in 2 Wochen versprechen', text: 'Zeitdruck: Der KI-Fehler trifft härter', effects: { Z: -10 } },
-      ]),
+      kpis: kpis(P3),
+      history: hist(P1, P2, P3),
+      votes: votes({ counts: { A: 12, B: 7, C: 3 }, winner: 'A' }, R3.options),
+      reveal: reveal('A', 'Leise beheben', P2, P3, { Z: -10 }),
     }),
   },
-  'revealed-folge': {
-    state: base({
-      phase: 'revealed',
-      round: R4,
-      kpis: kpis(P4),
-      history: hist(P1, P2, P3, P4),
-      votes: votes({ counts: { A: 5, B: 14, C: 3 }, winner: 'B' }, R4.options),
-      reveal: reveal('B', 'Mandant im Rampenlicht', P3, P4, { P: 10, Z: 10 }, [
-        { fromRoundTitle: 'Daten', fromOption: 'A', fromLabel: 'Trotzdem nutzen, geht schneller', text: 'Datenschutz-Panne wird publik', effects: { P: -20, Z: -15 } },
-        { fromRoundTitle: 'KI-Fehler', fromOption: 'A', fromLabel: 'Leise beheben', text: 'Vertuschter Fehler landet in der Zeitung', effects: { P: -10 } },
-      ]),
-    }),
-  },
-  // Langer Rundentitel und langer Optionstitel: der Titel bricht zwischen Wörtern in eine zweite Zeile um
+  // Runde 5 mit langer Frage: die Kopfzeile kürzt sie mit Auslassung auf eine Zeile
   'revealed-lang': {
     state: base({
       phase: 'revealed',
@@ -212,46 +182,9 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
       kpis: kpis(P5),
       history: hist(P1, P2, P3, P4, P5),
       votes: votes({ counts: { A: 3, B: 11, C: 2, D: 5 }, winner: 'D' }, R_LANG.options),
-      reveal: reveal('D', 'Drei Monate Betreuung zum Festpreis mit monatlichem Bericht', P4, P5, { U: 10, P: 5, Z: 15 }, [
-        { fromRoundTitle: 'Presse', fromOption: 'B', fromLabel: 'Mandant im Rampenlicht', text: 'Der Mandant empfiehlt euch weiter', effects: { U: 5 } },
-      ]),
+      reveal: reveal('D', 'Drei Monate Betreuung zum Festpreis mit monatlichem Bericht', P4, P5, { U: 10, P: 5, Z: 15 }),
     }),
   },
-  'voting-leer': {
-    state: base({ phase: 'voting', round: R2, kpis: kpis(P1), history: hist(P1), votes: votes({ counts: {} }, R2.options) }),
-  },
-
-  reaction: {
-    state: base({
-      phase: 'reaction',
-      round: R1,
-      kpis: kpis(P1),
-      history: hist(P1),
-      reveal: reveal('A', 'Lösung in 2 Wochen versprechen', START, P1, { U: 10, P: 5, Z: 5 }),
-      reaction: {
-        type: 'social_post',
-        source: 'Geschäftsführung Nordlicht GmbH (Entwurf)',
-        title: 'In zwei Wochen live',
-        text: 'KPMG bringt unseren KI-Kundenservice in nur zwei Wochen an den Start. Wir sind gespannt, ob das Tempo hält.',
-      },
-    }),
-  },
-  'reaction-anruf': {
-    state: base({
-      phase: 'reaction',
-      round: R2,
-      kpis: kpis(P2),
-      history: hist(P1, P2),
-      reveal: reveal('A', 'Trotzdem nutzen, geht schneller', P1, P2, { U: 5, Z: 5 }),
-      reaction: {
-        type: 'call',
-        source: 'Projektleiterin Nordlicht GmbH (Entwurf)',
-        title: 'Anruf vom Mandanten',
-        text: 'Toll, dass es so schnell weitergeht. Ihr habt die Daten vorher geprüft, oder?',
-      },
-    }),
-  },
-
   final: {
     state: base({
       phase: 'final',
@@ -334,8 +267,58 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
   'warten-offline': { state: null, offline: true },
 };
 
+// Ablauf über zwei Runden, ein Schritt alle 1,8 s. Das Diagramm darf dabei nie neu eingehängt werden,
+// sonst wächst der neue Punkt nicht oder an der falschen Stelle.
+const R1_VOTES = votes({ counts: { A: 13, B: 6, C: 4 } }, R1.options);
+const R2_VOTES = votes({ counts: { A: 11, B: 5, C: 6 } }, R2.options);
+const WECHSEL: PublicState[] = [
+  base({ phase: 'intro', round: R1, history: [H_START, H_PROBE] }),
+  base({ phase: 'voting', round: R1, history: [H_START, H_PROBE], votes: R1_VOTES }),
+  base({
+    phase: 'revealed',
+    round: R1,
+    kpis: kpis(P1),
+    history: hist(P1),
+    votes: { ...R1_VOTES, winner: 'A' },
+    reveal: reveal('A', 'Lösung in 2 Wochen versprechen', START, P1, { U: 10, P: 5, Z: 5 }),
+  }),
+  base({ phase: 'intro', round: R2, kpis: kpis(P1), history: hist(P1) }),
+  base({ phase: 'voting', round: R2, kpis: kpis(P1), history: hist(P1), votes: R2_VOTES }),
+  base({
+    phase: 'revealed',
+    round: R2,
+    kpis: kpis(P2),
+    history: hist(P1, P2),
+    votes: { ...R2_VOTES, winner: 'A' },
+    reveal: reveal('A', 'Trotzdem nutzen, geht schneller', P1, P2, { U: 5, Z: 5 }),
+  }),
+];
+
+/** Prüfhilfe: schreibt pro Schritt ins body-Attribut data-wechsel, ob Diagramm und Rahmen dieselben Elemente sind wie im ersten Schritt */
+function Wechsel() {
+  const [i, setI] = useState(0);
+  const state = WECHSEL[i]!;
+  useEffect(() => {
+    const next = i < WECHSEL.length - 1 ? setTimeout(() => setI(i + 1), 1800) : undefined;
+    const check = setTimeout(() => {
+      const w = window as unknown as { kcErst?: [Element | null, Element | null] };
+      const now: [Element | null, Element | null] = [document.querySelector('svg.kc'), document.querySelector('.scr-chart')];
+      if (i === 0) w.kcErst = now;
+      const same = !!now[0] && now[0] === w.kcErst?.[0] && now[1] === w.kcErst?.[1];
+      const log = document.body.dataset.wechsel;
+      document.body.dataset.wechsel = `${log ? `${log} ` : ''}${state.phase}-${state.round?.index}:${same ? 'gleich' : 'neu'}`;
+    }, 600);
+    return () => {
+      clearTimeout(next);
+      clearTimeout(check);
+    };
+  }, [i, state]);
+  return <ScreenView state={state} joinUrl={JOIN} />;
+}
+
 function Preview() {
   const name = new URLSearchParams(window.location.search).get('fall');
+  if (name === 'wechsel') return <Wechsel />;
   const c = name ? CASES[name] : undefined;
   if (!c) {
     return (
@@ -344,7 +327,7 @@ function Preview() {
           <h1 className="h2">Vorschau Beamer</h1>
           {name && <p className="lead">Den Fall "{name}" gibt es nicht.</p>}
           <ul className="stack">
-            {Object.keys(CASES).map((k) => (
+            {[...Object.keys(CASES), 'wechsel'].map((k) => (
               <li key={k}>
                 <a href={`?fall=${k}`}>{k}</a>
               </li>

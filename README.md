@@ -33,6 +33,9 @@ Beim Start zeigt die Konsole die Adressen im lokalen Netz. Der Spielstand liegt 
 
 Alle Texte, Optionen, Effekte, verzögerten Folgen und Enden stehen in `content/scenario.json`. Der Aufbau ist in der Spezifikation, Abschnitt 4, beschrieben. Nach dem Speichern liest der Server die Datei beim nächsten Reset in `/control` neu ein. Ist sie fehlerhaft, startet die neue Session mit dem bisherigen Inhalt und `/control` zeigt die Fehlermeldung an.
 
+`npm run katalog` erzeugt aus `content/scenario.json` den Fragenkatalog mit allen Runden, Optionen und Punkten: `docs/katalog/Fragenkatalog.html` und daraus mit Headless-Chrome `docs/katalog/Fragenkatalog Nordlicht.pdf` (A4, höchstens drei Seiten).
+Nach jeder Änderung an den Inhalten neu ausführen. Das PDF steht nicht im Git, den Chrome-Pfad überschreibt bei Bedarf `CHROME=<pfad>`.
+
 ## Prüfen
 
 ```

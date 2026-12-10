@@ -11,17 +11,11 @@
 /* ---------- Gemeinsame Typografie ---------- */
 .scr-eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; font-size: 32px; font-weight: 600; line-height: 1.25; color: var(--beschriftung); }
 .scr-eyebrow-trenner { width: 2px; height: 28px; background: var(--linie-mittel); }
-.scr-eyebrow-titel { color: var(--text); }
 .scr-cap { font-size: 28px; font-weight: 600; line-height: 1.3; color: var(--beschriftung); }
 .scr-badge { display: inline-flex; align-items: center; min-height: 48px; padding: 2px 16px; border: 2px solid currentColor; border-radius: var(--r-s); font-size: 28px; font-weight: 700; line-height: 1.2; }
-.scr-badge-moderation { color: var(--beschriftung); }
 
-/* Buchstabe einer Option */
-.scr-ltr { flex: none; display: inline-grid; place-items: center; border-radius: var(--r-s); background: var(--flaeche-2); box-shadow: inset 0 0 0 1px var(--linie-mittel); font-weight: 700; line-height: 1; color: var(--text); }
-.scr-ltr-s { width: 56px; height: 56px; font-size: 30px; }
-.scr-ltr-m { width: 76px; height: 76px; font-size: 40px; }
-.scr-ltr-l { width: 104px; height: 104px; font-size: 60px; }
-.scr-ltr.ist-sieger { background: var(--hervorhebung); box-shadow: none; color: var(--navy); }
+/* Buchstabe einer Option (Liste der Entscheidungen in der Bilanz) */
+.scr-ltr { flex: none; display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-s); background: var(--flaeche-2); box-shadow: inset 0 0 0 1px var(--linie-mittel); font-size: 30px; font-weight: 700; line-height: 1; color: var(--text); }
 .scr-ltr.ist-leer { color: var(--text3); background: transparent; }
 
 /* Farbmarke einer Kennzahl; die Farbe setzt .kc-k1 bis .kc-k3 aus app.css über --kc */
@@ -49,7 +43,7 @@
 .scr-qr-klein { width: 128px; height: 128px; padding: 0; }
 .scr-qr-gross { width: 620px; height: 620px; }
 
-/* ---------- Leiste mit dem aktuellen Stand ---------- */
+/* ---------- Leiste mit dem Endstand (Bilanz) ---------- */
 .scr-leiste { flex: none; display: flex; align-items: center; gap: 48px; padding-top: 20px; border-top: 1px solid var(--linie-fein); font-size: 30px; line-height: 1.2; }
 .scr-leiste-titel { font-size: 28px; font-weight: 600; color: var(--beschriftung); }
 .scr-leiste-kpi { display: inline-flex; align-items: center; gap: 14px; }
@@ -68,96 +62,19 @@
 .scr-zaehler.ist-dabei { color: var(--hervorhebung); }
 .scr-lobby-qr { display: grid; place-items: center; }
 
-/* ---------- Frage: intro, voting, closed ---------- */
-.scr-frage-layout { display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); gap: 96px; }
-.scr-frage-links, .scr-frage-rechts { min-height: 0; display: flex; flex-direction: column; justify-content: center; }
-.scr-frage-links { gap: 28px; }
-.scr-frage-rechts { gap: 36px; }
-.scr-situation { font-size: 34px; line-height: 1.4; color: var(--text2); }
-.scr-frage { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 80px; line-height: 1.04; }
-.scr-frage-klein { font-size: 56px; color: var(--text2); }
+/* ---------- Runde: intro, voting, closed, revealed, reaction ----------
+   Eine schlanke Kopfzeile, darunter nur das Diagramm über die ganze Breite. */
+.scr-runde { display: flex; flex-direction: column; gap: 20px; }
+.scr-kopfzeile { flex: none; display: flex; align-items: center; gap: 24px; min-height: 72px; padding-bottom: 16px; border-bottom: 1px solid var(--linie-fein); }
+.scr-kopfzeile-runde { flex: none; display: inline-flex; align-items: center; gap: 20px; font-size: 34px; font-weight: 600; line-height: 1.2; color: var(--beschriftung); white-space: nowrap; }
+.scr-kopfzeile-runde .scr-badge { color: var(--beschriftung); }
+.scr-kopfzeile-frage { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 44px; font-weight: 700; line-height: 1.2; color: var(--text); }
+.scr-kopfzeile-status { flex: none; margin-left: auto; font-size: 34px; font-weight: 700; line-height: 1.2; color: var(--hervorhebung); white-space: nowrap; }
 
-.scr-optionen { list-style: none; display: flex; flex-direction: column; gap: 20px; }
-.scr-option { display: flex; align-items: center; gap: 28px; padding: 22px 28px; background: var(--flaeche); border: 1px solid var(--linie-fein); border-radius: var(--r-s); }
-.scr-option-text { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.scr-option-label { font-size: 40px; font-weight: 600; line-height: 1.2; }
-.scr-option-beschreibung { font-size: 28px; line-height: 1.35; color: var(--text2); }
-.scr-optionen-4 .scr-option { padding-top: 16px; padding-bottom: 16px; }
-.scr-optionen-4 .scr-option-label { font-size: 36px; }
-
-/* Balken etwas größer als der Baustein-Standard */
-.scr .vb-screen { --vb-ltr: 76px; --vb-text: 36px; --vb-zahl: 64px; --vb-spur: 30px; --vb-gap: 36px; }
-.scr .vb-ltr { font-weight: 700; }
-/* Prozent: feste Breite der Zahlenspalte, damit alle Balken gleich lang sind ("100 %"); das Zeichen kleiner als die Zahl */
-.scr .vb-prozent .vb-zahl { min-width: 3.4ch; white-space: nowrap; }
-.scr .vb-pz { font-size: .6em; }
-
-/* Dichte Stufen für lange Texte und vier Optionen */
-.ist-frage-lang .scr-frage { font-size: 64px; }
-.ist-frage-lang .scr-frage-klein { font-size: 48px; }
-.ist-situation-lang .scr-situation { font-size: 30px; }
-.scr-frage-layout.ist-dicht { grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); gap: 80px; }
-.ist-dicht .scr-frage-rechts { gap: 24px; }
-.ist-dicht .scr-optionen { gap: 16px; }
-.ist-dicht .scr-option { padding-top: 14px; padding-bottom: 14px; }
-.ist-dicht .scr-option-label { font-size: 34px; }
-.scr .ist-dicht .vb-screen { --vb-ltr: 64px; --vb-text: 32px; --vb-zahl: 56px; --vb-spur: 24px; --vb-gap: 22px; }
-
-.scr-status { font-size: 32px; font-weight: 600; line-height: 1.3; color: var(--text2); }
-
-/* Ergebnis in closed */
-.scr-ergebnis { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; margin-top: 16px; padding-top: 32px; border-top: 1px solid var(--linie-fein); }
-.scr-ergebnis-cap { font-size: 36px; font-weight: 600; color: var(--beschriftung); }
-.scr-ergebnis-wahl { display: flex; align-items: center; gap: 28px; font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 72px; line-height: 1.05; }
-.scr-ergebnis-titel { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 96px; line-height: 1; color: var(--hellblau); }
-.scr-ergebnis-text { font-size: 36px; line-height: 1.35; color: var(--text2); }
-
-/* ---------- revealed ---------- */
-.scr-reveal { display: flex; flex-direction: column; gap: 24px; }
-.scr-reveal-kopf { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 48px; }
-.scr-reveal-titel { flex: 1 1 auto; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 40px; min-width: 0; }
-.scr-reveal-titel .scr-eyebrow { flex: none; }
-/* Eure Entscheidung: Beschriftung und Kachel bleiben zusammen, ein langer Titel bricht zwischen Wörtern um */
-.scr-teamwahl { flex: 1 1 520px; min-width: 0; display: flex; align-items: center; gap: 16px; font-size: 40px; font-weight: 700; line-height: 1.15; }
-.scr-teamwahl-cap { flex: none; font-size: 32px; font-weight: 600; white-space: nowrap; color: var(--text2); }
-.scr-teamwahl-label { min-width: 0; }
-.scr-probe { flex: none; max-width: 560px; padding: 12px 24px; border-left: 4px solid var(--hellblau); background: var(--gold-bg); border-radius: 0 var(--r-s) var(--r-s) 0; font-size: 28px; line-height: 1.35; color: var(--text2); }
-.scr-probe b { color: var(--text); }
-
-.scr-reveal-mitte { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 460px; grid-template-rows: minmax(0, 1fr); gap: 56px; }
+/* Diagramm: füllt die Fläche seines Rahmens (FitChart misst sie) */
+.scr-runde > .scr-chart { flex: 1; }
 .scr-chart { position: relative; min-width: 0; min-height: 0; }
 .scr-chart-innen { position: absolute; inset: 0; }
-
-.scr-deltas { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 20px; padding-left: 40px; border-left: 1px solid var(--linie-fein); }
-.scr-delta { display: flex; flex-direction: column; gap: 2px; }
-.scr-delta-name { display: inline-flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 600; line-height: 1.25; color: var(--text2); }
-.scr-delta-zeile { display: flex; align-items: baseline; gap: 18px; padding-left: 24px; }
-.scr-delta-wert { font-size: 64px; font-weight: 700; line-height: 1.05; }
-.scr-delta-folge { font-size: 28px; font-weight: 600; color: var(--warnung); white-space: nowrap; }
-
-/* Verzögerte Folgen: eigener Block in Pink */
-.scr-folgen { flex: none; display: flex; flex-direction: column; border-left: 4px solid var(--warnung); background: var(--warnung-flaeche); border-radius: 0 var(--r-s) var(--r-s) 0; }
-.scr-folge { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 48px; padding: 12px 32px; }
-.scr-folge + .scr-folge { border-top: 1px solid var(--linie-fein); }
-.scr-folge-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.scr-folge-cap { font-size: 28px; font-weight: 700; line-height: 1.3; color: var(--warnung); }
-.scr-folge-titel { font-size: 38px; font-weight: 700; line-height: 1.2; }
-.scr-folge-werte { display: flex; gap: 40px; }
-.scr-folge-wert { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
-.scr-folge-name { font-size: 28px; font-weight: 600; color: var(--text2); white-space: nowrap; }
-.scr-folge-wert b { font-size: 48px; font-weight: 700; color: var(--warnung); }
-
-/* ---------- reaction ---------- */
-.scr-reaktion { display: flex; flex-direction: column; justify-content: center; gap: 40px; max-width: 1500px; }
-.scr-reaktion-kopf { display: flex; flex-direction: column; gap: 16px; }
-.scr-reaktion-bezug { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; font-size: 32px; font-weight: 600; color: var(--text2); }
-.scr-reaktion-bezug .scr-ltr { width: 48px; height: 48px; font-size: 28px; }
-.scr-post { display: flex; flex-direction: column; gap: 28px; padding: 48px 56px; background: var(--flaeche); border: 1px solid var(--linie-fein); border-left: 4px solid var(--hervorhebung); border-radius: var(--r-s); }
-.scr-post-kopf { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 28px; }
-.scr-badge-art { color: var(--beschriftung); }
-.scr-post-quelle { font-size: 30px; font-weight: 600; color: var(--text2); }
-.scr-post-titel { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 88px; line-height: 1.05; }
-.scr-post-text { max-width: 30em; font-size: 40px; line-height: 1.4; color: var(--text2); }
 
 /* ---------- final ---------- */
 .scr-final { display: flex; flex-direction: column; gap: 32px; }

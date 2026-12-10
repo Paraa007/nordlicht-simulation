@@ -4,8 +4,8 @@ import { Shell } from '../components/Shell';
 import { PasswordGate } from '../components/PasswordGate';
 import { useGame } from '../lib/useGame';
 import { fetchInfo } from '../lib/api';
-import { EmptyCorner, JoinCorner, KpiStrip, SessionCorner } from './screen/Parts';
-import { FinalPhase, LobbyPhase, QuestionPhase, ReactionPhase, RevealPhase, WaitingView } from './screen/Phases';
+import { EmptyCorner, JoinCorner, SessionCorner } from './screen/Parts';
+import { FinalPhase, LobbyPhase, RoundPhase, WaitingView } from './screen/Phases';
 import '../styles/screen.css';
 
 export interface ScreenViewProps {
@@ -19,32 +19,21 @@ export interface ScreenViewProps {
 /** Beamer-Ansicht als reine Komponente: zeigt nur, was im Zustand steht. */
 export function ScreenView({ state, joinUrl, offline = false }: ScreenViewProps) {
   const { phase } = state;
-  const chartVisible = phase === 'revealed' || phase === 'final';
-  const showStrip = phase !== 'lobby' && !chartVisible && state.kpis.length > 0;
 
+  // Lobby und Bilanz blenden beim Wechsel kurz ein. Alle Phasen aller Runden teilen sich einen
+  // festen Schlüssel: So bleibt das Diagramm eingehängt und animiert nur den neuen Punkt.
   let content: ReactNode;
-  switch (phase) {
-    case 'lobby':
-      content = <LobbyPhase state={state} joinUrl={joinUrl} />;
-      break;
-    case 'intro':
-    case 'voting':
-    case 'closed':
-      content = <QuestionPhase state={state} />;
-      break;
-    case 'revealed':
-      content = <RevealPhase state={state} />;
-      break;
-    case 'reaction':
-      content = state.reaction ? <ReactionPhase state={state} /> : <RevealPhase state={state} />;
-      break;
-    case 'final':
-      content = <FinalPhase state={state} />;
-      break;
+  let key: string;
+  if (phase === 'lobby') {
+    content = <LobbyPhase state={state} joinUrl={joinUrl} />;
+    key = 'lobby';
+  } else if (phase === 'final') {
+    content = <FinalPhase state={state} />;
+    key = 'final';
+  } else {
+    content = <RoundPhase state={state} />;
+    key = 'runde';
   }
-
-  // Neuer Schlüssel pro Phase und Runde: der Inhalt blendet kurz ein.
-  const key = `${phase}:${state.round?.index ?? '-'}`;
 
   return (
     <Shell
@@ -61,7 +50,6 @@ export function ScreenView({ state, joinUrl, offline = false }: ScreenViewProps)
       <div key={key} className="scr-phase">
         {content}
       </div>
-      {showStrip && <KpiStrip kpis={state.kpis} practice={!!state.round?.practice} />}
     </Shell>
   );
 }

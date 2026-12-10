@@ -6,3 +6,4 @@ data/
 *.log
 .DS_Store
 .vorschau/
+docs/katalog/*.pdf
