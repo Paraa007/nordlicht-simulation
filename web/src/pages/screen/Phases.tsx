@@ -4,7 +4,9 @@ import { formatDelta, formatValue } from '../../lib/format';
 import { FitChart } from './FitChart';
 import { KpiMark, Letter } from './Parts';
 import { QrCode } from './QrCode';
-import { deltaClass, hasPracticeSlot, kpiClass, roundLabel, roundStatus, totalRounds } from './text';
+import { useFit } from './useFit';
+import { VoteBars } from '../../components/VoteBars';
+import { deltaClass, kpiClass, roundLabel, roundStatus, textKey, totalRounds, visibleCounts } from './text';
 
 /* ---------- Lobby ---------- */
 
@@ -34,38 +36,97 @@ export function LobbyPhase({ state, joinUrl }: { state: PublicState; joinUrl: st
 
 /* ---------- intro, voting, closed, revealed, reaction ---------- */
 
-/**
- * Eine Runde auf dem Beamer: schlanke Kopfzeile und darunter der Verlauf über die ganze Breite.
- * Alle Phasen einer Runde und alle Runden nutzen dieselbe Komponente, damit das Diagramm
- * eingehängt bleibt und der neue Punkt in revealed aus dem alten heraus wächst.
- */
-export function RoundPhase({ state }: { state: PublicState }) {
+/** Kopfzeile jeder Runde: "Runde 2 von 5" bzw. "Proberunde" mit "zählt nicht", rechts ein kurzer Status */
+function RoundHeader({ state }: { state: PublicState }) {
   const round = state.round;
   return (
-    <div className="scr-runde">
-      <header className="scr-kopfzeile">
-        {round && (
-          <>
-            <p className="scr-kopfzeile-runde">
-              {roundLabel(round)}
-              {round.practice && <span className="scr-badge">zählt nicht</span>}
-            </p>
-            <span className="scr-eyebrow-trenner" aria-hidden="true" />
-            <h1 className="scr-kopfzeile-frage">{round.question}</h1>
-          </>
-        )}
-        <p className="scr-kopfzeile-status" aria-live="polite">
-          {roundStatus(state)}
+    <header className="scr-kopfzeile">
+      {round && (
+        <p className="scr-kopfzeile-runde">
+          {roundLabel(round)}
+          {round.practice && <span className="scr-badge">zählt nicht</span>}
         </p>
-      </header>
-      <FitChart
-        history={state.history}
-        kpis={state.kpis}
-        totalRounds={totalRounds(state)}
-        practice={hasPracticeSlot(state)}
-        labelSize={60}
-        axisSize={36}
-      />
+      )}
+      <p className="scr-kopfzeile-status" aria-live="polite">
+        {roundStatus(state)}
+      </p>
+    </header>
+  );
+}
+
+/**
+ * intro, voting und closed: Situation, groß die Frage und darunter die Optionen. Ab voting wächst
+ * je Option ein Balken mit dem Anteil in Prozent (keine Personenzahlen). Im intro stehen die Balken
+ * schon unsichtbar da, damit beim Öffnen der Abstimmung nichts verrutscht.
+ */
+export function QuestionPhase({ state }: { state: PublicState }) {
+  const round = state.round;
+  const votes = state.votes;
+  const counts = visibleCounts(state);
+  // Lange Texte: erst umbrechen, dann kleiner, nie abschneiden
+  const fit = useFit<HTMLDivElement>(textKey(state));
+  return (
+    <div className="scr-runde">
+      <RoundHeader state={state} />
+      {round && (
+        <div ref={fit.ref} style={fit.style} className="scr-frage">
+          <div className="scr-frage-text">
+            <p className="scr-situation">{round.situation}</p>
+            <h1 className="scr-frage-titel">{round.question}</h1>
+          </div>
+          <div className={`scr-optionen${counts ? '' : ' ist-ohne-balken'}`}>
+            <VoteBars
+              options={round.options}
+              counts={counts}
+              winner={state.phase === 'closed' ? (votes?.winner ?? null) : null}
+              tie={state.phase === 'closed' ? (votes?.tie ?? null) : null}
+              anzeige="prozent"
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * revealed (und reaction): links schmal das Ergebnis der Abstimmung mit der gewählten Option,
+ * rechts groß der Verlauf. Das Diagramm wird hier neu eingehängt; der neue Punkt der Runde wächst
+ * dabei aus dem vorigen heraus. Die Proberunde hat keinen Punkt: Das Diagramm bleibt im Startzustand.
+ */
+export function ResultPhase({ state }: { state: PublicState }) {
+  const round = state.round;
+  const votes = state.votes;
+  const practice = !!round?.practice;
+  const fit = useFit<HTMLElement>(textKey(state));
+  return (
+    <div className="scr-runde">
+      <RoundHeader state={state} />
+      <div className="scr-verlauf-raster">
+        <section ref={fit.ref} style={fit.style} className="scr-ergebnis" aria-labelledby="scr-t-ergebnis">
+          <h2 className="scr-cap" id="scr-t-ergebnis">
+            Ergebnis der Abstimmung
+          </h2>
+          {round && <p className="scr-ergebnis-frage">{round.question}</p>}
+          {round && (
+            <VoteBars
+              options={round.options}
+              counts={votes?.counts ?? null}
+              winner={votes?.winner ?? state.reveal?.option ?? null}
+              anzeige="prozent"
+            />
+          )}
+        </section>
+        <div className="scr-verlauf">
+          <FitChart history={state.history} kpis={state.kpis} totalRounds={totalRounds(state)} labelSize={50} axisSize={30} />
+          {practice && (
+            <div className="scr-verlauf-probe">
+              <p className="scr-verlauf-probe-titel">Proberunde, zählt nicht</p>
+              <p className="scr-verlauf-probe-text">Der Verlauf beginnt mit Runde 1.</p>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -115,7 +176,6 @@ export function FinalPhase({ state }: { state: PublicState }) {
           history={state.history}
           kpis={state.kpis}
           totalRounds={rounds}
-          practice={hasPracticeSlot(state)}
           labelSize={46}
           axisSize={30}
         />

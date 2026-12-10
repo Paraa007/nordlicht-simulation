@@ -1,6 +1,6 @@
 # Nordlicht-Simulation
 
-Live-Abstimmungsspiel für das KPMG-Recruiting-Event. Bis zu 50 Studierende spielen auf dem Handy ein Beraterteam für den erfundenen Mandanten Nordlicht GmbH. Sie stimmen über eine Proberunde und fünf Runden ab, der Beamer zeigt Frage, Stimmen und den Verlauf von Umsatz, Publicity und Kundenzufriedenheit. Die Moderation steuert den Ablauf von Hand.
+Live-Abstimmungsspiel für das KPMG-Recruiting-Event. Bis zu 50 Studierende spielen auf dem Handy ein Beraterteam für den erfundenen Mandanten Nordlicht GmbH. Sie stimmen über eine Proberunde und fünf Runden ab, der Beamer zeigt Frage und Optionen mit Live-Balken in Prozent und nach jeder Runde das Ergebnis neben dem Verlauf von Umsatz, Publicity und Kundenzufriedenheit. Die Moderation steuert den Ablauf von Hand.
 
 Verbindlich ist `docs/SPEZIFIKATION.md`. Dort stehen Spielregeln, Phasen, Protokoll und Aussehen.
 

@@ -1,4 +1,4 @@
-import type { OptionKey, OptionView } from '@nordlicht/shared';
+import { percentShares, type OptionKey, type OptionView } from '@nordlicht/shared';
 
 export interface VoteBarsProps {
   options: OptionView[];
@@ -9,27 +9,24 @@ export interface VoteBarsProps {
   size?: 'screen' | 'phone';
   /**
    * Was rechts neben dem Balken steht: die Stimmenzahl (Moderation) oder der Anteil in Prozent
-   * (Beamer und Handy, das Publikum sieht keine Personenzahlen).
+   * (Beamer, das Publikum sieht keine Personenzahlen).
    */
   anzeige?: 'stimmen' | 'prozent';
-}
-
-/** Anteil in ganzen Prozent; jede Option wird für sich gerundet, die Summe darf 99 oder 101 sein */
-function percent(n: number, total: number): number {
-  return total > 0 ? Math.round((n / total) * 100) : 0;
 }
 
 /** Ein Balken pro Option mit Stimmenzahl oder Prozent; Sieger hervorgehoben, Gleichstand markiert. */
 export function VoteBars({ options, counts, winner = null, tie = null, size = 'screen', anzeige = 'stimmen' }: VoteBarsProps) {
   const total = counts ? options.reduce((sum, o) => sum + (counts[o.key] ?? 0), 0) : 0;
   const prozent = anzeige === 'prozent';
+  // Ganze Prozent nach dem größten Rest: Die Summe ist immer 100 (ohne Stimmen überall 0)
+  const percents = percentShares(options.map((o) => counts?.[o.key] ?? 0));
 
   return (
     <ul className={`vb vb-${size}${prozent ? ' vb-prozent' : ''}`}>
-      {options.map((o) => {
+      {options.map((o, i) => {
         const n = counts?.[o.key] ?? 0;
         const share = total > 0 ? n / total : 0;
-        const p = percent(n, total);
+        const p = percents[i] ?? 0;
         const isWinner = winner === o.key;
         const isTie = !winner && !!tie?.includes(o.key);
         const cls = ['vb-zeile', isWinner && 'ist-sieger', isTie && 'ist-gleich', winner && !isWinner && 'ist-verloren']
@@ -54,7 +51,7 @@ export function VoteBars({ options, counts, winner = null, tie = null, size = 's
                 {counts ? (
                   <>
                     {p}
-                    <span className="vb-pz">{'\u00A0%'}</span>
+                    <span className="vb-pz">{' %'}</span>
                   </>
                 ) : (
                   '–'

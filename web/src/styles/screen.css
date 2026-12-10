@@ -63,16 +63,54 @@
 .scr-lobby-qr { display: grid; place-items: center; }
 
 /* ---------- Runde: intro, voting, closed, revealed, reaction ----------
-   Eine schlanke Kopfzeile, darunter nur das Diagramm über die ganze Breite. */
-.scr-runde { display: flex; flex-direction: column; gap: 20px; }
+   Oben eine schlanke Kopfzeile. intro, voting, closed: Frage und Optionen mit Balken.
+   revealed, reaction: links schmal das Ergebnis, rechts groß der Verlauf. */
+.scr-runde { display: flex; flex-direction: column; gap: 32px; }
 .scr-kopfzeile { flex: none; display: flex; align-items: center; gap: 24px; min-height: 72px; padding-bottom: 16px; border-bottom: 1px solid var(--linie-fein); }
 .scr-kopfzeile-runde { flex: none; display: inline-flex; align-items: center; gap: 20px; font-size: 34px; font-weight: 600; line-height: 1.2; color: var(--beschriftung); white-space: nowrap; }
 .scr-kopfzeile-runde .scr-badge { color: var(--beschriftung); }
-.scr-kopfzeile-frage { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 44px; font-weight: 700; line-height: 1.2; color: var(--text); }
 .scr-kopfzeile-status { flex: none; margin-left: auto; font-size: 34px; font-weight: 700; line-height: 1.2; color: var(--hervorhebung); white-space: nowrap; }
 
+/* Frage: Situation, Frage groß, darunter die Optionen.
+   --fit (1 bis 0,6) setzt useFit, wenn lange Texte sonst nicht in die Fläche passen; Untergrenze 28 px. */
+.scr-frage { --fit: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(48px * var(--fit)); }
+.scr-frage-text { flex: none; display: flex; flex-direction: column; gap: calc(16px * var(--fit)); }
+.scr-situation { max-width: 52em; font-size: max(28px, calc(36px * var(--fit))); line-height: 1.35; color: var(--text2); }
+.scr-frage-titel { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: calc(80px * var(--fit)); line-height: 1.05; color: var(--text); }
+.scr-optionen { flex: none; }
+.scr-optionen .vb-screen {
+  --vb-ltr: max(56px, calc(72px * var(--fit))); --vb-text: max(28px, calc(42px * var(--fit))); --vb-zahl: max(40px, calc(64px * var(--fit)));
+  --vb-spur: calc(30px * var(--fit)); --vb-gap: calc(36px * var(--fit));
+}
+/* Im intro stehen Spur und Zahl unsichtbar da und blenden beim Öffnen der Abstimmung ein */
+.scr-optionen .vb-spur, .scr-optionen .vb-zahl { transition: opacity var(--dauer-lang) var(--ease), visibility var(--dauer-lang); }
+.scr-optionen.ist-ohne-balken .vb-spur, .scr-optionen.ist-ohne-balken .vb-zahl { opacity: 0; visibility: hidden; }
+
+/* Prozentzeichen kleiner als die Zahl; Mindestbreite, damit alle Spuren gleich lang sind */
+.scr .vb-prozent .vb-zahl { min-width: 2.5em; white-space: nowrap; }
+.scr .vb-prozent .vb-pz { font-size: .6em; font-weight: 700; }
+
+/* Verlauf: Ergebnis links (etwa ein Drittel), Diagramm rechts */
+.scr-verlauf-raster { flex: 1; min-height: 0; display: grid; grid-template-columns: 600px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 48px; }
+.scr-ergebnis { --fit: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(16px * var(--fit)); }
+.scr-ergebnis-frage { margin-bottom: calc(20px * var(--fit)); font-size: max(28px, calc(40px * var(--fit))); font-weight: 700; line-height: 1.2; color: var(--text); }
+.scr-ergebnis .vb-screen {
+  --vb-ltr: 56px; --vb-text: max(28px, calc(32px * var(--fit))); --vb-zahl: max(36px, calc(48px * var(--fit)));
+  --vb-spur: calc(20px * var(--fit)); --vb-gap: calc(28px * var(--fit));
+}
+/* Schmale Spalte: "Entscheidung" steht neben dem Text statt auf der Spur, damit es den Balken nicht verdeckt */
+.scr-ergebnis .vb-mitte { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; }
+.scr-ergebnis .vb-label { flex: 0 1 auto; min-width: 0; }
+.scr-ergebnis .vb-marke { order: 1; position: static; transform: none; margin-bottom: calc(var(--vb-spur) * .4); }
+.scr-ergebnis .vb-spur { order: 2; flex: 1 0 100%; }
+.scr-verlauf { position: relative; min-width: 0; min-height: 0; display: flex; padding-left: 48px; border-left: 1px solid var(--linie-fein); }
+.scr-verlauf > .scr-chart { flex: 1; }
+/* Proberunde: Hinweis über der leeren oberen Hälfte des Diagramms */
+.scr-verlauf-probe { position: absolute; top: 4%; left: 30%; right: 4%; display: flex; flex-direction: column; gap: 10px; padding: 24px 32px; border-left: 4px solid var(--hervorhebung); background: var(--flaeche); border-radius: 0 var(--r-s) var(--r-s) 0; }
+.scr-verlauf-probe-titel { font-size: 48px; font-weight: 700; line-height: 1.15; color: var(--text); }
+.scr-verlauf-probe-text { font-size: 34px; line-height: 1.3; color: var(--text2); }
+
 /* Diagramm: füllt die Fläche seines Rahmens (FitChart misst sie) */
-.scr-runde > .scr-chart { flex: 1; }
 .scr-chart { position: relative; min-width: 0; min-height: 0; }
 .scr-chart-innen { position: absolute; inset: 0; }
 
@@ -107,4 +145,5 @@
 /* ---------- Bewegung ---------- */
 @media (prefers-reduced-motion: reduce) {
   .scr-phase { animation: none; }
+  .scr-optionen .vb-spur, .scr-optionen .vb-zahl, .scr .vb-fuellung { transition: none; }
 }

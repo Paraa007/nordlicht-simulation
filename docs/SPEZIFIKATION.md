@@ -15,7 +15,7 @@ Drei Ansichten: `/vote` (Handy), `/screen` (Beamer oder Fernseher, 16:9), `/cont
 - Die Mehrheit entscheidet. Kein Timer, die Moderation schließt von Hand.
 - Die Moderation kann das Ergebnis von Hand setzen (Override), eine Runde überspringen und alles zurücksetzen.
 - Keine Moderationsnotizen, kein Probe/Live-Modus. Einziger Export ist die Namensliste als CSV in der Moderation (Wunsch vom 10.12.2026, nach der Besprechung).
-- Auf dem Beamer wenige, große Elemente, lesbar aus 15 Metern. Im Mittelpunkt steht ein Diagramm mit dem Verlauf der drei Kennzahlen über die Runden. Kein Laufband, keine Kachelreihe.
+- Auf dem Beamer wenige, große Elemente, lesbar aus 15 Metern. Während einer Runde stehen Frage und Optionen im Mittelpunkt, ab der Abstimmung mit Live-Balken in Prozent. Nach dem Schließen zeigt der Beamer das Ergebnis neben dem Diagramm mit dem Verlauf der drei Kennzahlen (Rückmeldung des Auftraggebers vom 10.12.2026). Kein Laufband, keine Kachelreihe.
 - Auf dem Handy nur die Abstimmung. Frage und Optionen stehen dort als Rückfalllösung mit. Keine Einleitung, kein Avatar.
 - Beitritt über QR-Code. Session-Code und Passwort stecken im QR-Code. Die Person tippt nur ihren Vornamen ein und sieht danach oben rechts einen Kreis mit ihrem Anfangsbuchstaben. Die Vornamen werden pro Session als Liste gespeichert.
 - Jede Session hat einen neuen Code, damit niemand aus dem vorigen Durchgang weiterspielt.
@@ -107,10 +107,10 @@ Die Moderation klickt pro Runde dreimal: "Abstimmung öffnen", "Abstimmung schli
 | Phase | Beamer | Handy | Weiter mit |
 |---|---|---|---|
 | `lobby` | QR-Code groß, ob schon jemand dabei ist (ohne Zahl) | Vorname eingeben, dann warten | Next |
-| `intro` | Kopfzeile ("Proberunde" mit "zählt nicht" bzw. "Runde 2 von 5", dazu die Frage in einer Zeile), darunter nur das Verlaufsdiagramm mit dem Stand vor der Runde | Frage und Optionen, warten | Next |
-| `voting` | wie `intro`, rechts in der Kopfzeile "Stimmt jetzt auf dem Handy ab". Keine Optionen, keine Balken, keine Anteile | Optionen wählen, absenden, bis zum Schließen änderbar | Next schließt |
-| `closed` | nur bei Gleichstand oder ohne Stimme: wie `intro`, rechts in der Kopfzeile "Die Moderation entscheidet" | eigene Stimme ("Deine Stimme" mit Buchstabe und Titel oder "Du hast nicht abgestimmt."), "Schau auf die Leinwand, dort siehst du den Verlauf." | Override, danach direkt `revealed` |
-| `revealed` (Verlauf) | wie `intro`, das Diagramm bekommt den Punkt der Runde (die Linie wächst aus dem alten Punkt heraus). Keine gewählte Option, keine Veränderungen, keine Spätfolgen. Die aktuellen Werte stehen am Linienende | wie `closed` | Next ("Nächste Runde", nach der letzten Runde "Bilanz zeigen"; mit `showReactions: true` "Reaktion zeigen") |
+| `intro` | Kopfzeile ("Proberunde" mit "zählt nicht" bzw. "Runde 2 von 5"), darunter die Situation, groß die Frage und die Optionen mit Buchstabe und Text. Noch keine Balken | Frage und Optionen, warten | Next |
+| `voting` | wie `intro`, dazu je Option ein Balken, der live mit den Stimmen wächst, und der Anteil in ganzen Prozent (ohne Stimme 0 %). Rechts in der Kopfzeile "Stimmt jetzt auf dem Handy ab". Keine Personenzahlen | Optionen wählen, absenden, bis zum Schließen änderbar | Next schließt |
+| `closed` | nur bei Gleichstand oder ohne Stimme: wie `voting`, die Balken stehen, gleichauf liegende Optionen tragen "Gleichstand". Rechts in der Kopfzeile "Die Moderation entscheidet" | eigene Stimme ("Deine Stimme" mit Buchstabe und Titel oder "Du hast nicht abgestimmt."), "Schau auf die Leinwand, dort siehst du den Verlauf." | Override, danach direkt `revealed` |
+| `revealed` (Verlauf) | Kopfzeile wie `intro`. Links in einem Drittel das Ergebnis: Frage, alle Optionen mit Endstand in Prozent, die gewählte Option hervorgehoben und mit "Entscheidung" markiert. Rechts groß das Verlaufsdiagramm mit dem Punkt der Runde (die Linie wächst aus dem alten Punkt heraus), die aktuellen Werte stehen am Linienende. Die Wirkung steht nicht in Worten da, keine Veränderungen, keine Spätfolgen. In der Proberunde bleibt das Diagramm im Startzustand, darüber steht "Proberunde, zählt nicht" | wie `closed` | Next ("Nächste Runde", nach der letzten Runde "Bilanz zeigen"; mit `showReactions: true` "Reaktion zeigen") |
 | `reaction` | nur mit `showReactions: true`: wie `revealed`, der Text-Baustein erscheint auf dem Beamer nicht. Fehlt er, wird die Phase übersprungen. | wie `closed` | Next |
 | `final` | Ende (Titel und Text), Verlauf, Endstand mit Veränderung seit Start, "Eure Entscheidungen": pro gewerteter Runde Nummer, Buchstabe und Titel der gewählten Option, übersprungene Runden als "übersprungen", ohne Proberunde | "Danke fürs Mitspielen", Ende, Veränderung seit Start, "Eure Entscheidungen" | Reset |
 
@@ -122,7 +122,7 @@ Aktionen der Moderation: `next`, `back` (eine Phase zurück, ohne Stimmen zu lö
 
 `clearParticipants` leert das Namensarchiv (Abschnitt 9) bis auf die Beigetretenen des laufenden Durchgangs. Damit räumt die Moderation vor dem ersten Workshop Testeinträge weg.
 
-Die Moderations-Seite `/control` zeigt links Stand, Weiter und Zurück, die Stimmen und ab Spielstart dasselbe Verlaufsdiagramm wie der Beamer (gleiche Daten aus `history` und `kpis`). Unter 700 px Breite steht das Diagramm am Ende der Seite. Rechts stehen Eingreifen, Kennzahlen und Session:
+Die Moderations-Seite `/control` zeigt links Stand, Weiter und Zurück, die Stimmen und ab Spielstart dasselbe Verlaufsdiagramm wie der Beamer (gleiche Daten aus `history` und `kpis`). Rechts stehen Eingreifen, Kennzahlen und Session:
 
 - Immer sichtbar sind der Code und als große Zahl, wie viele im laufenden Durchgang beigetreten sind.
 - "Namen anzeigen" klappt die Namensliste aller Durchgänge auf (anfangs zugeklappt). Sie zeigt Code, Spielernummer, Vorname und Uhrzeit des Beitritts, gruppiert nach Code mit einer Zwischenzeile wie "K7Q2X · 23 Personen · läuft gerade". Der laufende Code steht oben, die Liste aktualisiert sich live und scrollt innen.
@@ -130,7 +130,11 @@ Die Moderations-Seite `/control` zeigt links Stand, Weiter und Zurück, die Stim
 - "Namensliste leeren" schickt nach einer Rückfrage auf der Seite `clearParticipants`.
 - "Neuer Durchgang (Reset)" öffnet eine Ebene über der Seite: "Spiel zurücksetzen. Auch den QR-Code ändern?" mit "Ja, neuer QR-Code" (`newCode: true`), "Nein, QR-Code behalten" (`newCode: false`) und "Abbrechen". Der Fokus steht auf Abbrechen, Escape schließt.
 
-Pfeil rechts und Leertaste lösen Weiter aus, Pfeil links Zurück, außer solange eine Rückfrage offen ist oder ein Eingabefeld den Fokus hat.
+Pfeil rechts und Leertaste lösen Weiter aus, Pfeil links Zurück, außer solange eine Rückfrage offen ist oder ein Eingabefeld den Fokus hat. Der Hinweis "Pfeil rechts oder Leertaste" im Knopf erscheint nur auf Geräten mit Maus und Tastatur.
+
+Die Moderation hat das Handy in der Hand. Unter 700 px Breite ist die Seite deshalb für den Daumen gebaut. Oben stehen Runde und Phase in einer Zeile, die Frage (höchstens zwei Zeilen) und der Rundenfortschritt, darunter die Stimmen. Weiter und ein schmales Zurück stehen in einer festen Leiste am unteren Rand über der Fußzeile. Weiter ist dort mindestens 72 px hoch und immer ohne Scrollen erreichbar, nur der Inhalt darüber scrollt. Bei Gleichstand oder ohne Stimme rückt "Option festlegen" mit großen Tasten je Option direkt unter die Stimmen, als nächster Schritt markiert. Alles Weitere steht in aufklappbaren Abschnitten, die anfangs zu sind: "Verlauf", "Eingreifen", "Session und Namen" und "Neuer Durchgang (Reset)". Auf dem Laptop bleibt alles offen in zwei Spalten.
+
+Weiter und Zurück sperren sich nach dem Auslösen für eine halbe Sekunde. So löst ein versehentlicher Doppeltipp keine zwei Schritte aus, auch wenn der Server schneller antwortet. In einer Rückfrage zählt Bestätigen erst 0,4 Sekunden nach dem Erscheinen. Ohne Verbindung ist Weiter gesperrt und zeigt "Gesperrt, keine Verbindung".
 
 ## 7. Protokoll
 
@@ -247,10 +251,10 @@ HTTP: `GET /api/info` liefert `{ joinUrl, sessionCode, devTools }` und verlangt 
 - Designsystem der Event-Spiele: `web/public/design/kpmg-spiele.css` mit Farbvariablen, Schrift Open Sans (lokal eingebunden, Rückfall Arial), Logos `KPMG-Logo-Weiss.svg` und `KPMG-Logo-Blau.svg`. Der Leitfaden dazu liegt in `web/design-LEITFADEN.md` und wird nicht ausgeliefert. Farben nur über die Variablen.
 - Warnfarbe für verzögerte Effekte: Pink `#FD349C`.
 - Kennzahlen-Farben im Diagramm: Umsatz `#00B8F5`, Publicity `#B17DF3` (aufgehelltes Purple, reines Purple ist auf dunklem Grund zu schwach), Kundenzufriedenheit Weiß `#FFFFFF`. Jede Linie trägt am Ende ihren Namen und Wert als Beschriftung, damit sie nicht nur über die Farbe unterscheidbar ist.
-- Diagramm: Die y-Achse reicht immer fest von 0 bis 100 und trägt Zahlen in Zehnerschritten. Die Linien laufen als weiche Kurven.
-- Die Stimmen sieht nur die Moderation. Beamer und Handy zeigen weder Balken noch Anteile oder Personenzahlen, auch nicht, wofür die Gruppe entschieden hat; das Handy zeigt nach dem Schließen nur die eigene Stimme. Sätze wie "9 von 12 haben abgestimmt" oder "12 Stimmen" gibt es dort nicht. Die Lobby sagt nur "Noch niemand dabei" oder "Die Ersten sind dabei". Die Auflösung, also Ende und Entscheidungen, gibt es erst in der Bilanz.
+- Diagramm: Die y-Achse reicht immer fest von 0 bis 100 und trägt Zahlen in Zehnerschritten. Die Linien laufen als weiche Kurven. Die x-Achse zeigt "Start" und "Runde 1" bis "Runde 5". Die Proberunde hat im Diagramm weder Punkt noch Spalte, auf dem Beamer und in der Moderation; die Linien beginnen beim Startpunkt mit den Startwerten. Der Punkt "Probe" bleibt in `history` (mit `practice: true`), das Diagramm lässt ihn weg.
+- Stimmenzahlen sieht nur die Moderation. Der Beamer zeigt die Stimmen als Balken mit Anteilen in ganzen Prozent, gerundet nach dem größten Rest, damit die Summe 100 ergibt. Personenzahlen zeigt er nicht. Das Handy zeigt weder Balken noch Anteile und nach dem Schließen nur die eigene Stimme. Sätze wie "9 von 12 haben abgestimmt" oder "12 Stimmen" gibt es auf Beamer und Handy nicht. Die Lobby sagt nur "Noch niemand dabei" oder "Die Ersten sind dabei". Die Auflösung, also Ende und Entscheidungen, gibt es erst in der Bilanz.
 - Jede Ansicht zeigt oben links das weiße KPMG-Logo und unten "Powered by AI Center of Excellence".
-- Beamer: Schrift mindestens 28 px bei 1920 × 1080, Überschriften deutlich größer, höchstens drei Blöcke gleichzeitig. In allen Phasen einer Runde steht dasselbe Bild: eine schlanke Kopfzeile (Runde, Frage mit Auslassung bei Überlänge, rechts ein kurzer Status) und darunter das Verlaufsdiagramm über die ganze Breite, dieselbe Grafik wie in der Moderation. Das Diagramm bleibt beim Wechsel der Phasen und Runden stehen, nur die Kopfzeile wechselt. Logo, kleiner QR-Code oben rechts und Fußzeile bleiben.
+- Beamer: Schrift mindestens 28 px bei 1920 × 1080, Überschriften deutlich größer, höchstens drei Blöcke gleichzeitig. Jede Runde hat oben eine schlanke Kopfzeile (Runde, rechts ein kurzer Status). In `intro`, `voting` und `closed` folgen Situation, Frage und Optionen; die Balken erscheinen beim Öffnen der Abstimmung an Ort und Stelle, nichts verrutscht. In `revealed` stehen links das Ergebnis und rechts das Verlaufsdiagramm, dieselbe Grafik wie in der Moderation. Lange Texte brechen um und werden bei Bedarf kleiner, abgeschnitten wird nichts. Logo, kleiner QR-Code oben rechts und Fußzeile bleiben.
 - Handy: Tippflächen mindestens 56 px hoch, alles ohne Scrollen bedienbar, Kreis mit Anfangsbuchstabe oben rechts.
 - Texte auf Deutsch, Anrede "ihr".
 - Keine Browser-Dialoge (`alert`, `confirm`, `prompt`). Rückfragen stehen in der Oberfläche.

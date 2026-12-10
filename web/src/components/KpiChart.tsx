@@ -3,17 +3,20 @@ import type { HistoryPoint, KpiView } from '@nordlicht/shared';
 import { formatValue } from '../lib/format';
 
 export interface KpiChartProps {
-  /** Punkte bis zur Runde, deren Verlauf zuletzt gezeigt wurde; jeder Punkt sitzt an der Achsenposition mit seinem label */
+  /**
+   * Punkte bis zur Runde, deren Verlauf zuletzt gezeigt wurde; jeder Punkt sitzt an der Achsenposition
+   * mit seinem label. Punkte mit practice: true (Proberunde) zeigt das Diagramm nie.
+   */
   history: HistoryPoint[];
   /** Namen, Reihenfolge und Farben der Linien (Farben --kpi-1 bis --kpi-3 aus app.css) */
   kpis: KpiView[];
-  /** Alle Beschriftungen der x-Achse von Anfang an; sonst aus totalRounds und practice gebildet */
+  /** Alle Beschriftungen der x-Achse von Anfang an; sonst "Start", "Runde 1" … "Runde <totalRounds>" */
   slots?: string[];
   /** Zahl gewerteter Runden, Standard 5 */
   totalRounds?: number;
   /**
-   * Proberunde als eigener Achsenpunkt nach "Start", Standard true. Sie steht nur im Diagramm,
-   * solange noch keine gewertete Runde einen Punkt hat; danach verschwinden Spalte und Linie.
+   * @deprecated Wird nicht mehr ausgewertet: Die Proberunde hat im Diagramm weder Punkt noch Spalte.
+   * Bleibt nur, damit bestehende Aufrufe weiter kompilieren.
    */
   practice?: boolean;
   /** Maße des Zeichenbereichs (viewBox), das SVG skaliert auf die Breite des Elternelements */
@@ -40,9 +43,8 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 // Grobe Textbreite für Open Sans, reicht für Ränder und Abstände
 const textWidth = (s: string, size: number, factor = 0.56) => s.length * size * factor;
 
-function defaultSlots(totalRounds: number, practice: boolean): string[] {
+function defaultSlots(totalRounds: number): string[] {
   const out = ['Start'];
-  if (practice) out.push('Probe');
   for (let i = 1; i <= totalRounds; i++) out.push(`Runde ${i}`);
   return out;
 }
@@ -186,7 +188,6 @@ function useReducedMotion(): boolean {
 
 interface Pt {
   label: string;
-  practice: boolean;
   values: number[];
 }
 
@@ -207,24 +208,19 @@ export function KpiChart({
   kpis,
   slots,
   totalRounds = 5,
-  practice = true,
   width = 1600,
   height = 720,
   labelSize = 56,
   axisSize = 30,
 }: KpiChartProps) {
-  // Proberunde nur, solange noch keine gewertete Runde einen Punkt hat
-  const scored = history.some((p, i) => i > 0 && !p.practice);
-  const practiceLabels = new Set(history.filter((p) => p.practice).map((p) => p.label));
-  if (practice) practiceLabels.add('Probe');
-  const shown = scored ? history.filter((p) => !p.practice) : history;
+  // Die Proberunde zählt nicht und steht deshalb nicht im Diagramm: Die Linien beginnen bei "Start"
+  const shown = history.filter((p) => !p.practice);
   const valueOf = (p: HistoryPoint | undefined, k: KpiView) => p?.values[k.key] ?? k.start;
-  const pts: Pt[] = shown.map((p) => ({ label: p.label, practice: !!p.practice, values: kpis.map((k) => valueOf(p, k)) }));
+  const pts: Pt[] = shown.map((p) => ({ label: p.label, values: kpis.map((k) => valueOf(p, k)) }));
 
   // Achse: alle vorgesehenen Punkte; Verlaufspunkte werden über ihr label zugeordnet, damit eine
   // übersprungene Runde eine Lücke lässt, statt die Punkte nach links zu schieben
-  let slotLabels = [...(slots ?? defaultSlots(totalRounds, practice && !scored))];
-  if (scored) slotLabels = slotLabels.filter((s) => !practiceLabels.has(s));
+  const slotLabels = [...(slots ?? defaultSlots(totalRounds))];
   for (const p of pts) if (!slotLabels.includes(p.label)) slotLabels.push(p.label);
   const n = Math.max(slotLabels.length, 2);
   const slotOf = pts.map((p) => slotLabels.indexOf(p.label));
@@ -337,7 +333,6 @@ export function KpiChart({
     const v = last > anchor ? curveTo(xs, vals, tipX).y : (vals[last] ?? k.start);
     return { k, i, ...c, value: v };
   });
-  const isProbe = pts[last]?.practice ?? false;
 
   // Endbeschriftungen ohne Überlappung, mit dem Linienende mitgezogen
   const minGap = labelSize * 1.05;
@@ -381,7 +376,7 @@ export function KpiChart({
           <g key={`x${i}`}>
             <line className="kc-tick" x1={xAt(i)} x2={xAt(i)} y1={yBottom} y2={yBottom + tickLen} />
             <text
-              className={`kc-x${reached ? ' ist-erreicht' : ''}${practiceLabels.has(slotLabels[i] ?? '') ? ' ist-probe' : ''}`}
+              className={`kc-x${reached ? ' ist-erreicht' : ''}`}
               x={i === 0 ? startX : xAt(i)}
               y={yBottom + axisSize * 1.5}
               textAnchor="middle"
@@ -393,15 +388,15 @@ export function KpiChart({
         );
       })}
 
-      {/* Linien je Kennzahl: ein durchgehender, weicher Pfad, auch in der Proberunde */}
+      {/* Linien je Kennzahl: ein durchgehender, weicher Pfad */}
       {lines.map(({ k, i, d }) => (
         <g key={k.key} className={`kc-reihe kc-k${(i % 3) + 1}`}>
-          {d && pts.length > 1 && <path className={`kc-linie${isProbe ? ' kc-linie-probe' : ''}`} d={d} strokeWidth={stroke} />}
-          {pts.map((p, j) =>
+          {d && pts.length > 1 && <path className="kc-linie" d={d} strokeWidth={stroke} />}
+          {pts.map((_p, j) =>
             j < last && xs[j]! <= tipX + 0.5 && !(j === 0 && sharedStart) ? (
               <circle
                 key={`p${j}`}
-                className={`kc-punkt${p.practice ? ' kc-punkt-probe' : ''}`}
+                className="kc-punkt"
                 cx={xs[j]}
                 cy={drawY[i]![j]}
                 r={dot}
@@ -422,7 +417,7 @@ export function KpiChart({
         lines.map(({ k, i, x, y }) => (
           <circle
             key={`e${k.key}`}
-            className={`kc-punkt kc-punkt-ende kc-k${(i % 3) + 1}${isProbe ? ' kc-punkt-probe' : ''}`}
+            className={`kc-punkt kc-punkt-ende kc-k${(i % 3) + 1}`}
             cx={x}
             cy={y}
             r={tipDot}

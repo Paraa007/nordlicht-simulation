@@ -14,13 +14,17 @@ export function roundStatus(s: PublicState): string | null {
   return null;
 }
 
-/** Hat das Diagramm einen Achsenpunkt "Probe"? */
-export function hasPracticeSlot(s: PublicState): boolean {
-  if (s.history.some((p) => p.practice)) return true;
-  const r = s.round;
-  if (!r) return false;
-  // Gibt es eine Proberunde, liegt jede gewertete Runde eine Position hinter ihrer Nummer
-  return r.practice || (r.number !== null && r.index === r.number);
+/**
+ * @deprecated Die Proberunde hat im Diagramm keinen Achsenpunkt mehr, die Antwort ist immer false.
+ * Bleibt nur für bestehende Aufrufe (Moderation, control/ControlChart.tsx).
+ */
+export function hasPracticeSlot(_s: PublicState): boolean {
+  return false;
+}
+
+/** Prozentanzeige der Balken: ab voting die Stimmen je Option, im intro noch keine */
+export function visibleCounts(s: PublicState) {
+  return s.phase === 'intro' ? null : (s.votes?.counts ?? null);
 }
 
 /** Zahl der gewerteten Runden, auch in lobby und final */
@@ -37,4 +41,11 @@ export function deltaClass(n: number): string {
 /** Farbklasse der Kennzahl an Position i, wie im Diagramm */
 export function kpiClass(i: number): string {
   return `kc-k${(i % 3) + 1}`;
+}
+
+/** Alles, was die Höhe von Frage und Ergebnis bestimmt; ändert es sich, wird die Schrift neu eingepasst */
+export function textKey(s: PublicState): string {
+  const r = s.round;
+  if (!r) return s.phase;
+  return [r.index, r.situation, r.question, ...r.options.map((o) => `${o.key}:${o.label}`), s.votes?.winner ?? ''].join('|');
 }

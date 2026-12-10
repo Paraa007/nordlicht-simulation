@@ -5,7 +5,7 @@ import { PasswordGate } from '../components/PasswordGate';
 import { useGame } from '../lib/useGame';
 import { fetchInfo } from '../lib/api';
 import { EmptyCorner, JoinCorner, SessionCorner } from './screen/Parts';
-import { FinalPhase, LobbyPhase, RoundPhase, WaitingView } from './screen/Phases';
+import { FinalPhase, LobbyPhase, QuestionPhase, ResultPhase, WaitingView } from './screen/Phases';
 import '../styles/screen.css';
 
 export interface ScreenViewProps {
@@ -20,19 +20,25 @@ export interface ScreenViewProps {
 export function ScreenView({ state, joinUrl, offline = false }: ScreenViewProps) {
   const { phase } = state;
 
-  // Lobby und Bilanz blenden beim Wechsel kurz ein. Alle Phasen aller Runden teilen sich einen
-  // festen Schlüssel: So bleibt das Diagramm eingehängt und animiert nur den neuen Punkt.
+  // Jeder neue Schlüssel blendet kurz ein. intro, voting und closed einer Runde teilen sich einen
+  // Schlüssel, damit die Balken beim Öffnen der Abstimmung an Ort und Stelle erscheinen und wachsen.
+  // revealed und reaction teilen sich ebenfalls einen: Das Diagramm hängt sich dort einmal ein,
+  // der neue Punkt wächst dabei aus dem vorigen heraus.
   let content: ReactNode;
   let key: string;
+  const index = state.round?.index ?? -1;
   if (phase === 'lobby') {
     content = <LobbyPhase state={state} joinUrl={joinUrl} />;
     key = 'lobby';
   } else if (phase === 'final') {
     content = <FinalPhase state={state} />;
     key = 'final';
+  } else if (phase === 'revealed' || phase === 'reaction') {
+    content = <ResultPhase state={state} />;
+    key = `verlauf-${index}`;
   } else {
-    content = <RoundPhase state={state} />;
-    key = 'runde';
+    content = <QuestionPhase state={state} />;
+    key = `frage-${index}`;
   }
 
   return (

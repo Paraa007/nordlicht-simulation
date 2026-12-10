@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeTimeline, evaluateFinal, kpiViews, parseScenario, tally, type OptionKey } from '../src/index.js';
+import { computeTimeline, evaluateFinal, kpiViews, parseScenario, percentShares, tally, type OptionKey } from '../src/index.js';
 import { rawScenario } from './load.js';
 
 const scenario = parseScenario(rawScenario());
@@ -31,6 +31,31 @@ describe('tally', () => {
     expect(tally({ A: 9, B: 3, C: 2 }, ['B', 'C'])).toEqual({ winner: 'B', tie: null });
     expect(tally({ A: 9, B: 3, C: 3 }, ['B', 'C'])).toEqual({ winner: null, tie: ['B', 'C'] });
     expect(tally({ A: 9 }, ['B', 'C'])).toEqual({ winner: null, tie: null });
+  });
+});
+
+describe('percentShares', () => {
+  it('rundet nach dem größten Rest, die Summe ist immer 100', () => {
+    expect(percentShares([7, 3, 2])).toEqual([58, 25, 17]); // 58,3 / 25 / 16,7
+    expect(percentShares([1, 1, 1])).toEqual([34, 33, 33]);
+    expect(percentShares([2, 2, 1, 1])).toEqual([33, 33, 17, 17]); // 33,3 / 33,3 / 16,7 / 16,7
+    expect(percentShares([5, 5, 2])).toEqual([42, 42, 16]);
+    expect(percentShares([12, 0, 0])).toEqual([100, 0, 0]);
+    for (const c of [[4, 4, 4], [3, 7, 2, 1], [11, 6, 5], [1, 2, 3, 4], [13, 6, 4]]) {
+      expect(percentShares(c).reduce((a, b) => a + b, 0)).toBe(100);
+    }
+  });
+
+  it('gibt bei gleichem Rest den Punkt der größeren Zahl', () => {
+    // 1/7 = 14,29 und 6/7 = 85,71: Reste 0,29 und 0,71, also ohne Gleichstand 14 / 86
+    expect(percentShares([1, 6])).toEqual([14, 86]);
+    // 1/8 und 7/8: 12,5 und 87,5, gleicher Rest, der Punkt geht an die größere Zahl
+    expect(percentShares([1, 7])).toEqual([12, 88]);
+  });
+
+  it('liefert ohne Stimmen lauter 0', () => {
+    expect(percentShares([0, 0, 0])).toEqual([0, 0, 0]);
+    expect(percentShares([])).toEqual([]);
   });
 });
 

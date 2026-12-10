@@ -22,6 +22,29 @@ export function tally(counts: Partial<Record<OptionKey, number>>, allowed: Optio
   return { winner: null, tie: leaders };
 }
 
+/**
+ * Anteile in ganzen Prozent nach dem Verfahren des größten Rests: Jede Zahl wird abgerundet, die
+ * fehlenden Prozentpunkte bekommen die größten Reste. So ergibt die Summe immer genau 100
+ * (ohne Stimmen alles 0). Bei gleichem Rest geht der Punkt an die größere Zahl, dann an die frühere Position.
+ */
+export function percentShares(counts: number[]): number[] {
+  const total = counts.reduce((a, b) => a + Math.max(0, b), 0);
+  if (total <= 0) return counts.map(() => 0);
+  const exact = counts.map((n) => (Math.max(0, n) / total) * 100);
+  const out = exact.map((x) => Math.floor(x));
+  let missing = 100 - out.reduce((a, b) => a + b, 0);
+  const order = exact
+    .map((x, i) => ({ i, rest: x - Math.floor(x), n: counts[i]! }))
+    .sort((a, b) => b.rest - a.rest || b.n - a.n || a.i - b.i);
+  for (const o of order) {
+    if (missing <= 0) break;
+    if (o.rest <= 0) continue;
+    out[o.i]!++;
+    missing--;
+  }
+  return out;
+}
+
 export interface RoundOutcome {
   index: number;               // Position in rounds[]
   id: number;
