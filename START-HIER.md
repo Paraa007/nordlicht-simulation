@@ -21,6 +21,8 @@ Im Repository liegt nur der Quellcode. Die Abhängigkeiten werden auf dem Rechne
 
 ## Erstes Einrichten
 
+Den Ordner nicht in OneDrive, Dropbox oder einen anderen Cloud-Ordner legen. Der Abgleich sperrt Dateien während der Installation und lädt tausende kleine Dateien hoch. Ein lokaler Ordner wie `C:\Users\<Name>\dev` oder `~/dev` ist richtig.
+
 ```
 git clone https://github.com/Paraa007/nordlicht-simulation.git nordlicht
 cd nordlicht
@@ -86,6 +88,8 @@ Meldet `git pull` einen Konflikt, wurde lokal etwas am Code geändert. Dann die 
 
 ## Wenn etwas hakt
 
+- **`npm ci` druckt nur seine Hilfe aus oder findet keine `package-lock.json`:** Das Terminal steht im falschen Ordner. Erst mit `cd` in den geklonten Ordner wechseln, in dem `package.json` liegt.
+- **Der Projektordner liegt in OneDrive:** Außerhalb davon neu klonen, siehe „Erstes Einrichten".
 - **`node -v` zeigt eine Version unter 20.11:** Node.js aktualisieren.
 - **`npm ci` bricht mit einem Netzwerkfehler ab:** Das Firmennetz blockiert vermutlich den Zugriff auf `registry.npmjs.org`. Proxy-Einstellungen prüfen oder ein anderes Netz nehmen.
 - **`npm ci` bricht mit `EPERM: operation not permitted` ab:** Die Umgebung, in der der Assistent Befehle ausführt, ist eingeschränkt. Den Befehl selbst in einem normalen Terminal außerhalb der Sandbox des Assistenten ausführen, im Projektordner.
