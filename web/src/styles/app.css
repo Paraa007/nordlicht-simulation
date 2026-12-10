@@ -4,6 +4,7 @@
 :root {
   --warnung: #FD349C;                       /* verzögerte Effekte (Spezifikation Abschnitt 10) */
   --warnung-flaeche: rgba(253, 52, 156, .14);
+  --warnung-wort: #FE85C4;                  /* Pink aufgehellt für kleine Schrift: 4,8:1 auf der Pink-Fläche über KPMG-Blau (Pink selbst 3,2:1) */
   --kpi-1: var(--pacific);                  /* Umsatz */
   --kpi-2: var(--hellblau);                 /* Publicity */
   --kpi-3: var(--weiss);                    /* Kundenzufriedenheit (Purple ist auf Dunkel zu schwach) */
@@ -46,10 +47,10 @@
 .shell-screen .gate { zoom: 1.75; }
 
 /* ---------- Anfangsbuchstabe ---------- */
-.initial-badge { flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--hervorhebung); color: var(--navy); font-weight: 800; line-height: 1; }
+.initial-badge { flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--hervorhebung); color: var(--navy); font-weight: 700; line-height: 1; }
 
 /* ---------- Warnfarbe ---------- */
-.ist-warnung { color: var(--warnung); }
+.ist-warnung { color: var(--warnung-wort); }
 .warnung-box { padding: var(--s3) var(--s4); border-left: 3px solid var(--warnung); background: var(--warnung-flaeche); border-radius: 0 var(--r-s) var(--r-s) 0; }
 
 /* ---------- Diagramm (KpiChart) ---------- */
@@ -57,12 +58,10 @@
 .kc-k1 { --kc: var(--kpi-1); }
 .kc-k2 { --kc: var(--kpi-2); }
 .kc-k3 { --kc: var(--kpi-3); }
-.kc-raster { stroke: var(--linie-fein); stroke-width: 1; }
 .kc-startlinie { stroke: var(--linie-mittel); stroke-width: 2; stroke-dasharray: 6 8; }
 .kc-achse, .kc-tick { stroke: var(--linie-mittel); stroke-width: 2; }
 .kc-x { fill: var(--text3); font-weight: 600; }
 .kc-x.ist-erreicht { fill: var(--text); }
-.kc-x.ist-probe { font-style: italic; }
 /* Neuer Abschnitt zeichnet sich von links nach rechts ein (pathLength = 1) */
 .kc-seg { fill: none; stroke: var(--kc); stroke-linecap: butt; stroke-dasharray: 1; stroke-dashoffset: 0; animation: kc-zeichnen var(--chart-dauer) var(--ease) both; }
 /* Probe: gestrichelt, blendet nur ein */
@@ -72,7 +71,7 @@
 .kc-punkt-neu { animation: kc-einblenden var(--dauer) var(--ease) both; animation-delay: calc(var(--chart-dauer) * .8); }
 .kc-ende { transition: transform var(--chart-dauer) var(--ease); }
 .kc-label { fill: var(--kc); }
-.kc-wert { font-weight: 800; }
+.kc-wert { font-weight: 700; }
 .kc-name { font-weight: 600; }
 @keyframes kc-zeichnen { from { stroke-dashoffset: 1; } }
 @keyframes kc-einblenden { from { opacity: 0; } }
@@ -91,13 +90,19 @@
 .vb-phone .vb-marke { font-size: var(--t-xs); }
 .vb-spur { height: var(--vb-spur); border-radius: 2px; background: var(--flaeche-2); overflow: hidden; }
 .vb-fuellung { display: block; height: 100%; background: var(--linie-stark); transition: width var(--dauer-lang) var(--ease); }
-.vb-zahl { min-width: 2ch; text-align: right; font-size: var(--vb-zahl); font-weight: 800; line-height: 1; }
+.vb-zahl { min-width: 2ch; text-align: right; font-size: var(--vb-zahl); font-weight: 700; line-height: 1; }
 .vb-zeile.ist-sieger .vb-ltr, .vb-zeile.ist-sieger .vb-fuellung { background: var(--hervorhebung); color: var(--navy); }
 .vb-zeile.ist-sieger .vb-marke { background: var(--hervorhebung); border-color: var(--hervorhebung); color: var(--navy); }
 .vb-zeile.ist-gleich .vb-fuellung { background: var(--hellblau); }
 .vb-zeile.ist-gleich .vb-marke { color: var(--hellblau); }
-.vb-zeile.ist-verloren { opacity: .55; }
-.vb-zeile.ist-aus { opacity: .35; }
+/* Gedimmt, aber lesbar: Weiß 60 % auf KPMG-Blau 5,0:1; nicht mehr wählbar 45 % (3,5:1, große Schrift) */
+.vb-zeile.ist-verloren { opacity: .6; }
+.vb-zeile.ist-aus { opacity: .45; }
+
+/* ---------- Große Zahlen: schmal und 700 wie die Kennzahl im Styleguide, gleich breite Ziffern ---------- */
+.vb-zahl, .kc-wert, .scr-zaehler-zahl, .scr-status-zahl, .scr-leiste-wert, .scr-delta-wert, .scr-folge-wert b, .scr-bilanz-wert, .vt-delta {
+  font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-variant-numeric: tabular-nums;
+}
 
 /* ---------- Platzhalter (wird mit den Seiten ersetzt) ---------- */
 .roh { margin-top: var(--s4); padding: var(--s3); font: 12px/1.4 ui-monospace, Menlo, monospace; color: var(--text2); background: var(--flaeche); border: 1px solid var(--linie-fein); border-radius: var(--r-s); white-space: pre-wrap; word-break: break-all; overflow: auto; }

@@ -4,6 +4,7 @@
 
 /* ---------- Rahmen: Shell im Handy-Modus, aber breit ---------- */
 .ctl-root { position: absolute; inset: 0; --appw: 1360px; }
+@media (min-width: 601px) { .ctl-root { --logo-hoehe: 40px; } }   /* Styleguide: Logo 40 px, bis 600 px 32 px */
 .ctl-root .shell-phone { border-left: 0; border-right: 0; }
 .ctl-root .kopf { padding-left: var(--s6); padding-right: var(--s6); border-bottom: 1px solid var(--linie-fein); }
 .ctl-root .shell-main { padding: var(--s5) var(--s6) var(--s6); }
@@ -61,7 +62,7 @@
 /* ---------- 3. Stimmen ---------- */
 .ctl-zaehlung { font-size: var(--t-m); font-weight: 700; font-variant-numeric: tabular-nums; }
 .ctl .vb-phone { --vb-ltr: 36px; --vb-text: var(--t-m); --vb-zahl: var(--t-xxl); --vb-spur: 12px; --vb-gap: var(--s4); }
-.ctl-stimmen.ist-ruhend .vb { opacity: .5; }
+.ctl-stimmen.ist-ruhend .vb { opacity: .6; }   /* 5,0:1 statt 3,9:1 */
 .ctl-stimmen.ist-ruhend .ctl-zaehlung { font-weight: 600; color: var(--text2); }
 .ctl-ergebnis { margin-top: var(--s4); font-size: var(--t-m); font-weight: 600; line-height: 1.4; }
 .ctl-ergebnis b { color: var(--hervorhebung); }

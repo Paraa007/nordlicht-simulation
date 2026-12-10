@@ -18,7 +18,7 @@
 .scr-badge-moderation { color: var(--beschriftung); }
 
 /* Buchstabe einer Option */
-.scr-ltr { flex: none; display: inline-grid; place-items: center; border-radius: var(--r-s); background: var(--flaeche-2); box-shadow: inset 0 0 0 1px var(--linie-mittel); font-weight: 800; line-height: 1; color: var(--text); }
+.scr-ltr { flex: none; display: inline-grid; place-items: center; border-radius: var(--r-s); background: var(--flaeche-2); box-shadow: inset 0 0 0 1px var(--linie-mittel); font-weight: 700; line-height: 1; color: var(--text); }
 .scr-ltr-s { width: 56px; height: 56px; font-size: 30px; }
 .scr-ltr-m { width: 76px; height: 76px; font-size: 40px; }
 .scr-ltr-l { width: 104px; height: 104px; font-size: 60px; }
@@ -40,7 +40,7 @@
 .scr-ecke-hinweis { font-size: 28px; font-weight: 600; color: var(--beschriftung); }
 .scr-ecke-offline { font-size: 28px; font-weight: 700; color: var(--falsch); }
 .scr-ecke-code { flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; }
-.scr-ecke-wert { font-size: 52px; font-weight: 800; line-height: 1; color: var(--text); }
+.scr-ecke-wert { font-size: 52px; font-weight: 700; line-height: 1; color: var(--text); }
 
 /* ---------- QR-Code ---------- */
 .scr-qr { display: block; flex: none; border-radius: var(--r-s); }
@@ -55,7 +55,7 @@
 .scr-leiste-titel { font-size: 28px; font-weight: 600; color: var(--beschriftung); }
 .scr-leiste-kpi { display: inline-flex; align-items: center; gap: 14px; }
 .scr-leiste-name { font-weight: 600; color: var(--text2); }
-.scr-leiste-wert { font-size: 40px; font-weight: 800; }
+.scr-leiste-wert { font-size: 40px; font-weight: 700; }
 .scr-leiste-delta { font-size: 30px; font-weight: 700; }
 .scr-leiste-fuss { margin-left: auto; font-size: 28px; color: var(--text3); }
 
@@ -65,7 +65,7 @@
 .scr-lobby-titel { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 120px; line-height: 1; }
 .scr-lobby-auf { max-width: 18em; font-size: 44px; line-height: 1.3; color: var(--text2); }
 .scr-zaehler { display: flex; align-items: baseline; gap: 24px; margin-top: 24px; padding-top: 32px; border-top: 1px solid var(--linie-fein); font-size: 48px; font-weight: 600; color: var(--text2); }
-.scr-zaehler-zahl { font-size: 136px; font-weight: 800; line-height: .9; color: var(--hervorhebung); }
+.scr-zaehler-zahl { font-size: 136px; font-weight: 700; line-height: .9; color: var(--hervorhebung); }
 .scr-lobby-qr { display: grid; place-items: center; }
 
 /* ---------- Frage: intro, voting, closed ---------- */
@@ -88,7 +88,7 @@
 
 /* Balken etwas größer als der Baustein-Standard */
 .scr .vb-screen { --vb-ltr: 76px; --vb-text: 36px; --vb-zahl: 64px; --vb-spur: 30px; --vb-gap: 36px; }
-.scr .vb-ltr { font-weight: 800; }
+.scr .vb-ltr { font-weight: 700; }
 
 /* Dichte Stufen für lange Texte und vier Optionen */
 .ist-frage-lang .scr-frage { font-size: 64px; }
@@ -102,7 +102,7 @@
 .scr .ist-dicht .vb-screen { --vb-ltr: 64px; --vb-text: 32px; --vb-zahl: 56px; --vb-spur: 24px; --vb-gap: 22px; }
 
 .scr-status { font-size: 32px; font-weight: 600; line-height: 1.3; color: var(--text2); }
-.scr-status b { color: var(--text); font-weight: 800; }
+.scr-status b { color: var(--text); font-weight: 700; }
 .scr-status .scr-status-zahl { font-size: 56px; line-height: 1; color: var(--hervorhebung); }
 
 /* Ergebnis in closed */
@@ -132,11 +132,11 @@
 .scr-delta { display: flex; flex-direction: column; gap: 2px; }
 .scr-delta-name { display: inline-flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 600; line-height: 1.25; color: var(--text2); }
 .scr-delta-zeile { display: flex; align-items: baseline; gap: 18px; padding-left: 24px; }
-.scr-delta-wert { font-size: 64px; font-weight: 800; line-height: 1.05; }
+.scr-delta-wert { font-size: 64px; font-weight: 700; line-height: 1.05; }
 .scr-delta-folge { font-size: 28px; font-weight: 600; color: var(--warnung); white-space: nowrap; }
 
 /* Verzögerte Folgen: eigener Block in Pink */
-.scr-folgen { flex: none; display: flex; flex-direction: column; border-left: 8px solid var(--warnung); background: var(--warnung-flaeche); border-radius: 0 var(--r-s) var(--r-s) 0; }
+.scr-folgen { flex: none; display: flex; flex-direction: column; border-left: 4px solid var(--warnung); background: var(--warnung-flaeche); border-radius: 0 var(--r-s) var(--r-s) 0; }
 .scr-folge { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 48px; padding: 12px 32px; }
 .scr-folge + .scr-folge { border-top: 1px solid var(--linie-fein); }
 .scr-folge-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -145,14 +145,14 @@
 .scr-folge-werte { display: flex; gap: 40px; }
 .scr-folge-wert { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
 .scr-folge-name { font-size: 28px; font-weight: 600; color: var(--text2); white-space: nowrap; }
-.scr-folge-wert b { font-size: 48px; font-weight: 800; color: var(--warnung); }
+.scr-folge-wert b { font-size: 48px; font-weight: 700; color: var(--warnung); }
 
 /* ---------- reaction ---------- */
 .scr-reaktion { display: flex; flex-direction: column; justify-content: center; gap: 40px; max-width: 1500px; }
 .scr-reaktion-kopf { display: flex; flex-direction: column; gap: 16px; }
 .scr-reaktion-bezug { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; font-size: 32px; font-weight: 600; color: var(--text2); }
 .scr-reaktion-bezug .scr-ltr { width: 48px; height: 48px; font-size: 28px; }
-.scr-post { display: flex; flex-direction: column; gap: 28px; padding: 48px 56px; background: var(--flaeche); border: 1px solid var(--linie-fein); border-left: 8px solid var(--hervorhebung); border-radius: var(--r-s); }
+.scr-post { display: flex; flex-direction: column; gap: 28px; padding: 48px 56px; background: var(--flaeche); border: 1px solid var(--linie-fein); border-left: 4px solid var(--hervorhebung); border-radius: var(--r-s); }
 .scr-post-kopf { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 28px; }
 .scr-badge-art { color: var(--beschriftung); }
 .scr-post-quelle { font-size: 30px; font-weight: 600; color: var(--text2); }
@@ -177,7 +177,7 @@
 .scr-bilanz tbody td { padding-left: 24px; }
 .scr-bilanz tbody tr + tr > * { border-top: 1px solid var(--linie-fein); }
 .scr-bilanz-ihr { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: 14px; }
-.scr-bilanz-wert { font-size: 48px; font-weight: 800; }
+.scr-bilanz-wert { font-size: 48px; font-weight: 700; }
 .scr-bilanz-delta { min-width: 2.6em; font-weight: 700; }
 .scr-bilanz-best { font-size: 36px; font-weight: 700; color: var(--text2); }
 

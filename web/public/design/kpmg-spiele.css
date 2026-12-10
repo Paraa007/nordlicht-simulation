@@ -9,7 +9,7 @@
      <link rel="stylesheet" href="css/styles.css">   (nur noch spielspezifisch)
 
    Regeln: Farben nur über Variablen, keine Schatten, keine Verläufe außer der
-   Bühne, Radius 4 px (große Flächen 8 px), Linien 1 px, keine Versalien.
+   Bühne, Radius höchstens 4 px, Linien 1 px, keine Versalien.
    Kontrastwerte stehen im LEITFADEN.md, Abschnitt 3.
    ========================================================================== */
 
@@ -65,7 +65,7 @@
   --schrift:"Open Sans",Arial,sans-serif;
   --schrift-titel:"KPMG Titel","Open Sans",Arial,sans-serif;
   --titel-breite:75%;
-  --titel-gewicht:800;
+  --titel-gewicht:700;               /* Styleguide: Titel und große Zahlen 700 schmal, kein 800 */
 
   /* Bewegung: kurz und bestimmt */
   --dauer-kurz:180ms;
@@ -100,7 +100,7 @@
   --gold-bg:rgba(172,234,255,.08); --gold-line:rgba(172,234,255,.40);
   --t-xs:13px; --t-s:14px; --t-m:16px; --t-l:20px; --t-xl:26px; --t-xxl:32px;
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:40px; --s8:48px;
-  --r-s:4px; --r-m:4px; --r-l:8px;
+  --r-s:4px; --r-m:4px; --r-l:4px;   /* Styleguide: Ecken höchstens 4 px */
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
   --font:var(--schrift);
   --stage:linear-gradient(180deg,var(--buehne-oben) 0%,var(--buehne-unten) 88%);

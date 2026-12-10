@@ -131,7 +131,6 @@ export function KpiChart({
   }
 
   const startValue = kpis[0]?.start;
-  const grid = [0.25, 0.5, 0.75].map((f) => padT + f * plotH);
 
   return (
     <svg
@@ -140,15 +139,11 @@ export function KpiChart({
       role="img"
       aria-label={`Verlauf: ${kpis.map((k) => `${k.label} ${formatValue(valueOf(lastPoint, k))}`).join(', ')}`}
     >
-      {/* Raster und Achsen, ohne Zahlen an der y-Achse */}
-      {grid.map((y) => (
-        <line key={y} className="kc-raster" x1={padL} x2={padL + plotW} y1={y} y2={y} />
-      ))}
+      {/* Styleguide: keine Gitterlinien, eine dünne Achse (unten); die y-Achse trägt ohnehin keine Zahlen */}
       {startValue !== undefined && (
         // Endet am letzten Punkt, damit sie nicht durch die Endbeschriftungen läuft
         <line className="kc-startlinie" x1={padL} x2={lastPoint && last > 0 ? xOf(last) : padL + plotW} y1={yAt(startValue)} y2={yAt(startValue)} />
       )}
-      <line className="kc-achse" x1={padL} x2={padL} y1={padT} y2={padT + plotH} />
       <line className="kc-achse" x1={padL} x2={padL + plotW} y1={padT + plotH} y2={padT + plotH} />
 
       {axis.map((label, i) => (

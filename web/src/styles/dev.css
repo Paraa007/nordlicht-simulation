@@ -3,7 +3,7 @@
 
 .dev-root { position: absolute; inset: 0; overflow: auto; background: var(--stage); }
 
-.dev-kopf { display: flex; align-items: center; gap: var(--s5); min-width: 1240px; padding: var(--s2) var(--s5); border-bottom: 1px solid var(--linie-fein); }
+.dev-kopf { --logo-hoehe: 40px; display: flex; align-items: center; gap: var(--s5); min-width: 1240px; padding: var(--s2) var(--s5); border-bottom: 1px solid var(--linie-fein); }
 .dev-erklaerung { flex: 1; min-width: 0; font-size: var(--t-s); line-height: 1.4; color: var(--text2); }
 .dev-erklaerung b { color: var(--text); }
 .dev-code { flex: none; font-size: var(--t-s); color: var(--text2); }
@@ -31,5 +31,5 @@
 /* Handys rechts, drei nebeneinander, ab dem vierten in eine zweite Reihe */
 .dev-handys { flex: none; width: calc(3 * 300px + 2 * var(--s4)); display: flex; flex-wrap: wrap; gap: var(--s4); }
 .dev-handy { width: 300px; }
-.dev-handy iframe, .dev-handy .dev-leer { height: 600px; border-color: var(--linie-stark); border-radius: var(--r-l); }
+.dev-handy iframe, .dev-handy .dev-leer { height: 600px; border-color: var(--linie-stark); border-radius: var(--r-s); }
 .dev-leer { display: grid; place-items: center; padding: var(--s5); text-align: center; font-size: var(--t-s); color: var(--text3); }
