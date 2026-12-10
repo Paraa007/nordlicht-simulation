@@ -22,7 +22,7 @@ Im Repository liegt nur der Quellcode. Die Abhängigkeiten werden auf dem Rechne
 ## Erstes Einrichten
 
 ```
-git clone <REPO-URL> nordlicht
+git clone https://github.com/Paraa007/nordlicht-simulation.git nordlicht
 cd nordlicht
 npm ci
 ```
