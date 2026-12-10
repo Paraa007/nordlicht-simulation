@@ -304,15 +304,6 @@ td.null{color:var(--gedaempft);font-weight:400}
   </ul>
 </section>
 
-<section class="abschnitt" aria-labelledby="t-uebersicht">
-  <h2 id="t-uebersicht">Alle Runden auf einen Blick</h2>
-  <table class="uebersicht">
-    <caption class="sr-only">Punkte je Runde und Option</caption>
-    <colgroup><col class="c-runde"><col class="c-option">${kpis.map(() => '<col class="c-wert">').join('')}${MIT_SPAETFOLGEN ? '<col class="c-folge">' : ''}</colgroup>
-    <thead><tr><th scope="col">Runde</th><th scope="col">Option</th>${kpis.map((k) => `<th scope="col" class="num">${kopfLabel(k.label)}</th>`).join('')}${MIT_SPAETFOLGEN ? '<th scope="col">Spätfolge</th>' : ''}</tr></thead>
-${uebersichtZeilen}
-  </table>
-</section>
 
 <section class="runden-start" aria-labelledby="t-runden">
   <h2 id="t-runden">Die Runden im Einzelnen</h2>
