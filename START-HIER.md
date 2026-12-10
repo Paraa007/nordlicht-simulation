@@ -24,7 +24,7 @@ Im Repository liegt nur der Quellcode. Die Abhängigkeiten werden auf dem Rechne
 Den Ordner nicht in OneDrive, Dropbox oder einen anderen Cloud-Ordner legen. Der Abgleich sperrt Dateien während der Installation und lädt tausende kleine Dateien hoch. Ein lokaler Ordner wie `C:\Users\<Name>\dev` oder `~/dev` ist richtig.
 
 ```
-git clone https://github.com/Paraa007/nordlicht-simulation.git nordlicht
+git clone <Adresse des Repositorys> nordlicht
 cd nordlicht
 npm ci
 ```
