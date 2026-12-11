@@ -6,10 +6,18 @@ export function roundLabel(r: RoundView): string {
   return r.practice || r.number === null ? 'Proberunde' : `Runde ${r.number} von ${r.total}`;
 }
 
-/** Kurzer Status rechts in der Kopfzeile einer Runde; null, wenn es nichts zu sagen gibt */
-export function roundStatus(s: PublicState): string | null {
-  if (s.phase === 'voting') return 'Stimmt jetzt auf dem Handy ab';
-  return null;
+/**
+ * Adresse zum Abtippen aus der Beitritts-Adresse des QR-Codes: Rechner und Port plus "/vote",
+ * ohne Protokoll, ohne Session-Code und vor allem ohne das Passwort aus "#k=". null, wenn sie nicht lesbar ist.
+ */
+export function typedJoinAddress(joinUrl: string | null): string | null {
+  if (!joinUrl) return null;
+  try {
+    const u = new URL(joinUrl);
+    return `${u.host}/vote`;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -20,9 +28,9 @@ export function hasPracticeSlot(_s: PublicState): boolean {
   return false;
 }
 
-/** Prozentanzeige der Balken: in voting die Stimmen je Option, im intro noch keine */
+/** Prozentanzeige der Balken in voting: die Stimmen je Option (ohne Stimmen überall 0 %) */
 export function visibleCounts(s: PublicState) {
-  return s.phase === 'intro' ? null : (s.votes?.counts ?? null);
+  return s.votes?.counts ?? {};
 }
 
 /** Zahl der gewerteten Runden, auch in lobby und final */

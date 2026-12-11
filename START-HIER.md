@@ -66,7 +66,7 @@ Der Befehl baut Oberfläche und Server und startet auf Port 3200. Die Konsole ze
 | `http://localhost:3200/control` | Moderation. Fragt nach der PIN. |
 | `http://localhost:3200/vote?s=<Code>&dev=1` | Ein Handy zum Testen im Browser. Der Code steht auf dem Beamer. Mit `dev=2`, `dev=3` weitere Handys. |
 
-Ablauf einer Runde in der Moderation: „Abstimmung öffnen", auf den Handys abstimmen, „Abstimmung schließen". Danach zeigt der Beamer den Verlauf. Mit „Nächste Runde" geht es weiter.
+Ablauf einer Runde in der Moderation: Zuerst steht nur das Szenario auf dem Beamer. „Frage zeigen" blendet Frage und Antworten ein und öffnet zugleich die Abstimmung. Nach „Abstimmung schließen" zeigt der Beamer den Verlauf, mit „Nächste Runde" geht es weiter.
 
 Echte Handys im selben WLAN scannen den QR-Code auf dem Beamer.
 

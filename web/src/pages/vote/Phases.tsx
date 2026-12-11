@@ -1,7 +1,6 @@
 // Ruhige Phasen auf dem Handy: Lobby, Intro, nach dem Schließen, Bilanz
 import type { FinalView, KpiView, MeState, PublicState, RoundView } from '@nordlicht/shared';
 import { formatDelta, formatValue } from '../../lib/format';
-import { OptionList } from './OptionList';
 import { roundLabel } from './text';
 
 export function LobbyView({ me }: { me: MeState }) {
@@ -15,22 +14,22 @@ export function LobbyView({ me }: { me: MeState }) {
   );
 }
 
+/** intro: erst nur das Szenario. Frage und Optionen kommen mit der Abstimmung. */
 export function IntroView({ round }: { round: RoundView }) {
   return (
-    <div className="vt-phase vt-abstimmung">
+    <div className="vt-phase vt-abstimmung vt-szenario">
       <div className="vt-frage">
         <p className="vt-runde">
           <span className="cap cy">{roundLabel(round)}</span>
+          {round.practice && <span className="chip">zählt nicht</span>}
         </p>
-        <h1 className="h2" id="vt-frage">
-          {round.question}
-        </h1>
+        <h1 className="h2">{round.title}</h1>
+        <p className="vt-szenario-text">{round.situation}</p>
       </div>
-      <OptionList options={round.options} labelledBy="vt-frage" readOnly />
       <div className="vt-aktion">
         <p className="vt-warten" role="status">
           <span className="vt-punkt" aria-hidden="true" />
-          Die Abstimmung öffnet gleich.
+          Gleich kommt die Frage.
         </p>
       </div>
     </div>

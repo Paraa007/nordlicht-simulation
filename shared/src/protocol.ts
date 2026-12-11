@@ -58,6 +58,8 @@ export interface ControlState {
   counts: Partial<Record<OptionKey, number>>;
   players: { number: number; name: string }[];                                      // aktueller Durchgang
   participants: { code: string; number: number; name: string; joinedAt: string }[]; // alle Durchgänge, neueste zuerst
+  /** Zuletzt beim Reset auf dem Server gespeicherte Namensliste (Dateiname ohne Pfad, Zahl der Namen), sonst null. */
+  lastExport: { file: string; count: number } | null;
 }
 export type ControlAction =
   | { type: 'next' } | { type: 'back' } | { type: 'skipRound' }

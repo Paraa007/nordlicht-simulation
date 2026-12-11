@@ -16,6 +16,8 @@ import { Store } from './store.js';
 interface SocketData {
   device: string | null;
   code: string; // Session-Code aus dem Handshake
+  /** true: mit App-Passwort verbunden. false: nur mit Session-Code (Teilnehmer-Verbindung, keine Moderation) */
+  full: boolean;
   control: boolean;
   pinFails: number[]; // Zeitpunkte der Fehlversuche (letzte Minute)
 }
@@ -31,7 +33,11 @@ export interface AppOptions {
 const STATE_INTERVAL_MS = 250;
 const PIN_MAX_FAILS = 5;
 const PIN_WINDOW_MS = 60_000;
+/** Abgelehnte Verbindungsversuche je IP-Adresse und Minute, danach Ablehnung mit 'rate' */
+export const CONNECT_MAX_FAILS = 20;
+const CONNECT_WINDOW_MS = 60_000;
 const SPA_ROUTES = ['/vote', '/screen', '/control'];
+const MODERATION_NEEDS_PASSWORD = 'Die Moderation geht nur mit dem App-Passwort';
 const NOT_JOINED: MeState = { joined: false, name: null, number: null, vote: null };
 
 /** Liest und prüft content/scenario.json. Wirft eine Error mit deutscher Meldung. */
@@ -55,6 +61,36 @@ export function loadScenario(path: string): Scenario {
 const sha = (s: string) => createHash('sha256').update(s).digest();
 const sameSecret = (given: unknown, expected: string) =>
   typeof given === 'string' && given.length <= 256 && timingSafeEqual(sha(given), sha(expected));
+
+/** Session-Code aus dem Handshake: Leerzeichen raus, Großbuchstaben */
+export const normalizeCode = (s: unknown): string => (typeof s === 'string' ? s.replace(/\s+/g, '').toUpperCase().slice(0, 32) : '');
+
+/**
+ * Zählt abgelehnte Verbindungsversuche je IP-Adresse in festen Minutenfenstern ab dem ersten Fehlversuch.
+ * Nur im Arbeitsspeicher, je Server-Instanz.
+ */
+class ConnectLimiter {
+  private windows = new Map<string, { start: number; fails: number }>();
+
+  private current(ip: string, now: number) {
+    const w = this.windows.get(ip);
+    if (w && now - w.start < CONNECT_WINDOW_MS) return w;
+    if (w) this.windows.delete(ip);
+    return null;
+  }
+
+  blocked(ip: string, now = Date.now()): boolean {
+    return (this.current(ip, now)?.fails ?? 0) >= CONNECT_MAX_FAILS;
+  }
+
+  fail(ip: string, now = Date.now()): void {
+    const w = this.current(ip, now);
+    if (w) w.fails++;
+    else this.windows.set(ip, { start: now, fails: 1 });
+    // abgelaufene Fenster gelegentlich wegräumen
+    if (this.windows.size > 1000) for (const [k, v] of this.windows) if (now - v.start >= CONNECT_WINDOW_MS) this.windows.delete(k);
+  }
+}
 
 export function lanAddress(): string {
   for (const list of Object.values(networkInterfaces())) {
@@ -142,15 +178,30 @@ export async function createApp(config: Config, opts: AppOptions) {
     emitMeAll();
   };
 
+  // Zugang: (a) mit App-Passwort wie bisher, (b) ohne Passwort als Teilnehmer-Verbindung, wenn s der Code
+  // des laufenden Durchgangs ist und eine Geräte-Kennung mitkommt. Fehler: 'auth' (kein gültiges Passwort und
+  // kein Code), 'code' (Code unbekannt oder veraltet), 'rate' (zu viele Fehlversuche von dieser IP-Adresse).
+  const limiter = new ConnectLimiter();
   io.use((socket, next) => {
     const auth = (socket.handshake.auth ?? {}) as Record<string, unknown>;
-    if (!sameSecret(auth.k, config.appPassword)) return next(new Error('auth'));
     const device = auth.device;
     socket.data.device = typeof device === 'string' && device.length >= 1 && device.length <= 100 ? device : null;
-    socket.data.code = typeof auth.s === 'string' ? auth.s.trim().toUpperCase() : '';
+    socket.data.code = normalizeCode(auth.s);
     socket.data.control = false;
     socket.data.pinFails = [];
-    next();
+    if (sameSecret(auth.k, config.appPassword)) {
+      socket.data.full = true;
+      return next();
+    }
+    const ip = socket.handshake.address || 'unbekannt';
+    if (limiter.blocked(ip)) return next(new Error('rate'));
+    if (socket.data.code && socket.data.device && socket.data.code === session.code) {
+      socket.data.full = false;
+      return next();
+    }
+    limiter.fail(ip);
+    // Gültiger Code ohne Geräte-Kennung ist keine Teilnehmer-Verbindung: dann 'auth', nicht 'code'
+    next(new Error(socket.data.code && socket.data.code !== session.code ? 'code' : 'auth'));
   });
 
   io.on('connection', (socket) => {
@@ -200,6 +251,7 @@ export async function createApp(config: Config, opts: AppOptions) {
     }));
 
     socket.on('control:auth', guard((reply, p: { pin: string }) => {
+      if (!socket.data.full) return reply({ ok: false, error: MODERATION_NEEDS_PASSWORD });
       const now = Date.now();
       socket.data.pinFails = socket.data.pinFails.filter((t) => now - t < PIN_WINDOW_MS);
       if (socket.data.pinFails.length >= PIN_MAX_FAILS) return reply({ ok: false, error: 'Zu viele Fehlversuche, bitte eine Minute warten' });
@@ -214,6 +266,7 @@ export async function createApp(config: Config, opts: AppOptions) {
     }));
 
     socket.on('control:action', guard((reply, a: ControlAction) => {
+      if (!socket.data.full) return reply({ ok: false, error: MODERATION_NEEDS_PASSWORD });
       if (!socket.data.control) return reply({ ok: false, error: 'Nicht angemeldet, bitte PIN eingeben' });
       let r: Ack;
       if (a?.type === 'reset') {
@@ -226,6 +279,9 @@ export async function createApp(config: Config, opts: AppOptions) {
         } catch (e) {
           problem = (e as Error).message;
         }
+        // Namensliste des endenden Durchgangs sichern; ein Fehler steht im Log und hält den Reset nicht auf
+        const exported = store.exportNames(session.code, session.roster());
+        if (exported) session.lastExport = exported;
         session.reset(a.newCode, fresh);
         r = problem
           ? { ok: false, error: `Neue Session gestartet, aber scenario.json ist fehlerhaft, der bisherige Inhalt bleibt aktiv.\n${problem}` }

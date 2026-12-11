@@ -16,14 +16,14 @@ npm start                # baut Oberfläche und Server, startet auf Port 3200
 
 `npm run dev` startet den Server und Vite (Port 5273) mit Neuladen bei Änderungen. In `.env` legt `PUBLIC_BASE_URL` die Adresse im QR-Code fest, wenn die automatisch ermittelte nicht passt. `DEV_TOOLS=1` schaltet die Testseite frei, am Event bleibt der Wert auf 0.
 
-Beim Start zeigt die Konsole die Adressen im lokalen Netz. Der Spielstand liegt in `data/session.json` und überlebt einen Neustart.
+Beim Start zeigt die Konsole die Adressen im lokalen Netz. Der Spielstand liegt in `data/session.json` und überlebt einen Neustart. Bei jedem Reset legt der Server die Namensliste des endenden Durchgangs als CSV in `data/namenslisten/` ab.
 
 ## Adressen
 
 | Adresse | Wer | Zugang |
 |---|---|---|
 | `/screen` | Beamer, 16:9 | Passwort einmal über `/screen#k=<Passwort>` oder das Passwortfeld |
-| `/vote` | Handys | QR-Code auf dem Beamer, darin stecken Session-Code und Passwort |
+| `/vote` | Handys | QR-Code auf dem Beamer, darin stecken Session-Code und Passwort. Ohne QR-Code reicht der Session-Code, von Hand eingegeben |
 | `/control` | Moderation | Passwort wie oben, dazu die PIN |
 | `/dev` | Tests | nur mit `DEV_TOOLS=1`; Steuerung, Beamer und bis zu sechs Handys auf einer Seite |
 

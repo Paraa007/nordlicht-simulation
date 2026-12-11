@@ -3,10 +3,10 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { io as connect, type Socket } from 'socket.io-client';
 import type { ClientToServer, ControlAction, MeState, PublicState, ServerToClient } from '@nordlicht/shared';
-import { createApp } from '../src/app.js';
+import { CONNECT_MAX_FAILS, createApp } from '../src/app.js';
 import type { Config } from '../src/config.js';
 
 type Client = Socket<ServerToClient, ClientToServer>;
@@ -298,5 +298,241 @@ describe('Server', () => {
     expect(second.session.controlState().participants.map((p) => [p.code, p.number, p.name])).toEqual([[codeB, 1, 'Bea'], [codeA, 1, 'Ada']]);
     expect(second.session.controlState().players).toEqual([{ number: 1, name: 'Bea' }]);
     await second.close();
+  });
+});
+
+// ---- Beitritt nur mit Session-Code und Namensliste beim Reset ----
+
+type Server = Awaited<ReturnType<typeof createApp>>;
+
+async function startApp(name: string): Promise<{ srv: Server; base: string }> {
+  const srv = await createApp(config, { dataDir: join(dir, name), scenarioPath, webDist: join(dir, 'kein-dist') });
+  await srv.app.listen({ port: 0, host: '127.0.0.1' });
+  return { srv, base: `http://127.0.0.1:${(srv.app.server.address() as AddressInfo).port}` };
+}
+
+/** Verbindung mit beliebigem Handshake, auch ganz ohne Passwort */
+function open(base: string, auth: Record<string, string>): Client {
+  const c: Client = connect(base, { auth, transports: ['websocket'], forceNew: true, reconnection: false });
+  clients.push(c);
+  return c;
+}
+
+/** Fehlermeldung der abgelehnten Verbindung */
+const refused = (c: Client) =>
+  new Promise<string>((res, rej) => {
+    c.once('connect', () => rej(new Error('Verbindung wurde angenommen')));
+    c.once('connect_error', (e) => res(e.message));
+  });
+
+async function moderation(base: string): Promise<Client> {
+  const c = open(base, { k: PASSWORD, s: '', device: '' });
+  await connected(c);
+  expect(await c.emitWithAck('control:auth', { pin: '1234' })).toEqual({ ok: true });
+  return c;
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const localStamp = (d: Date) =>
+  `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`;
+
+describe('Beitritt nur mit Session-Code', () => {
+  let a: { srv: Server; base: string };
+  beforeAll(async () => {
+    a = await startApp('code');
+  });
+  afterAll(async () => {
+    await a.srv.close();
+  });
+
+  it('nur mit gültigem Code: state, me, join und vote gehen, Moderation bleibt gesperrt', async () => {
+    const ctl = await moderation(a.base);
+    const code = a.srv.session.code;
+    // Kleinschreibung und Leerzeichen sind egal, k fehlt ganz
+    const phone = open(a.base, { s: ` ${code.slice(0, 2).toLowerCase()} ${code.slice(2)} `, device: 'nur-code-1' });
+    const firstState = waitFor(phone, 'state', () => true);
+    const firstMe = waitFor(phone, 'me', () => true);
+    await connected(phone);
+    expect((await firstState).sessionCode).toBe(code);
+    expect(await firstMe).toEqual({ joined: false, name: null, number: null, vote: null });
+    const joinedMe = waitFor(phone, 'me', (m: MeState) => m.joined);
+    expect(await phone.emitWithAck('join', { name: 'Nora' })).toEqual({ ok: true });
+    expect(await joinedMe).toEqual({ joined: true, name: 'Nora', number: 1, vote: null });
+
+    // k leer zählt wie ohne Passwort
+    const second = open(a.base, { k: '', s: code, device: 'nur-code-2' });
+    await connected(second);
+    expect(await second.emitWithAck('join', { name: 'Olaf' })).toEqual({ ok: true });
+
+    // Moderation: auch mit richtiger PIN abgelehnt
+    const denied = { ok: false, error: 'Die Moderation geht nur mit dem App-Passwort' };
+    expect(await phone.emitWithAck('control:auth', { pin: '1234' })).toEqual(denied);
+    expect(await phone.emitWithAck('control:action', { type: 'next' })).toEqual(denied);
+    expect(await phone.emitWithAck('control:action', { type: 'reset', newCode: true })).toEqual(denied);
+    expect(a.srv.session.phase).toBe('lobby');
+
+    expect(await action(ctl, { type: 'next' })).toEqual({ ok: true });
+    expect(await action(ctl, { type: 'next' })).toEqual({ ok: true });
+    const votedMe = waitFor(phone, 'me', (m: MeState) => m.vote === 'C');
+    expect(await phone.emitWithAck('vote', { option: 'C' })).toEqual({ ok: true });
+    await votedMe;
+    expect(a.srv.session.controlState().counts).toEqual({ A: 0, B: 0, C: 1 });
+    // Beitrittsadresse mit Passwort bleibt geschützt
+    expect((await fetch(`${a.base}/api/info`)).status).toBe(401);
+  });
+
+  it('falscher oder veralteter Code: code; kein Code und kein Passwort: auth', async () => {
+    const ctl = await moderation(a.base);
+    expect(await refused(open(a.base, { s: 'ZZZZZ', device: 'x-1' }))).toBe('code');
+    expect(await refused(open(a.base, { k: 'falsch', s: 'ZZZZZ', device: 'x-2' }))).toBe('code');
+    expect(await refused(open(a.base, { s: '', device: 'x-3' }))).toBe('auth');
+    expect(await refused(open(a.base, {}))).toBe('auth');
+    expect(await refused(open(a.base, { k: 'falsch', s: '', device: '' }))).toBe('auth');
+    // gültiger Code ohne Geräte-Kennung ist keine Teilnehmer-Verbindung
+    expect(await refused(open(a.base, { s: a.srv.session.code, device: '' }))).toBe('auth');
+
+    const oldCode = a.srv.session.code;
+    const phone = open(a.base, { s: oldCode, device: 'alt-1' });
+    await connected(phone);
+    expect(await phone.emitWithAck('join', { name: 'Paul' })).toEqual({ ok: true });
+    const outMe = waitFor(phone, 'me', (m: MeState) => !m.joined);
+    expect(await action(ctl, { type: 'reset', newCode: true })).toEqual({ ok: true });
+    await outMe; // fliegt raus wie bisher
+    expect(await phone.emitWithAck('join', { name: 'Paul' })).toMatchObject({ ok: false });
+    phone.disconnect();
+    expect(await refused(open(a.base, { s: oldCode, device: 'alt-1' }))).toBe('code');
+    // mit Passwort bleibt ein veralteter Code eine Verbindung mit me.joined=false
+    const withKey = open(a.base, { k: PASSWORD, s: oldCode, device: 'alt-2' });
+    const staleMe = waitFor(withKey, 'me', () => true);
+    await connected(withKey);
+    expect(await staleMe).toMatchObject({ joined: false });
+  });
+
+  it(`nach ${CONNECT_MAX_FAILS} Fehlversuchen je Minute: rate, mit Passwort geht es weiter`, async () => {
+    const b = await startApp('rate');
+    try {
+      for (let i = 0; i < CONNECT_MAX_FAILS; i++) {
+        expect(await refused(open(b.base, i % 2 ? { s: 'QQQQQ', device: `r-${i}` } : {}))).toBe(i % 2 ? 'code' : 'auth');
+      }
+      expect(await refused(open(b.base, {}))).toBe('rate');
+      // auch ein richtiger Code wird in dieser Minute abgelehnt, sonst ließe er sich weiter erraten
+      expect(await refused(open(b.base, { s: b.srv.session.code, device: 'r-gut' }))).toBe('rate');
+      const ok = open(b.base, { k: PASSWORD, s: b.srv.session.code, device: 'r-gut' });
+      await connected(ok);
+      expect(ok.connected).toBe(true);
+    } finally {
+      await b.srv.close();
+    }
+  });
+});
+
+describe('Namensliste beim Reset', () => {
+  let a: { srv: Server; base: string };
+  const names = ['Jörg', '=SUMME(A1)', 'Zoë "Zo"', '-minus', '@at', '+plus', 'Ana; Lena'];
+  beforeAll(async () => {
+    a = await startApp('namen');
+  });
+  afterAll(async () => {
+    await a.srv.close();
+  });
+
+  const files = () => {
+    const d = join(dir, 'namen', 'namenslisten');
+    return existsSync(d) ? readdirSync(d).sort() : [];
+  };
+
+  it('Reset mit Namen schreibt eine CSV mit BOM, CRLF, Kopfzeile, Umlauten und Formel-Schutz', async () => {
+    const ctl = await moderation(a.base);
+    const code = a.srv.session.code;
+    for (const [i, name] of names.entries()) {
+      const p = open(a.base, { s: code, device: `n-${i}` });
+      await connected(p);
+      expect(await p.emitWithAck('join', { name })).toEqual({ ok: true });
+    }
+    expect(await action(ctl, { type: 'next' })).toEqual({ ok: true });
+    expect(files()).toEqual([]);
+
+    const t0 = new Date();
+    const seen = waitFor(ctl, 'control', (c) => c.lastExport !== null);
+    expect(await action(ctl, { type: 'reset', newCode: true })).toEqual({ ok: true });
+    const t1 = new Date();
+    const list = files();
+    expect(list).toHaveLength(1);
+    const file = list[0]!;
+    expect(file).toMatch(new RegExp(`^nordlicht-namen-${code}-\\d{4}-\\d{2}-\\d{2}_\\d{6}\\.csv$`));
+    expect([localStamp(t0), localStamp(t1)]).toContain(file.slice(`nordlicht-namen-${code}-`.length, -4));
+    expect((await seen).lastExport).toEqual({ file, count: names.length });
+    expect(a.srv.session.controlState().lastExport).toEqual({ file, count: names.length });
+
+    const bytes = readFileSync(join(dir, 'namen', 'namenslisten', file));
+    expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const text = bytes.toString('utf8').slice(1);
+    expect(text.endsWith('\r\n')).toBe(true);
+    expect(text.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/);
+    const lines = text.split('\r\n').slice(0, -1);
+    expect(lines[0]).toBe('"Code";"Nummer";"Vorname";"Beitritt"');
+    expect(lines).toHaveLength(names.length + 1);
+    expect(lines.slice(1).map((l) => l.replace(/;"[^"]*"$/, ''))).toEqual([
+      `"${code}";"1";"Jörg"`,
+      `"${code}";"2";"'=SUMME(A1)"`,
+      `"${code}";"3";"Zoë ""Zo"""`,
+      `"${code}";"4";"'-minus"`,
+      `"${code}";"5";"'@at"`,
+      `"${code}";"6";"'+plus"`,
+      `"${code}";"7";"Ana; Lena"`,
+    ]);
+    expect(lines[1]).toMatch(/;"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z"$/);
+    // Archiv bleibt unverändert bestehen
+    const archive = JSON.parse(readFileSync(join(dir, 'namen', 'teilnehmende.json'), 'utf8'));
+    expect(archive.entries.filter((e: { code: string }) => e.code === code)).toHaveLength(names.length);
+    expect(readdirSync(join(dir, 'namen', 'namenslisten')).some((f) => f.includes('.tmp'))).toBe(false);
+  });
+
+  it('Reset ohne Namen schreibt keine Datei, lastExport bleibt', async () => {
+    const ctl = await moderation(a.base);
+    const before = files();
+    const last = a.srv.session.controlState().lastExport;
+    expect(last).not.toBeNull();
+    expect(a.srv.session.controlState().players).toEqual([]);
+    expect(await action(ctl, { type: 'reset', newCode: false })).toEqual({ ok: true });
+    expect(await action(ctl, { type: 'reset', newCode: true })).toEqual({ ok: true });
+    expect(files()).toEqual(before);
+    expect(a.srv.session.controlState().lastExport).toEqual(last);
+  });
+
+  it('Reset ohne neuen Code speichert ebenfalls, der Code steht im Dateinamen', async () => {
+    const ctl = await moderation(a.base);
+    const code = a.srv.session.code;
+    const p = open(a.base, { k: PASSWORD, s: code, device: 'gleich-1' });
+    await connected(p);
+    expect(await p.emitWithAck('join', { name: 'Rita' })).toEqual({ ok: true });
+    expect(await action(ctl, { type: 'reset', newCode: false })).toEqual({ ok: true });
+    const last = a.srv.session.controlState().lastExport!;
+    expect(last.count).toBe(1);
+    expect(last.file.startsWith(`nordlicht-namen-${code}-`)).toBe(true);
+    expect(files()).toContain(last.file);
+  });
+
+  it('Schreibfehler bricht den Reset nicht ab', async () => {
+    const b = await startApp('kaputt');
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      writeFileSync(join(dir, 'kaputt', 'namenslisten'), 'Ich bin eine Datei, kein Ordner');
+      const ctl = await moderation(b.base);
+      const code = b.srv.session.code;
+      const p = open(b.base, { s: code, device: 'k-1' });
+      await connected(p);
+      expect(await p.emitWithAck('join', { name: 'Sven' })).toEqual({ ok: true });
+      expect(await action(ctl, { type: 'next' })).toEqual({ ok: true });
+      expect(await action(ctl, { type: 'reset', newCode: true })).toEqual({ ok: true });
+      expect(b.srv.session.phase).toBe('lobby');
+      expect(b.srv.session.code).not.toBe(code);
+      expect(b.srv.session.controlState().lastExport).toBeNull();
+      expect(err.mock.calls.some((c) => String(c[0]).includes('Namensliste'))).toBe(true);
+      expect(readFileSync(join(dir, 'kaputt', 'namenslisten'), 'utf8')).toBe('Ich bin eine Datei, kein Ordner');
+    } finally {
+      err.mockRestore();
+      await b.srv.close();
+    }
   });
 });

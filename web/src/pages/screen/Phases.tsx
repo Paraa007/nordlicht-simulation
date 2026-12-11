@@ -7,13 +7,14 @@ import { QrCode } from './QrCode';
 import { useFit } from './useFit';
 import { ShareRows } from '../../components/ShareRows';
 import { VoteBars } from '../../components/VoteBars';
-import { deltaClass, kpiClass, roundLabel, roundStatus, textKey, totalRounds, visibleCounts } from './text';
+import { deltaClass, kpiClass, textKey, totalRounds, typedJoinAddress, visibleCounts } from './text';
 
 /* ---------- Lobby ---------- */
 
 export function LobbyPhase({ state, joinUrl }: { state: PublicState; joinUrl: string | null }) {
   // Das Publikum sieht keine Personenzahl, nur ob schon jemand dabei ist
   const someone = state.playerCount > 0;
+  const address = typedJoinAddress(joinUrl);
   return (
     <div className="scr-lobby">
       <div className="scr-lobby-links">
@@ -26,59 +27,70 @@ export function LobbyPhase({ state, joinUrl }: { state: PublicState; joinUrl: st
       </div>
       <div className="scr-lobby-qr">
         {joinUrl ? (
-          <QrCode value={joinUrl} size={620} margin={4} />
+          <QrCode value={joinUrl} size={440} margin={4} />
         ) : (
           <div className="scr-qr scr-qr-leer scr-qr-gross">Der Code wird geladen.</div>
         )}
+        {/* Ohne Kamera: Adresse abtippen und den Session-Code eingeben (kein Passwort auf der Leinwand) */}
+        <div className="scr-lobby-code">
+          <p className="scr-lobby-code-zeile">
+            <span className="scr-lobby-code-wort">Session-Code</span>
+            <b className="scr-lobby-code-wert num">{state.sessionCode}</b>
+          </p>
+          <p className="scr-lobby-code-weg">
+            Oder {address ? <b className="scr-lobby-adresse">{address}</b> : '/vote'} öffnen und Code eingeben
+          </p>
+        </div>
       </div>
     </div>
   );
 }
 
-/* ---------- intro, voting, revealed, reaction ---------- */
+/* ---------- intro, voting, revealed, reaction ----------
+   Die Rundenangabe steht in der Kopfzeile (RoundMark in Screen.tsx). Je Phase genau eine Hauptaussage:
+   intro das Szenario, voting die Frage, revealed das Ergebnis neben dem Verlauf. */
 
-/** Kopfzeile jeder Runde: "Runde 2 von 5" bzw. "Proberunde" mit "zählt nicht", rechts ein kurzer Status */
-function RoundHeader({ state }: { state: PublicState }) {
+/** intro: nur das Szenario, groß und ruhig. Frage und Optionen kommen erst mit der Abstimmung. */
+export function ScenarioPhase({ state }: { state: PublicState }) {
   const round = state.round;
+  // Lange Texte: erst umbrechen, dann kleiner, nie abschneiden
+  const fit = useFit<HTMLDivElement>(`szenario|${textKey(state)}`);
+  if (!round) return null;
   return (
-    <header className="scr-kopfzeile">
-      {round && (
-        <p className="scr-kopfzeile-runde">
-          {roundLabel(round)}
-          {round.practice && <span className="scr-badge">zählt nicht</span>}
-        </p>
-      )}
-      <p className="scr-kopfzeile-status" aria-live="polite">
-        {roundStatus(state)}
-      </p>
-    </header>
+    <div ref={fit.ref} style={fit.style} className="scr-flaeche">
+      <section className="scr-zentriert scr-szenario" aria-labelledby="scr-t-szenario">
+        <p className="scr-bereich">Situation</p>
+        <h1 className="scr-szenario-titel" id="scr-t-szenario">
+          {round.title}
+        </h1>
+        <p className="scr-szenario-text">{round.situation}</p>
+      </section>
+    </div>
   );
 }
 
 /**
- * intro und voting: Situation, groß die Frage und darunter die Optionen. In voting wächst
- * je Option ein Balken mit dem Anteil in Prozent (keine Personenzahlen). Im intro stehen die Balken
- * schon unsichtbar da, damit beim Öffnen der Abstimmung nichts verrutscht.
+ * voting: groß die Frage, darunter die Optionen als gleich hohe Karten in einem festen Raster:
+ * Buchstabe, Text mit Balken, rechts der Anteil in Prozent (keine Personenzahlen).
  */
 export function QuestionPhase({ state }: { state: PublicState }) {
   const round = state.round;
   const counts = visibleCounts(state);
-  // Lange Texte: erst umbrechen, dann kleiner, nie abschneiden
-  const fit = useFit<HTMLDivElement>(textKey(state));
+  const fit = useFit<HTMLDivElement>(`frage|${textKey(state)}`);
+  if (!round) return null;
   return (
-    <div className="scr-runde">
-      <RoundHeader state={state} />
-      {round && (
-        <div ref={fit.ref} style={fit.style} className="scr-frage">
-          <div className="scr-frage-text">
-            <p className="scr-situation">{round.situation}</p>
-            <h1 className="scr-frage-titel">{round.question}</h1>
-          </div>
-          <div className={`scr-optionen${counts ? '' : ' ist-ohne-balken'}`}>
-            <VoteBars options={round.options} counts={counts} anzeige="prozent" />
-          </div>
+    <div ref={fit.ref} style={fit.style} className="scr-flaeche">
+      <section className="scr-zentriert scr-frage" aria-labelledby="scr-t-frage">
+        <div className="scr-frage-kopf">
+          <p className="scr-bereich">Frage · {round.title}</p>
+          <h1 className="scr-frage-titel" id="scr-t-frage">
+            {round.question}
+          </h1>
         </div>
-      )}
+        <div className="scr-optionen">
+          <VoteBars options={round.options} counts={counts} anzeige="prozent" />
+        </div>
+      </section>
     </div>
   );
 }
@@ -94,19 +106,24 @@ export function ResultPhase({ state }: { state: PublicState }) {
   // Ohne Stimmen stehen alle Anteile auf 0, die Kennzahlen bleiben
   const noVotes = !!shares && shares.every((s) => s.percent === 0);
   const practice = !!round?.practice;
-  const fit = useFit<HTMLElement>(textKey(state));
+  const fit = useFit<HTMLDivElement>(`ergebnis|${textKey(state)}`);
   return (
     <div className="scr-runde">
-      <RoundHeader state={state} />
       <div className="scr-verlauf-raster">
-        <section ref={fit.ref} style={fit.style} className="scr-ergebnis" aria-labelledby="scr-t-ergebnis">
-          <h2 className="scr-cap" id="scr-t-ergebnis">
-            Ergebnis der Abstimmung
-          </h2>
-          {round && <p className="scr-ergebnis-frage">{round.question}</p>}
-          {round && <VoteBars options={round.options} counts={null} shares={shares} anzeige="prozent" />}
-          {noVotes && <p className="scr-ergebnis-hinweis">Keine Stimmen, die Werte bleiben.</p>}
-        </section>
+        <div ref={fit.ref} style={fit.style} className="scr-flaeche scr-ergebnis-flaeche">
+          <section className="scr-zentriert scr-ergebnis" aria-labelledby="scr-t-ergebnis">
+            <p className="scr-bereich" id="scr-t-ergebnis">
+              Ergebnis der Abstimmung
+            </p>
+            {round && <h1 className="scr-ergebnis-frage">{round.question}</h1>}
+            {round && (
+              <div className="scr-optionen">
+                <VoteBars options={round.options} counts={null} shares={shares} anzeige="prozent" />
+              </div>
+            )}
+            {noVotes && <p className="scr-ergebnis-hinweis">Keine Stimmen, die Werte bleiben.</p>}
+          </section>
+        </div>
         <div className="scr-verlauf">
           <FitChart history={state.history} kpis={state.kpis} totalRounds={totalRounds(state)} labelSize={50} axisSize={30} />
           {practice && (

@@ -3,6 +3,24 @@ import type { RoundView } from '@nordlicht/shared';
 
 export const NAME_MAX = 20;
 
+/** Länge des Session-Codes, den der Server vergibt */
+export const CODE_LEN = 4;
+
+/** Antwort des Servers auf einen abgetippten Code: unbekannt oder zu viele Versuche */
+export type CodeError = 'code' | 'rate';
+
+/** Großbuchstaben, nur Buchstaben und Ziffern, höchstens CODE_LEN Zeichen */
+export function normalizeCode(raw: string): string {
+  return raw
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, CODE_LEN);
+}
+
+export function codeErrorText(error: CodeError): string {
+  return error === 'rate' ? 'Zu viele Versuche. Warte einen Moment.' : 'Diesen Code gibt es nicht. Schau auf die Leinwand.';
+}
+
 /** "Proberunde" oder "Runde 2 von 5" */
 export function roundLabel(round: RoundView): string {
   if (round.practice || round.number == null) return 'Proberunde';

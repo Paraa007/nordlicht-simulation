@@ -35,6 +35,15 @@
 .vt-beitritt { justify-content: flex-start; }
 .vt .vt-name { min-height: 56px; font-size: 18px; font-weight: 600; }
 
+/* Code-Eingabe ohne QR-Code: großes Feld, mindestens 16 px (sonst zoomt iOS beim Antippen) */
+.vt .vt-code-feld { min-height: 64px; font-size: 28px; }
+.vt-code .btn { min-height: 56px; }
+.vt-code-alt { margin: 0; }
+
+/* ---------- Szenario (intro) ---------- */
+.vt-szenario .vt-frage > * + * { margin-top: var(--s3); }
+.vt-szenario-text { font-size: var(--t-l); line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
+
 /* ---------- Frage ---------- */
 .vt-runde { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); min-height: 24px; }
 .vt-runde .cap { font-size: var(--t-s); }
@@ -117,6 +126,8 @@
   .vt .h1 { font-size: 28px; }
   .vt-frage .h2 { font-size: 21px; }
   .vt-frage > * + * { margin-top: var(--s1); }
+  .vt-szenario .vt-frage > * + * { margin-top: var(--s2); }
+  .vt-szenario-text { font-size: 18px; }
   .vt .opt { padding-top: 6px; padding-bottom: 6px; gap: 10px; font-size: 15px; line-height: 1.25; }
   .vt .opt .ltr { width: 32px; height: 32px; }
   .vt-fehler { padding-top: var(--s2); padding-bottom: var(--s2); }

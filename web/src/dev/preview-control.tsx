@@ -94,7 +94,11 @@ const ctl: ControlState = {
   counts: {},
   players,
   participants,
+  lastExport: null,
 };
+
+// Vom Server beim letzten Reset gespeicherte Namensliste
+const EXPORT: ControlState['lastExport'] = { file: 'nordlicht-namen-TDAW-2026-12-10_114210.csv', count: 10 };
 
 const votes = (v: Partial<VoteView>): VoteView => ({ total: 0, counts: null, ...v });
 
@@ -116,9 +120,15 @@ const faelle: Record<string, Fall> = {
     state: base,
     control: { ...ctl, canBack: false, canSkip: false, nextLabel: 'Proberunde starten' },
   },
+  // intro: Szenario steht oben, Weiter heißt "Frage zeigen" und öffnet zugleich die Abstimmung
   frage: {
     state: { ...inRound, phase: 'intro' },
-    control: { ...ctl, nextLabel: 'Abstimmung öffnen', counts: {} },
+    control: { ...ctl, nextLabel: 'Frage zeigen', counts: {} },
+  },
+  // Lobby mit der Zeile zur zuletzt auf dem Server gespeicherten Namensliste
+  export: {
+    state: base,
+    control: { ...ctl, canBack: false, canSkip: false, nextLabel: 'Runde 1 starten', lastExport: EXPORT },
   },
   abstimmung: {
     state: { ...inRound, phase: 'voting', votes: votes({ total: 17, counts: { A: 5, B: 9, C: 3 } }) },
@@ -231,7 +241,7 @@ const faelle: Record<string, Fall> = {
   },
   reset: {
     state: { ...inRound, phase: 'intro' },
-    control: { ...ctl, nextLabel: 'Abstimmung öffnen' },
+    control: { ...ctl, nextLabel: 'Frage zeigen', lastExport: EXPORT },
     confirm: 'reset',
   },
   fehler: {

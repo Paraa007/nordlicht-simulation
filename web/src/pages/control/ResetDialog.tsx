@@ -61,7 +61,8 @@ export function ResetDialog({ disabled, onChoose, onCancel, returnFocus }: Reset
           Spiel zurücksetzen
         </h2>
         <p className="ctl-dialog-text" id="ctl-reset-text">
-          Das Spiel geht zurück in die Lobby. Stimmen und Ergebnisse sind danach weg.
+          Das Spiel geht zurück in die Lobby. Stimmen und Ergebnisse sind danach weg. Die Namensliste wird vorher auf
+          dem Server gespeichert.
         </p>
         <p className="ctl-dialog-frage">Auch den QR-Code ändern?</p>
         <div className="ctl-dialog-wahl">
@@ -76,7 +77,7 @@ export function ResetDialog({ disabled, onChoose, onCancel, returnFocus }: Reset
               Ja, neuer QR-Code
             </button>
             <p className="ctl-wahl-hinweis" id="ctl-reset-ja">
-              Für die nächste Gruppe. Alle Handys sind draußen und scannen neu.
+              Für die nächste Gruppe. Alle Handys sind draußen und scannen neu oder geben den neuen Code ein.
             </p>
           </div>
           <div className="ctl-wahl">

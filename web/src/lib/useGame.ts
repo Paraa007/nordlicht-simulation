@@ -12,6 +12,7 @@ import type {
 } from '@nordlicht/shared';
 import {
   clearControlPin,
+  clearPassword,
   getControlPin,
   getDeviceId,
   getPassword,
@@ -21,13 +22,18 @@ import {
 } from './auth';
 
 export type Role = 'player' | 'screen' | 'control';
-export type GameStatus = 'connecting' | 'connected' | 'auth-error' | 'offline';
+/**
+ * Verbindungsstand. Nur für `player` gibt es zusätzlich:
+ * 'need-code' (kein Session-Code bekannt, keine Verbindung), 'code-error' (Server kennt den Code nicht)
+ * und 'rate-limited' (zu viele Versuche).
+ */
+export type GameStatus = 'connecting' | 'connected' | 'auth-error' | 'offline' | 'need-code' | 'code-error' | 'rate-limited';
 
 export interface Game {
   state: PublicState | null;
   me: MeState | null;
   control: ControlState | null;
-  /** 'auth-error' auch dann, wenn noch kein Passwort vorliegt */
+  /** 'auth-error' auch dann, wenn noch kein Passwort vorliegt (nur Beamer und Moderation) */
   status: GameStatus;
   hasPassword: boolean;
   join: (name: string) => Promise<Ack>;
@@ -36,6 +42,8 @@ export interface Game {
   controlAction: (action: ControlAction) => Promise<Ack>;
   /** Für PasswordGate: speichert das Passwort und verbindet neu */
   setPassword: (pw: string) => void;
+  /** Baut die Verbindung neu auf, z. B. wenn derselbe Code noch einmal eingegeben wird */
+  reconnect: () => void;
 }
 
 type GameSocket = Socket<ServerToClient, ClientToServer>;
@@ -51,26 +59,43 @@ function withAck(socket: GameSocket | null, send: (s: GameSocket, cb: AckCallbac
   });
 }
 
-/** Socket.IO-Verbindung nach Spezifikation Abschnitt 7. Nur `player` schickt Geräte-Kennung und Session-Code. */
-export function useGame(role: Role): Game {
+/**
+ * Socket.IO-Verbindung nach Spezifikation Abschnitt 7. Nur `player` schickt Geräte-Kennung und Session-Code.
+ * `player` kommt auch ohne App-Passwort hinein, wenn der Session-Code stimmt (Beitritt ohne QR-Code).
+ * `sessionCode` gilt nur für `player`; ohne Angabe kommt er aus `?s=` in der Adresse.
+ */
+export function useGame(role: Role, sessionCode?: string): Game {
+  const isPlayer = role === 'player';
+  const code = isPlayer ? (sessionCode ?? getSessionCode()) : '';
   const [password, setPw] = useState<string | null>(() => getPassword());
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<PublicState | null>(null);
   const [me, setMe] = useState<MeState | null>(null);
   const [control, setControl] = useState<ControlState | null>(null);
-  const [status, setStatus] = useState<GameStatus>(password ? 'connecting' : 'auth-error');
+  const [status, setStatus] = useState<GameStatus>(() =>
+    isPlayer ? (code ? 'connecting' : 'need-code') : password ? 'connecting' : 'auth-error',
+  );
   const socketRef = useRef<GameSocket | null>(null);
 
   useEffect(() => {
-    if (!password) {
+    if (isPlayer) {
+      // Ein anderer Code ist ein anderer Durchgang: nichts vom alten Stand stehen lassen
+      setState(null);
+      setMe(null);
+      if (!code) {
+        setStatus('need-code');
+        return;
+      }
+    } else if (!password) {
       setStatus('auth-error');
       return;
     }
     setStatus('connecting');
-    const isPlayer = role === 'player';
-    const socket: GameSocket = io({
-      auth: { k: password, s: isPlayer ? getSessionCode() : '', device: isPlayer ? getDeviceId() : '' },
-    });
+    // Ohne Passwort schickt das Handy kein k mit; der Server prüft dann Session-Code und Gerät
+    const auth = isPlayer
+      ? { ...(password ? { k: password } : {}), s: code, device: getDeviceId() }
+      : { k: password, s: '', device: '' };
+    const socket: GameSocket = io({ auth });
     socketRef.current = socket;
 
     socket.on('connect', () => {
@@ -87,14 +112,26 @@ export function useGame(role: Role): Game {
       }
     });
     socket.on('connect_error', (err) => {
-      if (err.message === 'auth') {
+      const m = err.message;
+      if (isPlayer && (m === 'code' || m === 'rate' || m === 'auth')) {
+        socket.disconnect();
+        if (m === 'auth' && password) {
+          // Gespeichertes Passwort ist veraltet: vergessen und nur mit dem Session-Code versuchen
+          clearPassword();
+          setPw(null);
+          return;
+        }
+        setStatus(m === 'rate' ? 'rate-limited' : 'code-error');
+      } else if (m === 'auth') {
         setStatus('auth-error');
         socket.disconnect();
       } else {
         setStatus('offline');
       }
     });
-    socket.on('disconnect', () => setStatus((s) => (s === 'auth-error' ? s : 'offline')));
+    socket.on('disconnect', () =>
+      setStatus((s) => (s === 'auth-error' || s === 'code-error' || s === 'rate-limited' ? s : 'offline')),
+    );
     socket.on('state', setState);
     socket.on('me', setMe);
     socket.on('control', setControl);
@@ -104,7 +141,7 @@ export function useGame(role: Role): Game {
       socket.disconnect();
       if (socketRef.current === socket) socketRef.current = null;
     };
-  }, [role, password, attempt]);
+  }, [role, isPlayer, code, password, attempt]);
 
   const join = useCallback(
     (name: string) => withAck(socketRef.current, (s, cb) => s.timeout(ACK_TIMEOUT_MS).emit('join', { name }, cb)),
@@ -129,6 +166,7 @@ export function useGame(role: Role): Game {
     setPw(pw);
     setAttempt((n) => n + 1);
   }, []);
+  const reconnect = useCallback(() => setAttempt((n) => n + 1), []);
 
-  return { state, me, control, status, hasPassword: !!password, join, vote, controlAuth, controlAction, setPassword };
+  return { state, me, control, status, hasPassword: !!password, join, vote, controlAuth, controlAction, setPassword, reconnect };
 }

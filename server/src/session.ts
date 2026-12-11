@@ -86,6 +86,8 @@ const dataSchema = z.object({
       left: roundPhase.nullable(),
     }),
   ),
+  // Zuletzt beim Reset gespeicherte Namensliste; fehlt in älteren Ständen
+  lastExport: z.object({ file: z.string().min(1).max(200), count: z.number().int().min(0) }).nullable().optional(),
 });
 export type SessionData = z.input<typeof dataSchema>;
 
@@ -95,6 +97,9 @@ export class Session {
   private round = -1; // Index in scenario.rounds; -1 in der Lobby, in final die letzte Runde
   private players = new Map<string, Player>();
   private rounds: RoundState[];
+
+  /** Zuletzt beim Reset gespeicherte Namensliste (Dateiname, Zahl der Namen); setzt der Server. */
+  lastExport: ControlState['lastExport'] = null;
 
   /** Namensarchiv über alle Durchgänge; übersteht Reset und wird getrennt gespeichert. */
   readonly archive: ParticipantArchive;
@@ -158,6 +163,13 @@ export class Session {
     if (!this.optionKeys(this.round).includes(option)) return fail('Diese Option steht nicht zur Wahl');
     r.votes[device] = option;
     return ok;
+  }
+
+  /** Beigetretene des laufenden Durchgangs mit Code, nach Spielernummer aufsteigend (für die Namensliste beim Reset). */
+  roster(): { code: string; number: number; name: string; joinedAt: string }[] {
+    return [...this.players.values()]
+      .sort((a, b) => a.number - b.number)
+      .map((p) => ({ code: this.code, number: p.number, name: p.name, joinedAt: p.joinedAt }));
   }
 
   // ---- Moderation ----
@@ -392,7 +404,7 @@ export class Session {
     const leaveLabel = this.isLast ? 'Bilanz zeigen' : 'Nächste Runde';
     const labels: Record<Phase, string> = {
       lobby: 'Spiel starten',
-      intro: 'Abstimmung öffnen',
+      intro: 'Frage zeigen', // zeigt Frage und Antworten und öffnet zugleich die Abstimmung
       voting: 'Abstimmung schließen',
       revealed: r && this.showsReaction(this.round) ? 'Reaktion zeigen' : leaveLabel,
       reaction: leaveLabel,
@@ -406,6 +418,7 @@ export class Session {
       counts: r ? this.counts(this.round) : {},
       players: [...this.players.values()].map((p) => ({ number: p.number, name: p.name })),
       participants: this.archive.list(),
+      lastExport: this.lastExport ? { ...this.lastExport } : null,
     };
   }
 
@@ -419,6 +432,7 @@ export class Session {
       round: this.round,
       players: [...this.players.values()].map((p) => ({ ...p })),
       rounds: this.rounds.map((r) => ({ votes: { ...r.votes }, skipped: r.skipped, left: r.left })),
+      lastExport: this.lastExport ? { ...this.lastExport } : null,
     };
   }
 
@@ -448,6 +462,7 @@ export class Session {
       s.archive.record(d.code, p.device, p.number, p.name, p.joinedAt);
     }
     s.rounds = d.rounds.map((r) => ({ votes: r.votes, skipped: r.skipped, left: r.left }));
+    s.lastExport = d.lastExport ?? null;
     return s;
   }
 }

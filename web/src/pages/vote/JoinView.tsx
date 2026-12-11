@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { Ack } from '@nordlicht/shared';
+import { CodeView } from './CodeView';
 import { NAME_MAX, isStaleError, joinErrorText } from './text';
 
 export interface JoinViewProps {
@@ -8,11 +9,13 @@ export interface JoinViewProps {
   stale: 'missing' | 'old' | null;
   connected: boolean;
   onJoin: (name: string) => Promise<Ack>;
+  /** Neuer Session-Code, abgetippt von der Leinwand */
+  onCode: (code: string) => void;
   initialName?: string;
   initialError?: string;
 }
 
-export function JoinView({ title, stale, connected, onJoin, initialName = '', initialError }: JoinViewProps) {
+export function JoinView({ title, stale, connected, onJoin, onCode, initialName = '', initialError }: JoinViewProps) {
   const [name, setName] = useState(initialName);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(initialError ? joinErrorText(initialError) : null);
@@ -37,22 +40,9 @@ export function JoinView({ title, stale, connected, onJoin, initialName = '', in
     else setError(joinErrorText(r.error));
   };
 
+  // Ohne gültigen Code keine Sackgasse: gleich die Code-Eingabe, beim alten Code mit Hinweis darüber
   const staleKind = stale ?? (staleByServer ? 'old' : null);
-  if (staleKind) {
-    return (
-      <div className="vt-phase vt-mitte" key="veraltet">
-        <div className="stack-l">
-          <span className="cap cy">{title}</span>
-          <h1 className="h1">{staleKind === 'old' ? 'Dieser Durchgang ist vorbei' : 'Scanne den QR-Code'}</h1>
-          <p className="lead">
-            {staleKind === 'old'
-              ? 'Scanne den neuen QR-Code auf der Leinwand, dann kannst du mitspielen.'
-              : 'Den Code zum Mitspielen findest du auf der Leinwand. Scanne ihn mit der Kamera deines Handys.'}
-          </p>
-        </div>
-      </div>
-    );
-  }
+  if (staleKind) return <CodeView stale={staleKind === 'old'} onSubmit={onCode} />;
 
   return (
     <form className="vt-phase vt-beitritt" onSubmit={submit} noValidate>

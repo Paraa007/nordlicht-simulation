@@ -4,8 +4,8 @@ import { Shell } from '../components/Shell';
 import { PasswordGate } from '../components/PasswordGate';
 import { useGame } from '../lib/useGame';
 import { fetchInfo } from '../lib/api';
-import { EmptyCorner, JoinCorner, SessionCorner } from './screen/Parts';
-import { FinalPhase, LobbyPhase, QuestionPhase, ResultPhase, WaitingView } from './screen/Phases';
+import { EmptyCorner, JoinCorner, RoundMark } from './screen/Parts';
+import { FinalPhase, LobbyPhase, QuestionPhase, ResultPhase, ScenarioPhase, WaitingView } from './screen/Phases';
 import '../styles/screen.css';
 
 export interface ScreenViewProps {
@@ -20,9 +20,8 @@ export interface ScreenViewProps {
 export function ScreenView({ state, joinUrl, offline = false }: ScreenViewProps) {
   const { phase } = state;
 
-  // Jeder neue Schlüssel blendet kurz ein. intro und voting einer Runde teilen sich einen
-  // Schlüssel, damit die Balken beim Öffnen der Abstimmung an Ort und Stelle erscheinen und wachsen.
-  // revealed und reaction teilen sich ebenfalls einen: Das Diagramm hängt sich dort einmal ein,
+  // Jeder neue Schlüssel blendet kurz ein: Szenario, Frage und Verlauf einer Runde sind drei Bilder.
+  // revealed und reaction teilen sich einen Schlüssel: Das Diagramm hängt sich dort einmal ein,
   // der neue Punkt wächst dabei aus dem vorigen heraus.
   let content: ReactNode;
   let key: string;
@@ -36,22 +35,23 @@ export function ScreenView({ state, joinUrl, offline = false }: ScreenViewProps)
   } else if (phase === 'revealed' || phase === 'reaction') {
     content = <ResultPhase state={state} />;
     key = `verlauf-${index}`;
+  } else if (phase === 'intro') {
+    content = <ScenarioPhase state={state} />;
+    key = `szenario-${index}`;
   } else {
     content = <QuestionPhase state={state} />;
     key = `frage-${index}`;
   }
 
+  // Kopfzeile: Logo, Rundenangabe als Marke, rechts klein der QR-Code. In der Lobby steht der
+  // QR-Code groß mit dem Session-Code im Inhalt, die Ecke bleibt leer.
+  const round = phase === 'lobby' || phase === 'final' ? null : state.round;
   return (
     <Shell
       variant="screen"
       className={`scr scr-${phase}`}
-      right={
-        phase === 'lobby' ? (
-          <SessionCorner code={state.sessionCode} offline={offline} />
-        ) : (
-          <JoinCorner joinUrl={joinUrl} offline={offline} />
-        )
-      }
+      mitte={round ? <RoundMark round={round} /> : undefined}
+      right={phase === 'lobby' ? <EmptyCorner offline={offline} /> : <JoinCorner joinUrl={joinUrl} offline={offline} />}
     >
       <div key={key} className="scr-phase">
         {content}

@@ -6,21 +6,27 @@ export const SCREEN_H = 1080;
 
 export interface ShellProps {
   variant: 'screen' | 'phone';
-  /** Bereich oben rechts, z. B. InitialBadge oder Session-Code */
+  /** Bereich oben rechts, z. B. InitialBadge oder QR-Code */
   right?: ReactNode;
+  /** Bereich direkt rechts neben dem Logo, z. B. die Rundenangabe auf dem Beamer */
+  mitte?: ReactNode;
   children?: ReactNode;
   className?: string;
 }
 
-function Frame({ right, children, className }: Omit<ShellProps, 'variant'>) {
+function Frame({ right, mitte, children, className }: Omit<ShellProps, 'variant'>) {
   return (
     <>
       <header className="kopf shell-kopf">
         <img className="brand-logo" src="/design/KPMG-Logo-Weiss.svg" alt="KPMG" />
+        {mitte != null && <div className="shell-mitte">{mitte}</div>}
         {right != null && <div className="shell-rechts">{right}</div>}
       </header>
       <main className={`shell-main${className ? ` ${className}` : ''}`}>{children}</main>
-      <footer className="shell-fuss">Powered by AI Center of Excellence</footer>
+      {/* Klein und durch eine dünne Linie über die Inhaltsbreite vom Rest getrennt */}
+      <footer className="shell-fuss">
+        <p className="shell-fuss-text">Powered by AI Center of Excellence</p>
+      </footer>
     </>
   );
 }

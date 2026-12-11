@@ -3,7 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Ack, MeState, OptionView, PublicState, RoundView, VoteView as Votes } from '@nordlicht/shared';
 import type { GameStatus } from '../lib/useGame';
-import { VoteView, type VotePreset } from '../pages/Vote';
+import { VoteView, type CodeEntry, type VotePreset } from '../pages/Vote';
 import { shares } from './verteilung';
 import '../styles/app.css';
 
@@ -71,6 +71,7 @@ interface Fall {
   me: MeState | null;
   status?: GameStatus;
   joinCode?: string;
+  codeEntry?: CodeEntry;
   preset?: VotePreset;
 }
 
@@ -79,6 +80,13 @@ const faelle: Record<string, Fall> = {
   'beitritt-fehler': { state: base, me: meOut, joinCode: CODE, preset: { name: 'Mia', joinError: 'name' } },
   veraltet: { state: base, me: meOut, joinCode: 'ALT1' },
   'ohne-code': { state: base, me: meOut, joinCode: '' },
+  // Beitritt ohne QR-Code: /vote ohne ?s= oder mit abgelehntem Code
+  'code-leer': { state: null, me: null, status: 'need-code', joinCode: '', codeEntry: { error: null, stale: false, busy: false } },
+  'code-fehler': { state: null, me: null, status: 'code-error', joinCode: 'K7Q9', codeEntry: { error: 'code', stale: false, busy: false } },
+  'code-zu-oft': { state: null, me: null, status: 'rate-limited', joinCode: 'K7Q9', codeEntry: { error: 'rate', stale: false, busy: false } },
+  'code-senden': { state: null, me: null, status: 'connecting', joinCode: 'K7Q2', codeEntry: { error: null, stale: false, busy: true } },
+  // Nach einem Reset mit neuem Code: Hinweis zum alten Durchgang über der Eingabe
+  'code-veraltet': { state: null, me: null, status: 'code-error', joinCode: 'ALT1', codeEntry: { error: null, stale: true, busy: false } },
   verbinden: { state: null, me: null, status: 'connecting' },
   lobby: { state: base, me: meIn() },
   intro: { state: { ...base, phase: 'intro', round: round() }, me: meIn() },
@@ -250,7 +258,9 @@ createRoot(document.getElementById('root')!).render(
         me={fall.me}
         status={fall.status ?? 'connected'}
         joinCode={fall.joinCode}
+        codeEntry={fall.codeEntry}
         preset={fall.preset}
+        onCode={(c) => console.log('Code', c)}
         onJoin={() => later({ ok: false, error: 'session' })}
         onVote={() => later({ ok: true })}
       />

@@ -17,7 +17,7 @@ export function phaseLabel(s: PublicState): string {
     case 'lobby':
       return 'Teilnehmende treten bei';
     case 'intro':
-      return 'Frage wird gezeigt';
+      return 'Szenario wird gezeigt';
     case 'voting':
       return 'Abstimmung läuft';
     case 'revealed':

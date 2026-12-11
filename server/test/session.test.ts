@@ -61,7 +61,7 @@ describe('Session', () => {
 
     act(s, 'next'); // nach der Lobby direkt Runde 1
     expect(s.publicState().round).toMatchObject({ index: 1, number: 1, practice: false, total: 5 });
-    expect(s.controlState().nextLabel).toBe('Abstimmung öffnen');
+    expect(s.controlState().nextLabel).toBe('Frage zeigen'); // intro zeigt nur das Szenario
     act(s, 'next');
     expect(s.controlState().nextLabel).toBe('Abstimmung schließen');
     expect(s.publicState().votes).toEqual({ total: 0, counts: { A: 0, B: 0, C: 0 } });
@@ -528,6 +528,25 @@ describe('Session', () => {
     const t = Session.fromJSON(sc, left);
     act(t, 'back');
     expect(t.phase).toBe('voting');
+  });
+
+  it('roster nennt die Beigetretenen nach Nummer, lastExport steht im ControlState und übersteht Speichern und Laden', () => {
+    const sc = scenario();
+    const s = withPlayers(3, sc);
+    expect(s.join('d2', 'Neuer Name').ok).toBe(true);
+    expect(s.roster().map((p) => [p.code, p.number, p.name])).toEqual([[s.code, 1, 'Name1'], [s.code, 2, 'Neuer Name'], [s.code, 3, 'Name3']]);
+    expect(typeof s.roster()[0]!.joinedAt).toBe('string');
+    expect(s.controlState().lastExport).toBeNull();
+    s.lastExport = { file: `nordlicht-namen-${s.code}-2026-12-11_101500.csv`, count: 3 };
+    expect(s.controlState().lastExport).toEqual({ file: `nordlicht-namen-${s.code}-2026-12-11_101500.csv`, count: 3 });
+    s.reset(true);
+    expect(s.roster()).toEqual([]);
+    expect(s.controlState().lastExport).toMatchObject({ count: 3 }); // Reset ändert lastExport nicht, das macht der Server
+    const copy = Session.fromJSON(sc, JSON.parse(JSON.stringify(s)));
+    expect(copy.controlState().lastExport).toEqual(s.controlState().lastExport);
+    // ältere Stände ohne lastExport laden mit null
+    const { lastExport: _drop, ...older } = JSON.parse(JSON.stringify(s));
+    expect(Session.fromJSON(sc, older).controlState().lastExport).toBeNull();
   });
 
   it('gespeicherter Stand in der abgeschalteten Proberunde wird abgelehnt (der Server startet dann frisch)', () => {

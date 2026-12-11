@@ -8,7 +8,8 @@
 .ctl-root .shell-phone { border-left: 0; border-right: 0; }
 .ctl-root .kopf { padding-left: var(--s6); padding-right: var(--s6); border-bottom: 1px solid var(--linie-fein); }
 .ctl-root .shell-main { padding: var(--s5) var(--s6) var(--s6); }
-.ctl-root .shell-fuss { padding: var(--s2) var(--s6) calc(var(--sab) + var(--s2)); font-size: var(--t-xs); border-top: 1px solid var(--linie-fein); }
+.ctl-root .shell-fuss { padding: 0 var(--s6) calc(var(--sab) + var(--s2)); font-size: 12px; }
+.ctl-root .shell-fuss-text { padding-top: 6px; }
 
 .ctl-root button { touch-action: manipulation; }   /* kein Doppeltipp-Zoom, keine Klickverzögerung */
 .ctl-kopf-rechts { display: flex; align-items: center; gap: var(--s4); min-width: 0; }
@@ -60,6 +61,8 @@
 .ctl-taste { display: none; }
 @media (hover: hover) and (pointer: fine) { .ctl-taste { display: block; } }
 .ctl-hinweis, .ctl-fehler { font-size: var(--t-m); }
+/* Unter Weiter im intro: was der Schritt zusätzlich auslöst */
+.ctl-weiter-folge { grid-column: 2; margin-top: calc(var(--s2) * -1); text-align: center; font-size: var(--t-xs); font-weight: 600; line-height: 1.3; color: var(--beschriftung); }
 .ctl-fehler { animation: fade var(--dauer) var(--ease); }
 
 /* ---------- 3. Stimmen ---------- */
@@ -103,6 +106,9 @@
 .ctl-spaet { list-style: none; display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s3); font-size: var(--t-s); line-height: 1.45; }
 
 /* ---------- 6. Session ---------- */
+/* Letzte beim Reset auf dem Server gespeicherte Namensliste: eine ruhige Zeile */
+.ctl-export { margin-bottom: var(--s3); font-size: var(--t-xs); line-height: 1.45; color: var(--text3); overflow-wrap: anywhere; }
+.ctl-export-datei { font-weight: 600; color: var(--text2); }
 .ctl-daten { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s7); }
 .ctl-daten dt { font-size: var(--t-xs); font-weight: 600; color: var(--beschriftung); }
 .ctl-daten dd { font-size: var(--t-xl); font-weight: 700; line-height: 1.2; }
@@ -186,7 +192,8 @@
 .ctl-root.ist-schmal { --logo-hoehe: 28px; }
 .ctl-root.ist-schmal .kopf { min-height: 48px; padding: calc(var(--sat) + var(--s2)) var(--s4) var(--s2); }
 .ctl-root.ist-schmal .ctl-kopf-rechts { gap: var(--s3); }
-.ctl-root.ist-schmal .shell-fuss { padding: 6px var(--s4) calc(var(--sab) + 6px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctl-root.ist-schmal .shell-fuss { padding: 0 var(--s4) calc(var(--sab) + 4px); }
+.ctl-root.ist-schmal .shell-fuss-text { padding-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ctl-root .shell-main.ctl-main-dock { padding: 0; overflow: hidden; }
 
 .ctl.ctl-handy { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: stretch; gap: var(--s4); padding: var(--s3) var(--s4) var(--s8); }
@@ -243,6 +250,7 @@
 .ctl-dock .ctl-zurueck.btn span { font-size: var(--t-l); line-height: 1; }
 .ctl-dock .ctl-weiter.btn { min-height: 72px; gap: 2px; padding: var(--s2) var(--s3); }
 .ctl-dock .ctl-weiter-text { font-size: 26px; line-height: 1.1; }
+.ctl-dock .ctl-weiter-folge { margin-top: calc(var(--s1) * -1); }
 
 /* Reset-Ebene auf kleinen Bildschirmen */
 .ist-schmal .ctl-dialog-titel { font-size: var(--t-l); }

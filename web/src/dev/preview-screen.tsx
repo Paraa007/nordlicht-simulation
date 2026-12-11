@@ -11,7 +11,7 @@ import { WaitingView } from '../pages/screen/Phases';
 import { EmptyCorner } from '../pages/screen/Parts';
 import { roundResults, shares, type Counts } from './verteilung';
 
-const JOIN = 'http://192.168.178.24:3200/vote?s=K7M2QX#k=beispiel-passwort';
+const JOIN = 'http://192.168.178.24:3200/vote?s=K7M2#k=beispiel-passwort';
 const KPI_DEF = [
   { key: 'U', label: 'Umsatz' },
   { key: 'P', label: 'Publicity' },
@@ -94,7 +94,7 @@ function votes(p: { counts: VoteView['counts'] }, _options: OptionView[]): VoteV
 
 function base(p: Partial<PublicState>): PublicState {
   return {
-    sessionCode: 'K7M2QX',
+    sessionCode: 'K7M2',
     title: 'Mini-Mandat Nordlicht',
     client: 'Nordlicht GmbH',
     phase: 'lobby',
@@ -137,6 +137,20 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
   voting: {
     state: base({ phase: 'voting', round: R1, history: [H_START, H_PROBE], votes: votes({ counts: { A: 9, B: 4, C: 7 } }, R1.options) }),
   },
+  // Längste denkbare Frage mit vier langen Optionen
+  'voting-lang': {
+    state: base({
+      phase: 'voting',
+      round: R_LANG,
+      kpis: kpis(P4),
+      history: hist(P1, P2, P3, P4),
+      votes: votes({ counts: { A: 3, B: 11, C: 2, D: 5 } }, R_LANG.options),
+    }),
+  },
+  'voting-probe': {
+    state: base({ phase: 'voting', round: R0, votes: votes({ counts: { A: 100, B: 0, C: 0 } }, R0.options) }),
+  },
+  'lobby-offline': { state: base({}), offline: true },
   'voting-ohne-stimme': {
     state: base({ phase: 'voting', round: R1, history: [H_START, H_PROBE], votes: votes({ counts: OHNE }, R1.options) }),
   },

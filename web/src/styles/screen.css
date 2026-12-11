@@ -1,18 +1,21 @@
 /* Beamer-Ansicht /screen.
-   Alle Maße in Leinwand-Pixeln (1920 × 1080), Schrift mindestens 28 px, höchstens drei Blöcke.
+   Alle Maße in Leinwand-Pixeln (1920 × 1080), Schrift mindestens 28 px (außer der Fußzeile), höchstens drei Blöcke.
+   Ordnung in jeder Runde: feste Kopfzeile (Logo, Rundenangabe, klein der QR-Code), darunter genau eine
+   Hauptaussage (intro: Szenario, voting: Frage, revealed: Ergebnis neben dem Verlauf), dann die Fußzeile.
    Farben nur über Variablen aus kpmg-spiele.css und app.css. Keine Schatten, Radius 4 px. */
 
 /* ---------- Rahmen ---------- */
-.shell-screen .shell-main.scr { padding: 20px 80px 28px; gap: 24px; }
+.shell-screen .shell-main.scr { padding: 48px 80px; gap: 24px; }
 .scr-phase { flex: 1; min-height: 0; display: flex; flex-direction: column; animation: scr-rein var(--dauer-lang) var(--ease) both; }
 .scr-phase > * { flex: 1; min-height: 0; }
 @keyframes scr-rein { from { opacity: 0; transform: translateY(14px); } }
 
 /* ---------- Gemeinsame Typografie ---------- */
 .scr-eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; font-size: 32px; font-weight: 600; line-height: 1.25; color: var(--beschriftung); }
-.scr-eyebrow-trenner { width: 2px; height: 28px; background: var(--linie-mittel); }
 .scr-cap { font-size: 28px; font-weight: 600; line-height: 1.3; color: var(--beschriftung); }
 .scr-badge { display: inline-flex; align-items: center; min-height: 48px; padding: 2px 16px; border: 2px solid currentColor; border-radius: var(--r-s); font-size: 28px; font-weight: 700; line-height: 1.2; }
+/* Kleine Bereichsmarke über der Hauptaussage: "Situation", "Frage · Angebot", "Ergebnis der Abstimmung" */
+.scr-bereich { font-size: 30px; font-weight: 600; line-height: 1.3; color: var(--beschriftung); }
 
 /* Farbmarke einer Kennzahl; die Farbe setzt .kc-k1 bis .kc-k3 aus app.css über --kc */
 .scr-marke { flex: none; display: inline-block; width: 10px; height: 32px; border-radius: 2px; background: var(--kc, var(--text3)); }
@@ -22,22 +25,23 @@
 .ist-minus { color: var(--falsch); }
 .ist-null { color: var(--text3); }
 
-/* ---------- Ecke oben rechts ---------- */
-.scr-ecke { height: 128px; display: flex; align-items: center; gap: 24px; }
-.scr-ecke-text { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
-.scr-ecke-frage { font-size: 30px; font-weight: 700; color: var(--text); }
-.scr-ecke-hinweis { font-size: 28px; font-weight: 600; color: var(--beschriftung); }
-.scr-ecke-offline { font-size: 28px; font-weight: 700; color: var(--falsch); }
-.scr-ecke-code { flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; }
-.scr-ecke-wert { font-size: 52px; font-weight: 700; line-height: 1; color: var(--text); }
+/* ---------- Kopfzeile: Rundenangabe neben dem Logo ---------- */
+.scr-rundenmarke { display: inline-flex; align-items: center; gap: 20px; white-space: nowrap; }
+.scr-rundenmarke-text { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 52px; line-height: 1; color: var(--text); }
+.scr-rundenmarke .scr-badge { color: var(--beschriftung); }
+
+/* ---------- Ecke oben rechts: klein und zurückgenommen ---------- */
+.scr-ecke { height: 112px; display: flex; align-items: center; gap: 24px; }
+.scr-ecke-frage { font-size: 28px; font-weight: 600; line-height: 1.25; color: var(--text3); }
+.scr-ecke-offline { font-size: 28px; font-weight: 700; line-height: 1.25; color: var(--falsch); }
 
 /* ---------- QR-Code ---------- */
 .scr-qr { display: block; flex: none; border-radius: var(--r-s); }
 .scr-qr-grund { fill: var(--weiss); }
 .scr-qr-punkte { fill: var(--navy); }
 .scr-qr-leer { display: grid; place-items: center; padding: 32px; text-align: center; background: var(--flaeche); box-shadow: inset 0 0 0 2px var(--linie-fein); color: var(--text3); font-size: 32px; }
-.scr-qr-klein { width: 128px; height: 128px; padding: 0; }
-.scr-qr-gross { width: 620px; height: 620px; }
+.scr-qr-klein { width: 112px; height: 112px; padding: 0; }
+.scr-qr-gross { width: 440px; height: 440px; }
 
 /* ---------- Leiste mit dem Endstand (Bilanz) ---------- */
 .scr-leiste { flex: none; display: flex; align-items: center; gap: 48px; padding-top: 20px; border-top: 1px solid var(--linie-fein); font-size: 30px; line-height: 1.2; }
@@ -56,47 +60,65 @@
 /* Ohne Personenzahl: nur ob schon jemand dabei ist */
 .scr-zaehler { margin-top: 24px; padding-top: 32px; border-top: 1px solid var(--linie-fein); font-size: 48px; font-weight: 600; line-height: 1.25; color: var(--text2); }
 .scr-zaehler.ist-dabei { color: var(--hervorhebung); }
-.scr-lobby-qr { display: grid; place-items: center; }
+/* Rechts der QR-Code, darunter der Session-Code für alle, die ohne Kamera beitreten */
+.scr-lobby-qr { width: 560px; display: flex; flex-direction: column; align-items: center; gap: 32px; }
+.scr-lobby-code { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.scr-lobby-code-zeile { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.scr-lobby-code-wort { font-size: 30px; font-weight: 600; line-height: 1.3; color: var(--beschriftung); white-space: nowrap; }
+.scr-lobby-code-wert { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 104px; line-height: 1; color: var(--text); }
+.scr-lobby-code-weg { font-size: 28px; line-height: 1.35; color: var(--text2); }
+.scr-lobby-adresse { font-weight: 700; color: var(--text); white-space: nowrap; }
 
-/* ---------- Runde: intro, voting, revealed, reaction ----------
-   Oben eine schlanke Kopfzeile. intro, voting: Frage und Optionen mit Balken.
-   revealed, reaction: links schmal das Ergebnis, rechts groß der Verlauf. */
-.scr-runde { display: flex; flex-direction: column; gap: 32px; }
-.scr-kopfzeile { flex: none; display: flex; align-items: center; gap: 24px; min-height: 72px; padding-bottom: 16px; border-bottom: 1px solid var(--linie-fein); }
-.scr-kopfzeile-runde { flex: none; display: inline-flex; align-items: center; gap: 20px; font-size: 34px; font-weight: 600; line-height: 1.2; color: var(--beschriftung); white-space: nowrap; }
-.scr-kopfzeile-runde .scr-badge { color: var(--beschriftung); }
-.scr-kopfzeile-status { flex: none; margin-left: auto; font-size: 34px; font-weight: 700; line-height: 1.2; color: var(--hervorhebung); white-space: nowrap; }
+/* ---------- Runde ----------
+   .scr-flaeche ist die Fläche, die useFit misst (--fit 1 bis 0,6). .scr-zentriert steht darin mit
+   automatischem Rand oben und unten: kurze Texte sitzen in der Mitte, lange laufen nur nach unten über
+   und werden dann kleiner (so misst useFit den Überlauf richtig). */
+.scr-flaeche { --fit: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.scr-zentriert { flex: none; margin: auto 0; display: flex; flex-direction: column; }
 
-/* Frage: Situation, Frage groß, darunter die Optionen.
-   --fit (1 bis 0,6) setzt useFit, wenn lange Texte sonst nicht in die Fläche passen; Untergrenze 28 px. */
-.scr-frage { --fit: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(48px * var(--fit)); }
-.scr-frage-text { flex: none; display: flex; flex-direction: column; gap: calc(16px * var(--fit)); }
-.scr-situation { max-width: 52em; font-size: max(28px, calc(36px * var(--fit))); line-height: 1.35; color: var(--text2); }
-.scr-frage-titel { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: calc(80px * var(--fit)); line-height: 1.05; color: var(--text); }
-.scr-optionen { flex: none; }
-.scr-optionen .vb-screen {
-  --vb-ltr: max(56px, calc(72px * var(--fit))); --vb-text: max(28px, calc(42px * var(--fit))); --vb-zahl: max(40px, calc(64px * var(--fit)));
-  --vb-spur: calc(30px * var(--fit)); --vb-gap: calc(36px * var(--fit));
+/* intro: nur das Szenario. Eine Linie in Pacific links hält Bereichsmarke, Titel und Text zusammen */
+.scr-szenario { max-width: 1520px; gap: calc(20px * var(--fit)); padding: 8px 0 8px 48px; border-left: 4px solid var(--hervorhebung); }
+.scr-szenario-titel { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: max(36px, calc(52px * var(--fit))); line-height: 1.1; color: var(--beschriftung); }
+.scr-szenario-text { margin-top: calc(8px * var(--fit)); font-size: max(30px, calc(58px * var(--fit))); line-height: 1.32; color: var(--text); }
+
+/* voting: Frage oben, darunter die Optionskarten */
+.scr-frage { gap: calc(48px * var(--fit)); }
+.scr-frage-kopf { display: flex; flex-direction: column; gap: calc(12px * var(--fit)); }
+.scr-frage-titel { max-width: 30em; font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: max(44px, calc(84px * var(--fit))); line-height: 1.05; color: var(--text); }
+
+/* Optionen als gleich hohe Karten in einem festen Raster:
+   Buchstabe in einer Kachel | Text, darunter der Balken | Anteil rechtsbündig in einer Spalte */
+.scr-optionen .vb { display: grid; grid-auto-rows: 1fr; gap: var(--vb-gap); }
+.scr-optionen .vb-zeile {
+  grid-template-columns: var(--vb-ltr) minmax(0, 1fr) var(--vb-spalte); align-items: center; column-gap: var(--vb-abstand);
+  padding: var(--vb-pad-y) var(--vb-pad-x); border-radius: var(--r-s); background: var(--flaeche); box-shadow: inset 0 0 0 1px var(--linie-fein);
 }
-/* Im intro stehen Spur und Zahl unsichtbar da und blenden beim Öffnen der Abstimmung ein */
-.scr-optionen .vb-spur, .scr-optionen .vb-zahl { transition: opacity var(--dauer-lang) var(--ease), visibility var(--dauer-lang); }
-.scr-optionen.ist-ohne-balken .vb-spur, .scr-optionen.ist-ohne-balken .vb-zahl { opacity: 0; visibility: hidden; }
+.scr-optionen .vb-label { margin-bottom: calc(var(--vb-spur) * .6); }
+.scr-optionen .vb-zahl { min-width: 0; }
+.scr-frage .scr-optionen .vb-screen {
+  --vb-ltr: max(56px, calc(72px * var(--fit))); --vb-text: max(28px, calc(40px * var(--fit))); --vb-zahl: max(40px, calc(64px * var(--fit)));
+  --vb-spur: calc(24px * var(--fit)); --vb-gap: calc(20px * var(--fit)); --vb-spalte: calc(var(--vb-zahl) * 2.2); --vb-abstand: calc(36px * var(--fit));
+  --vb-pad-y: calc(24px * var(--fit)); --vb-pad-x: calc(32px * var(--fit));
+}
 
-/* Prozentzeichen kleiner als die Zahl; Mindestbreite, damit alle Spuren gleich lang sind */
-.scr .vb-prozent .vb-zahl { min-width: 2.5em; white-space: nowrap; }
+/* Prozentzeichen kleiner als die Zahl */
+.scr .vb-prozent .vb-zahl { white-space: nowrap; }
 .scr .vb-prozent .vb-pz { font-size: .6em; font-weight: 700; }
 
-/* Verlauf: Ergebnis links (etwa ein Drittel), Diagramm rechts */
-.scr-verlauf-raster { flex: 1; min-height: 0; display: grid; grid-template-columns: 600px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 48px; }
-.scr-ergebnis { --fit: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(16px * var(--fit)); }
-.scr-ergebnis-frage { margin-bottom: calc(20px * var(--fit)); font-size: max(28px, calc(40px * var(--fit))); font-weight: 700; line-height: 1.2; color: var(--text); }
-.scr-ergebnis .vb-screen {
-  --vb-ltr: 56px; --vb-text: max(28px, calc(32px * var(--fit))); --vb-zahl: max(36px, calc(48px * var(--fit)));
-  --vb-spur: calc(20px * var(--fit)); --vb-gap: calc(28px * var(--fit));
+/* revealed: Ergebnis links (ein Drittel), Diagramm rechts; dieselben Karten, nur kleiner */
+.scr-runde { display: flex; flex-direction: column; }
+.scr-verlauf-raster { flex: 1; min-height: 0; display: grid; grid-template-columns: 640px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 56px; }
+.scr-ergebnis { gap: calc(20px * var(--fit)); }
+.scr-ergebnis-frage { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: max(32px, calc(52px * var(--fit))); line-height: 1.1; color: var(--text); }
+.scr-ergebnis .scr-optionen { margin-top: calc(12px * var(--fit)); }
+.scr-ergebnis .scr-optionen .vb-screen {
+  --vb-ltr: 52px; --vb-text: max(28px, calc(30px * var(--fit))); --vb-zahl: max(36px, calc(48px * var(--fit)));
+  --vb-spur: calc(18px * var(--fit)); --vb-gap: calc(16px * var(--fit)); --vb-spalte: calc(var(--vb-zahl) * 2.2); --vb-abstand: calc(24px * var(--fit));
+  --vb-pad-y: calc(18px * var(--fit)); --vb-pad-x: calc(20px * var(--fit));
 }
-/* Ohne Stimmen: kurzer Hinweis unter den Balken */
-.scr-ergebnis-hinweis { margin-top: calc(16px * var(--fit)); padding-top: calc(20px * var(--fit)); border-top: 1px solid var(--linie-fein); font-size: max(28px, calc(32px * var(--fit))); font-weight: 600; line-height: 1.3; color: var(--text2); }
-.scr-verlauf { position: relative; min-width: 0; min-height: 0; display: flex; padding-left: 48px; border-left: 1px solid var(--linie-fein); }
+/* Ohne Stimmen: kurzer Hinweis unter den Karten */
+.scr-ergebnis-hinweis { margin-top: calc(4px * var(--fit)); padding-top: calc(16px * var(--fit)); border-top: 1px solid var(--linie-fein); font-size: max(28px, calc(32px * var(--fit))); font-weight: 600; line-height: 1.3; color: var(--text2); }
+.scr-verlauf { position: relative; min-width: 0; min-height: 0; display: flex; padding-left: 56px; border-left: 1px solid var(--linie-fein); }
 .scr-verlauf > .scr-chart { flex: 1; }
 /* Proberunde: Hinweis über der leeren oberen Hälfte des Diagramms */
 .scr-verlauf-probe { position: absolute; top: 4%; left: 30%; right: 4%; display: flex; flex-direction: column; gap: 10px; padding: 24px 32px; border-left: 4px solid var(--hervorhebung); background: var(--flaeche); border-radius: 0 var(--r-s) var(--r-s) 0; }
@@ -133,5 +155,5 @@
 /* ---------- Bewegung ---------- */
 @media (prefers-reduced-motion: reduce) {
   .scr-phase { animation: none; }
-  .scr-optionen .vb-spur, .scr-optionen .vb-zahl, .scr .vb-fuellung { transition: none; }
+  .scr .vb-fuellung { transition: none; }
 }

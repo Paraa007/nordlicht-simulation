@@ -15,8 +15,11 @@
 // Ob die Proberunde läuft, liest das Skript aus PublicState.hasPractice (practiceRound in der Inhaltsdatei).
 // Reaktionen sind ausgeschaltet (showReactions: false), das Skript prüft, dass keine Reaktion erscheint.
 //
+// Spieler 12 tritt ohne Passwort nur mit dem Session-Code bei (Beitritt ohne QR-Code).
+//
 // Achtung: Das Skript setzt die laufende Session zurück und trägt Testnamen ins Namensarchiv ein
 // (data/teilnehmende.json). Wegräumen in /control oder mit der Aktion clearParticipants.
+// Jeder Reset legt außerdem die Namensliste des endenden Durchgangs als CSV in data/namenslisten/ ab.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -24,6 +27,8 @@ import { io } from 'socket.io-client';
 
 const HALTS = ['lobby', 'intro', 'voting', 'probe', 'revealed', 'folge', 'final'];
 const STALE = 'Diese Session ist vorbei. Bitte scannt den aktuellen QR-Code.';
+const NO_MODERATION = 'Die Moderation geht nur mit dem App-Passwort';
+const CODE_ONLY = 12; // Spieler 12 verbindet sich ohne Passwort, nur mit dem Session-Code
 const NAMES = ['Anna', 'Ben', 'Clara', 'David', 'Emma', 'Felix', 'Greta', 'Hannes', 'Ida', 'Jonas', 'Klara', 'Leon'];
 
 // ---------- Argumente und .env ----------
@@ -195,6 +200,28 @@ const expectKpis = (s, values) =>
   );
 const historyLabels = (s) => s.history.map((p) => p.label);
 
+/** Verbindung, die abgelehnt werden soll: liefert die Fehlermeldung */
+async function refusedWith(label, auth) {
+  const c = new Client(label, auth);
+  try {
+    await c.ready();
+  } catch (e) {
+    return /\((\w+)\)$/.exec(e.message)?.[1] ?? e.message;
+  } finally {
+    c.close();
+  }
+  return 'angenommen';
+}
+
+/** Dateiname der beim Reset gespeicherten Namensliste prüfen */
+async function expectExport(forCode, count) {
+  const pattern = new RegExp(`^nordlicht-namen-${forCode}-\\d{4}-\\d{2}-\\d{2}_\\d{6}\\.csv$`);
+  await ctrl.waitFor(`lastExport für ${forCode}`, (c) => pattern.test(c.control.lastExport?.file ?? ''));
+  const e = ctrl.control.lastExport;
+  check(count === undefined ? e.count >= 1 : e.count === count, `lastExport: ${count ?? 'mindestens 1'} Namen erwartet, bekommen ${e.count}`);
+  console.log(`          Namensliste gespeichert: ${e.file} (${e.count} Namen)`);
+}
+
 async function haltHere(name) {
   if (halt !== name) return;
   printResults();
@@ -308,6 +335,7 @@ const steps = [
       const c = ctrl.control;
       eq([c.canNext, c.canBack, c.canSkip, c.nextLabel, c.players.length], [true, false, false, 'Spiel starten', 0], 'ControlState in lobby');
       check(c.participants.some((p) => p.code === oldCode && p.name === 'Vorher'), 'Namensarchiv enthält das Gerät aus dem vorigen Durchgang nicht');
+      await expectExport(oldCode);
     },
   ],
   [
@@ -328,6 +356,14 @@ const steps = [
     },
   ],
   [
+    'Beitritt nur mit Session-Code: Fehler code und auth',
+    async () => {
+      eq(await refusedWith('Alter Code ohne Passwort', { k: '', s: oldCode, device: 'durchlauf-code-alt' }), 'code', 'Verbindung mit altem Code ohne Passwort');
+      eq(await refusedWith('Erfundener Code ohne Passwort', { s: 'XXXXX', device: 'durchlauf-code-x' }), 'code', 'Verbindung mit unbekanntem Code ohne Passwort');
+      eq(await refusedWith('Ohne Code und Passwort', { k: '', s: '', device: 'durchlauf-code-leer' }), 'auth', 'Verbindung ohne Code und Passwort');
+    },
+  ],
+  [
     'Lobby: 12 Spieler treten bei',
     async () => {
       const res = await fetch(`${base}/api/info`, { headers: { 'x-app-key': PASSWORD } });
@@ -339,7 +375,9 @@ const steps = [
 
       players = [];
       for (let i = 1; i <= 12; i++) {
-        const p = await new Client(`Spieler ${i}`, { k: PASSWORD, s: code, device: `durchlauf-${i}` }).ready();
+        // Spieler 12 tippt den Code von Hand ein: ohne Passwort, klein geschrieben, mit Leerzeichen
+        const auth = i === CODE_ONLY ? { k: '', s: ` ${code.slice(0, 2).toLowerCase()} ${code.slice(2)} `, device: `durchlauf-${i}` } : { k: PASSWORD, s: code, device: `durchlauf-${i}` };
+        const p = await new Client(`Spieler ${i}`, auth).ready();
         await p.waitFor('me', (c) => c.me);
         eq(p.me.joined, false, `Spieler ${i} vor dem Beitritt`);
         eq(await p.emit('join', { name: NAMES[i - 1] }), { ok: true }, `Beitritt Spieler ${i}`);
@@ -347,6 +385,10 @@ const steps = [
         eq(p.me, { joined: true, name: NAMES[i - 1], number: i, vote: null }, `me Spieler ${i}`);
         players.push(p);
       }
+      const codeOnly = players[CODE_ONLY - 1];
+      eq(await codeOnly.emit('control:auth', { pin: PIN }), { ok: false, error: NO_MODERATION }, 'control:auth nur mit Code');
+      eq(await codeOnly.emit('control:action', { type: 'next' }), { ok: false, error: NO_MODERATION }, 'control:action nur mit Code');
+      check(codeOnly.control === null, 'Verbindung nur mit Code hat ControlState bekommen');
       const r = await players[0].emit('join', { name: '' });
       check(r.ok === false && /Vornamen/.test(r.error), 'Leerer Vorname wurde nicht abgelehnt');
       await ctrl.waitFor('playerCount 12', (c) => c.state.playerCount === 12 && c.control.players.length === 12);
@@ -367,7 +409,7 @@ const steps = [
       const s = await step({ type: 'next' }, 'intro der ersten Runde', (st) => st.phase === 'intro');
       eq(s.round.index, firstIndex(), 'erste Runde nach der Lobby');
       eq([s.round.practice, s.round.number, s.round.total, s.round.options.length, s.votes], hasPractice ? [true, null, 5, 3, null] : [false, 1, 5, 3, null], 'RoundView der ersten Runde');
-      eq(ctrl.control.nextLabel, 'Abstimmung öffnen', 'nextLabel in intro');
+      eq(ctrl.control.nextLabel, 'Frage zeigen', 'nextLabel in intro');
       eq(await players[0].emit('vote', { option: 'A' }), { ok: false, error: 'Die Abstimmung ist gerade nicht offen' }, 'Stimme in intro');
       eq(historyLabels(s), ['Start'], 'Verlauf beim Start');
       await haltHere('intro');
@@ -515,6 +557,7 @@ const steps = [
       eq([s.sessionCode, s.playerCount, s.round, s.votes, s.final], [code, 12, null, null, null], 'Lobby nach Reset ohne neuen Code');
       eq(historyLabels(s), ['Start'], 'Verlauf nach Reset ohne neuen Code');
       eq(ctrl.control.players.map((p) => p.name), NAMES, 'Namensliste nach Reset ohne neuen Code');
+      await expectExport(code, 12);
       for (const [i, p] of players.entries()) {
         await p.waitFor('me nach Reset', (c) => c.state?.phase === 'lobby' && c.me?.vote === null);
         eq(p.me, { joined: true, name: NAMES[i], number: i + 1, vote: null }, `me Spieler ${i + 1} nach Reset`);

@@ -192,15 +192,18 @@ export function ControlView({
         <span className="ctl-runde">{roundLabel(state)}</span>
         <span className="ctl-phase">{phaseLabel(state)}</span>
       </div>
+      {/* intro: das Szenario steht auf dem Beamer, also hier auch; ab voting die Frage */}
       {state.round && (
         <p className="ctl-frage">
-          <b>{state.round.title}.</b> {state.round.question}
+          <b>{state.round.title}.</b> {state.phase === 'intro' ? state.round.situation : state.round.question}
         </p>
       )}
       <RoundProgress state={state} />
     </section>
   );
 
+  // Im intro zeigt Weiter die Frage und öffnet damit zugleich die Abstimmung
+  const opensVoting = state.phase === 'intro' && control.canNext;
   const buttons = (
     <div className="ctl-knopfzeile">
       <button
@@ -228,6 +231,7 @@ export function ControlView({
           </span>
         )}
       </button>
+      {opensVoting && <p className="ctl-weiter-folge">öffnet zugleich die Abstimmung</p>}
     </div>
   );
 
@@ -269,6 +273,12 @@ export function ControlView({
 
   const sessionData = (
     <>
+      {control.lastExport && (
+        <p className="ctl-export">
+          Namensliste gespeichert: <span className="ctl-export-datei">{control.lastExport.file}</span> (
+          {control.lastExport.count} {control.lastExport.count === 1 ? 'Name' : 'Namen'})
+        </p>
+      )}
       <dl className="ctl-daten">
         <div>
           <dt>Code</dt>
@@ -482,7 +492,7 @@ function VotesBlock({ state, control }: { state: PublicState; control: ControlSt
           Stimmen
         </h2>
         <span className="ctl-zaehlung">
-          {started ? castLabel(cast, state.playerCount) : 'Die Abstimmung beginnt mit Weiter.'}
+          {started ? castLabel(cast, state.playerCount) : 'Die Abstimmung öffnet, sobald die Frage gezeigt wird.'}
         </span>
       </div>
       <VoteBars options={round.options} counts={control.counts} shares={shares} size="phone" />
