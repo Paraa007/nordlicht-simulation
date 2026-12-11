@@ -1,15 +1,5 @@
 // Kleine Bausteine, die mehrere Phasen teilen
-import type { OptionKey } from '@nordlicht/shared';
 import { QrCode } from './QrCode';
-
-/** Buchstabe einer Option als Kachel (Liste der Entscheidungen in der Bilanz) */
-export function Letter({ k }: { k: OptionKey | null }) {
-  return (
-    <span className={`scr-ltr${k ? '' : ' ist-leer'}`} aria-label={k ? undefined : 'übersprungen'}>
-      {k ?? '–'}
-    </span>
-  );
-}
 
 /** Farbmarke einer Kennzahl, gleiche Farbe wie ihre Linie im Diagramm */
 export function KpiMark() {

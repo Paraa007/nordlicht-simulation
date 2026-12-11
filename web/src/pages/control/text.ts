@@ -1,11 +1,5 @@
 // Texte und kleine Rechnungen für die Moderation (/control)
-import type { ControlState, OptionKey, PublicState } from '@nordlicht/shared';
-
-/** "A und C", "A, B und D" */
-export function listKeys(keys: readonly string[]): string {
-  if (keys.length <= 1) return keys.join('');
-  return `${keys.slice(0, -1).join(', ')} und ${keys[keys.length - 1]}`;
-}
+import type { ControlState, PublicState } from '@nordlicht/shared';
 
 /** Rundenangabe: "Lobby", "Proberunde", "Runde 3 von 5", "Bilanz" */
 export function roundLabel(s: PublicState): string {
@@ -26,8 +20,6 @@ export function phaseLabel(s: PublicState): string {
       return 'Frage wird gezeigt';
     case 'voting':
       return 'Abstimmung läuft';
-    case 'closed':
-      return 'Abstimmung geschlossen';
     case 'revealed':
       return 'Verlauf';
     case 'reaction':
@@ -60,12 +52,6 @@ export function castVotes(s: PublicState, c: ControlState): number {
 /** "1 von 12 hat abgestimmt", "7 von 12 haben abgestimmt" */
 export function castLabel(cast: number, players: number): string {
   return `${cast} von ${players} ${cast === 1 ? 'hat' : 'haben'} abgestimmt`;
-}
-
-/** Gleichstand an der Spitze nach dem Schließen, sonst null */
-export function openTie(s: PublicState): OptionKey[] | null {
-  if (s.phase !== 'closed' || !s.votes || s.votes.winner) return null;
-  return s.votes.tie && s.votes.tie.length > 1 ? s.votes.tie : null;
 }
 
 const ORDINALS = ['Erstes', 'Zweites', 'Drittes', 'Viertes', 'Fünftes', 'Sechstes'];

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { ControlAction, ControlState, OptionKey, PublicState } from '@nordlicht/shared';
-import { DecisionRows } from '../components/DecisionRows';
+import type { ControlAction, ControlState, PublicState } from '@nordlicht/shared';
+import { ShareRows } from '../components/ShareRows';
 import { Shell } from '../components/Shell';
 import { PasswordGate } from '../components/PasswordGate';
 import { VoteBars } from '../components/VoteBars';
@@ -14,16 +14,7 @@ import { PinForm } from './control/PinForm';
 import { ResetDialog } from './control/ResetDialog';
 import { RoundProgress } from './control/RoundProgress';
 import { useSchmal } from './control/useSchmal';
-import {
-  ackMessage,
-  castLabel,
-  castVotes,
-  listKeys,
-  openTie,
-  phaseLabel,
-  pinMessage,
-  roundLabel,
-} from './control/text';
+import { ackMessage, castLabel, castVotes, phaseLabel, pinMessage, roundLabel } from './control/text';
 import '../styles/control.css';
 
 /** Wie lange eine Fehlerzeile stehen bleibt */
@@ -33,7 +24,7 @@ const AUTO_AUTH_MS = 3000;
 /** So lange sperren sich Weiter und Zurück nach dem Auslösen, gegen Doppeltipp */
 const STEP_LOCK_MS = 500;
 
-export type ConfirmKey = 'reset' | 'skip' | 'clear' | `override:${OptionKey}`;
+export type ConfirmKey = 'reset' | 'skip' | 'clear';
 
 /* ---------- Rahmen ---------- */
 
@@ -87,6 +78,8 @@ export interface ControlViewProps {
   initialConfirm?: ConfirmKey | null;
   /** Nur für die Vorschau: Namensliste beim Start aufgeklappt */
   initialNamesOpen?: boolean;
+  /** Nur für die Vorschau: auf dem Handy den Abschnitt „Eingreifen“ beim Start aufgeklappt */
+  initialInterveneOpen?: boolean;
 }
 
 function isTyping(el: Element | null): boolean {
@@ -104,6 +97,7 @@ export function ControlView({
   connection = 'connected',
   initialConfirm = null,
   initialNamesOpen = false,
+  initialInterveneOpen = false,
 }: ControlViewProps) {
   const schmal = useSchmal();
   const [confirm, setConfirm] = useState<ConfirmKey | null>(initialConfirm);
@@ -182,16 +176,7 @@ export function ControlView({
     );
   }
 
-  const tie = openTie(state);
-  const noVotes = state.phase === 'closed' && !state.votes?.winner && !tie;
-  let hint: string | null = null;
-  if (tie) {
-    hint = `Gleichstand zwischen ${listKeys(tie)}. Legt unter „Eingreifen“ eine Option fest, dann kommt der Verlauf.`;
-  } else if (noVotes) {
-    hint = 'Es gibt keine Stimme. Legt unter „Eingreifen“ eine Option fest oder überspringt die Runde.';
-  } else if (state.phase === 'final') {
-    hint = 'Das Spiel ist zu Ende. Für den nächsten Durchgang setzt ihr unter „Session“ zurück.';
-  }
+  const hint = state.phase === 'final' ? 'Das Spiel ist zu Ende. Für den nächsten Durchgang setzt ihr unter „Session“ zurück.' : null;
 
   /* ----- Bausteine, auf dem Laptop und auf dem Handy dieselben ----- */
 
@@ -257,58 +242,12 @@ export function ControlView({
       <VotesBlock state={state} control={control} />
     );
 
-  const optionList = (large: boolean) =>
-    state.round && (
-      <ul className={`ctl-optionen${large ? ' ist-gross' : ''}`}>
-        {state.round.options.map((o) => {
-          const key: ConfirmKey = `override:${o.key}`;
-          return (
-            <li key={o.key}>
-              {confirm === key ? (
-                <ConfirmRow
-                  question={`Option ${o.key} festlegen?`}
-                  detail={`${o.label}. ${state.phase === 'voting' ? 'Die Abstimmung wird damit geschlossen, danach kommt der Verlauf.' : 'Sie gilt dann als Entscheidung der Runde, danach kommt der Verlauf.'}`}
-                  confirmLabel={`${o.key} festlegen`}
-                  disabled={locked || !control.canOverride}
-                  onConfirm={() => act({ type: 'override', option: o.key })}
-                  onCancel={() => setConfirm(null)}
-                />
-              ) : (
-                <button
-                  type="button"
-                  className={`ctl-option${state.votes?.winner === o.key ? ' ist-sieger' : ''}`}
-                  onClick={() => setConfirm(key)}
-                  disabled={locked || !control.canOverride}
-                >
-                  <span className="ctl-option-ltr">{o.key}</span>
-                  <span className="ctl-option-text" title={o.label}>
-                    {o.label}
-                  </span>
-                  <span className="ctl-option-aktion">festlegen</span>
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    );
-
-  const override = (
-    <div>
-      <span className="feld-label">Option festlegen</span>
-      {optionList(false)}
-      {!control.canOverride && (
-        <p className="ctl-klein">Geht während der Abstimmung und bei Gleichstand. Im Verlauf erst mit Zurück.</p>
-      )}
-    </div>
-  );
-
   const skip = (
     <div className="ctl-gefahr">
       {confirm === 'skip' ? (
         <ConfirmRow
           question="Runde wirklich überspringen?"
-          detail="Sie bleibt ohne Entscheidung und ändert keine Kennzahl."
+          detail="Die Stimmen dieser Runde zählen dann nicht, keine Kennzahl ändert sich."
           confirmLabel="Überspringen"
           tone="gefahr"
           disabled={locked || !control.canSkip}
@@ -383,33 +322,16 @@ export function ControlView({
   /* ----- Handy: Stand oben, Weiter unten angeheftet, alles Weitere aufklappbar ----- */
 
   if (schmal) {
-    // Muss die Moderation entscheiden, rückt "Option festlegen" direkt unter die Stimmen
-    const decide = (tie !== null || noVotes) && control.canOverride;
-    let phoneHint: string | null = null;
-    if (tie) {
-      phoneHint = `Gleichstand zwischen ${listKeys(tie)}. Weiter bleibt gesperrt, bis ihr eine Option festlegt. Danach kommt der Verlauf.`;
-    } else if (noVotes) {
-      phoneHint = 'Es gibt keine Stimme. Weiter bleibt gesperrt, bis ihr eine Option festlegt. Überspringen geht unter „Eingreifen“.';
-    } else if (state.phase === 'final') {
-      phoneHint = 'Das Spiel ist zu Ende. Für den nächsten Durchgang setzt ihr unter „Neuer Durchgang (Reset)“ zurück.';
-    }
+    const phoneHint =
+      state.phase === 'final' ? 'Das Spiel ist zu Ende. Für den nächsten Durchgang setzt ihr unter „Neuer Durchgang (Reset)“ zurück.' : null;
 
     return (
       <ControlFrame connection={connection} docked>
         <div className="ctl ctl-handy">
           {offlineNote}
           {where}
-          {!decide && phoneHint && <p className="alert note ctl-hinweis">{phoneHint}</p>}
+          {phoneHint && <p className="alert note ctl-hinweis">{phoneHint}</p>}
           {middle}
-          {decide && (
-            <section className="ctl-block ctl-entscheiden" aria-labelledby="ctl-t-entscheiden">
-              <h2 className="ctl-entscheiden-titel" id="ctl-t-entscheiden">
-                Nächster Schritt: Option festlegen
-              </h2>
-              <p className="ctl-entscheiden-text">{phoneHint}</p>
-              {optionList(true)}
-            </section>
-          )}
           <KpiBlock state={state} />
           {state.phase !== 'lobby' && (
             <Section id="ctl-a-verlauf" title="Verlauf" info="wie auf dem Beamer">
@@ -417,11 +339,13 @@ export function ControlView({
             </Section>
           )}
           {state.round && (
-            <Section id="ctl-a-eingreifen" title="Eingreifen" info={decide ? 'Überspringen' : 'Festlegen, überspringen'}>
-              <div className="ctl-aktionen">
-                {!decide && override}
-                {skip}
-              </div>
+            <Section
+              id="ctl-a-eingreifen"
+              title="Eingreifen"
+              info="Überspringen"
+              initialOpen={initialInterveneOpen || initialConfirm === 'skip'}
+            >
+              {skip}
             </Section>
           )}
           <Section
@@ -479,10 +403,7 @@ export function ControlView({
                   Eingreifen
                 </h2>
               </div>
-              <div className="ctl-aktionen">
-                {override}
-                {skip}
-              </div>
+              {skip}
             </section>
           )}
 
@@ -548,21 +469,11 @@ function Section({
 function VotesBlock({ state, control }: { state: PublicState; control: ControlState }) {
   const round = state.round;
   if (!round) return null;
-  const votes = state.votes;
   const started = state.phase !== 'intro';
   const cast = castVotes(state, control);
-  const winner = votes?.winner ?? null;
-  const winnerLabel = winner ? round.options.find((o) => o.key === winner)?.label : null;
-
-  let result: ReactNode = null;
-  if (winner && state.phase !== 'voting') {
-    result = (
-      <>
-        Entscheidung: <b>{winner}</b>, {winnerLabel}
-        {votes?.overridden && <span className="ctl-klein-inline"> (von Hand festgelegt)</span>}
-      </>
-    );
-  }
+  // Im Verlauf steht je Option zusätzlich der Anteil, mit dem sie in die Wirkung eingeht
+  const shares = state.reveal?.shares ?? null;
+  const noVotes = !!shares && shares.every((s) => s.percent === 0);
 
   return (
     <section className={`ctl-block ctl-stimmen${started ? '' : ' ist-ruhend'}`} aria-labelledby="ctl-t-stimmen">
@@ -574,14 +485,8 @@ function VotesBlock({ state, control }: { state: PublicState; control: ControlSt
           {started ? castLabel(cast, state.playerCount) : 'Die Abstimmung beginnt mit Weiter.'}
         </span>
       </div>
-      <VoteBars
-        options={round.options}
-        counts={control.counts}
-        winner={winner}
-        tie={votes?.tie ?? null}
-        size="phone"
-      />
-      {result && <p className="ctl-ergebnis">{result}</p>}
+      <VoteBars options={round.options} counts={control.counts} shares={shares} size="phone" />
+      {noVotes && <p className="ctl-ergebnis">Keine Stimmen, die Kennzahlen bleiben.</p>}
     </section>
   );
 }
@@ -615,10 +520,10 @@ function FinalBlock({ state }: { state: PublicState }) {
       </div>
       <p className="ctl-ende">{f.ending.title}</p>
       <p className="ctl-ende-text">{f.ending.text}</p>
-      <h3 className="cap cy ctl-ents-kopf" id="ctl-t-entscheidungen">
-        Eure Entscheidungen
+      <h3 className="cap cy ctl-abst-kopf" id="ctl-t-abstimmungen">
+        Eure Abstimmungen
       </h3>
-      <DecisionRows decisions={f.decisions} labelledBy="ctl-t-entscheidungen" />
+      <ShareRows rounds={f.rounds} labelledBy="ctl-t-abstimmungen" />
     </section>
   );
 }
@@ -634,11 +539,10 @@ function KpiBlock({ state }: { state: PublicState }) {
         </h2>
       </div>
       {(
-
         <ul className="ctl-spaet">
           {reveal.delayed.map((d, i) => (
             <li key={i} className="warnung-box">
-              <b className="ist-warnung">Spätfolge</b> aus „{d.fromRoundTitle}“ (Option {d.fromOption}): {d.text}{' '}
+              <b className="ist-warnung">Spätfolge</b> aus „{d.fromRoundTitle}“ (Option {d.fromOption}, {d.percent} % der Stimmen): {d.text}{' '}
               <span className="num">
                 {state.kpis
                   .filter((k) => d.effects[k.key])

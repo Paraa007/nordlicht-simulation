@@ -160,7 +160,7 @@ describe('Server', () => {
     // Gebündeltes Speichern: spätestens nach 500 ms auf der Platte
     await new Promise((r) => setTimeout(r, 700));
     const saved = JSON.parse(readFileSync(join(dir, 'data', 'session.json'), 'utf8'));
-    expect(Object.keys(saved.rounds[0].votes)).toHaveLength(50);
+    expect(Object.keys(saved.rounds[1].votes)).toHaveLength(50); // Proberunde abgeschaltet, erste Runde ist Index 1
     const archive = JSON.parse(readFileSync(join(dir, 'data', 'teilnehmende.json'), 'utf8'));
     const mine = archive.entries.filter((e: { code: string }) => e.code === code);
     expect(mine).toHaveLength(50);

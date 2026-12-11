@@ -4,22 +4,12 @@
 import '../styles/app.css';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type {
-  Effects,
-  HistoryPoint,
-  KpiView,
-  OptionKey,
-  OptionView,
-  PublicState,
-  RevealView,
-  RoundView,
-  VoteView,
-} from '@nordlicht/shared';
+import type { Effects, HistoryPoint, KpiView, OptionKey, OptionView, PublicState, RevealView, RoundView, VoteView } from '@nordlicht/shared';
 import { Shell } from '../components/Shell';
 import { ScreenView } from '../pages/Screen';
 import { WaitingView } from '../pages/screen/Phases';
 import { EmptyCorner } from '../pages/screen/Parts';
-import { decisions } from './decisions';
+import { roundResults, shares, type Counts } from './verteilung';
 
 const JOIN = 'http://192.168.178.24:3200/vote?s=K7M2QX#k=beispiel-passwort';
 const KPI_DEF = [
@@ -44,6 +34,8 @@ function round(index: number, title: string, situation: string, question: string
   const practice = index === 0;
   return { index, id: index, number: practice ? null : index, total: 5, practice, title, situation, question, options };
 }
+/** Dieselbe Runde ohne Proberunde davor: Position eins weiter vorn */
+const ohneProbe = (r: RoundView): RoundView => ({ ...r, index: r.index - 1 });
 
 const R0 = round(0, 'Proberunde: Kick-off', 'Die Nordlicht GmbH lädt euch zum Kick-off in ihre Zentrale ein. Das Team des Mandanten wartet schon im Besprechungsraum.', 'Wie startet ihr?', [
   opt('A', 'Kaffee & Smalltalk'),
@@ -95,9 +87,9 @@ const P4 = v(65, 35, 45);
 const P5 = v(75, 40, 60);
 
 /** Stimmen; options nur, damit die Fälle zeigen, zu welcher Runde die Zahlen gehören */
-function votes(p: Partial<VoteView> & { counts: VoteView['counts'] }, _options: OptionView[]): VoteView {
+function votes(p: { counts: VoteView['counts'] }, _options: OptionView[]): VoteView {
   const total = Object.values(p.counts ?? {}).reduce((s, n) => s + (n ?? 0), 0);
-  return { total, winner: null, tie: null, overridden: false, ...p };
+  return { total, counts: p.counts };
 }
 
 function base(p: Partial<PublicState>): PublicState {
@@ -110,6 +102,7 @@ function base(p: Partial<PublicState>): PublicState {
     round: null,
     votes: null,
     kpis: kpis(START),
+    hasPractice: true,
     history: [H_START],
     reveal: null,
     reaction: null,
@@ -118,10 +111,17 @@ function base(p: Partial<PublicState>): PublicState {
   };
 }
 
-// Der Beamer zeigt die Wahl nicht mehr, der Zustand trägt sie aber weiter mit
-function reveal(option: OptionKey, label: string, before: Effects, after: Effects, effects: Effects): RevealView {
-  return { option, label, effects, delayed: [], before, after };
+// Wirkung einer Runde: Anteile aus den Stimmen, effects sind hier nur erfunden
+function reveal(options: OptionView[], counts: Counts, before: Effects, after: Effects, effects: Effects): RevealView {
+  return { shares: shares(options, counts), effects, delayed: [], before, after };
 }
+
+// Stimmen der Fälle: sehr ungleich, gleich verteilt, ohne Stimmen
+const UNGLEICH: Counts = { A: 19, B: 2, C: 1 };
+const GLEICH: Counts = { A: 7, B: 7, C: 7 };
+const OHNE: Counts = { A: 0, B: 0, C: 0 };
+
+const FINAL_P5 = { values: P5, average: 58.3, ending: { title: 'Nordlicht testet KI im Kundenservice', text: 'Solide, aber da wäre mehr drin gewesen.' } };
 
 const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null; offline?: boolean }> = {
   lobby: { state: base({}) },
@@ -129,19 +129,16 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
   'lobby-eins': { state: base({ playerCount: 1 }) },
 
   'intro-probe': { state: base({ phase: 'intro', round: R0 }) },
+  // Ohne Proberunde: nach der Lobby kommt gleich Runde 1
+  'intro-ohne-probe': { state: base({ phase: 'intro', round: ohneProbe(R1), hasPractice: false }) },
   intro: { state: base({ phase: 'intro', round: R2, kpis: kpis(P1), history: hist(P1) }) },
   'intro-lang': { state: base({ phase: 'intro', round: R_LANG, kpis: kpis(P4), history: hist(P1, P2, P3, P4) }) },
 
-  // Runde 1 nach der Proberunde: der Probe-Punkt steht noch im Diagramm, die Linie beginnt wieder beim Start
   voting: {
     state: base({ phase: 'voting', round: R1, history: [H_START, H_PROBE], votes: votes({ counts: { A: 9, B: 4, C: 7 } }, R1.options) }),
   },
-  // closed gibt es nur noch bei Gleichstand (oder ohne Stimme); eine klare Mehrheit oder ein Override führt direkt in den Verlauf
-  'closed-gleichstand': {
-    state: base({ phase: 'closed', round: R2, kpis: kpis(P1), history: hist(P1), votes: votes({ counts: { A: 9, B: 4, C: 9 }, tie: ['A', 'C'] }, R2.options) }),
-  },
-  'closed-ohne-stimme': {
-    state: base({ phase: 'closed', round: R2, kpis: kpis(P1), history: hist(P1), votes: votes({ counts: { A: 0, B: 0, C: 0 } }, R2.options) }),
+  'voting-ohne-stimme': {
+    state: base({ phase: 'voting', round: R1, history: [H_START, H_PROBE], votes: votes({ counts: OHNE }, R1.options) }),
   },
 
   'revealed-probe': {
@@ -150,18 +147,40 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
       round: R0,
       kpis: kpis(v(50, 50, 55)),
       history: [H_START, H_PROBE],
-      votes: votes({ counts: { A: 12, B: 5, C: 6 }, winner: 'A' }, R0.options),
-      reveal: reveal('A', 'Kaffee & Smalltalk', START, v(50, 50, 55), { Z: 5 }),
+      votes: votes({ counts: { A: 12, B: 5, C: 6 } }, R0.options),
+      reveal: reveal(R0.options, { A: 12, B: 5, C: 6 }, START, v(50, 50, 55), { Z: 5 }),
     }),
   },
+  // Sehr ungleiche Verteilung: trotzdem keine Option hervorgehoben
   revealed: {
     state: base({
       phase: 'revealed',
       round: R1,
       kpis: kpis(P1),
       history: hist(P1),
-      votes: votes({ counts: { A: 13, B: 6, C: 4 }, winner: 'A' }, R1.options),
-      reveal: reveal('A', 'Lösung in 2 Wochen versprechen', START, P1, { U: 10, P: 5, Z: 5 }),
+      votes: votes({ counts: UNGLEICH }, R1.options),
+      reveal: reveal(R1.options, UNGLEICH, START, P1, { U: 10, P: 5, Z: 5 }),
+    }),
+  },
+  'revealed-gleich': {
+    state: base({
+      phase: 'revealed',
+      round: R2,
+      kpis: kpis(P2),
+      history: hist(P1, P2),
+      votes: votes({ counts: GLEICH }, R2.options),
+      reveal: reveal(R2.options, GLEICH, P1, P2, { U: 5, Z: 5 }),
+    }),
+  },
+  // Ohne Stimmen: alle 0 %, die Werte bleiben, der Punkt der Runde liegt auf dem vorigen
+  'revealed-ohne-stimmen': {
+    state: base({
+      phase: 'revealed',
+      round: R2,
+      kpis: kpis(P1),
+      history: hist(P1, P1),
+      votes: votes({ counts: OHNE }, R2.options),
+      reveal: reveal(R2.options, OHNE, P1, P1, {}),
     }),
   },
   'revealed-runde3': {
@@ -170,19 +189,30 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
       round: R3,
       kpis: kpis(P3),
       history: hist(P1, P2, P3),
-      votes: votes({ counts: { A: 12, B: 7, C: 3 }, winner: 'A' }, R3.options),
-      reveal: reveal('A', 'Leise beheben', P2, P3, { Z: -10 }),
+      votes: votes({ counts: { A: 12, B: 7, C: 3 } }, R3.options),
+      reveal: reveal(R3.options, { A: 12, B: 7, C: 3 }, P2, P3, { Z: -10 }),
     }),
   },
-  // Runde 5 mit langer Frage: die Kopfzeile kürzt sie mit Auslassung auf eine Zeile
+  'revealed-ohne-probe': {
+    state: base({
+      phase: 'revealed',
+      round: ohneProbe(R1),
+      hasPractice: false,
+      kpis: kpis(P1),
+      history: [H_START, { label: 'Runde 1', practice: false, values: P1 }],
+      votes: votes({ counts: { A: 8, B: 9, C: 5 } }, R1.options),
+      reveal: reveal(R1.options, { A: 8, B: 9, C: 5 }, START, P1, { U: 10, P: 5, Z: 5 }),
+    }),
+  },
+  // Runde 5 mit langen Texten und vier Optionen
   'revealed-lang': {
     state: base({
       phase: 'revealed',
       round: R_LANG,
       kpis: kpis(P5),
       history: hist(P1, P2, P3, P4, P5),
-      votes: votes({ counts: { A: 3, B: 11, C: 2, D: 5 }, winner: 'D' }, R_LANG.options),
-      reveal: reveal('D', 'Drei Monate Betreuung zum Festpreis mit monatlichem Bericht', P4, P5, { U: 10, P: 5, Z: 15 }),
+      votes: votes({ counts: { A: 3, B: 11, C: 2, D: 5 } }, R_LANG.options),
+      reveal: reveal(R_LANG.options, { A: 3, B: 11, C: 2, D: 5 }, P4, P5, { U: 10, P: 5, Z: 15 }),
     }),
   },
   final: {
@@ -191,11 +221,8 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
       kpis: kpis(P5),
       history: hist(P1, P2, P3, P4, P5),
       final: {
-        values: P5,
-        average: 58.3,
-        ending: { title: 'Nordlicht testet KI im Kundenservice', text: 'Solide, aber da wäre mehr drin gewesen.' },
-        path: ['A', 'A', 'A', 'B', 'B'],
-        decisions: decisions(['A', 'A', 'A', 'B', 'B']),
+        ...FINAL_P5,
+        rounds: roundResults([UNGLEICH, { A: 11, B: 5, C: 6 }, GLEICH, { A: 4, B: 15, C: 3 }, OHNE]),
       },
     }),
   },
@@ -211,8 +238,7 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
           title: 'Nordlicht-Chatbot: Mittelständler zeigt, wie KI-Service geht',
           text: 'Ihr habt uns ehrlich beraten, gerne wieder.',
         },
-        path: ['B', 'C', 'B', 'B', 'A'],
-        decisions: decisions(['B', 'C', 'B', 'B', 'A']),
+        rounds: roundResults([{ A: 2, B: 17, C: 3 }, { A: 1, B: 6, C: 15 }, { A: 0, B: 22, C: 0 }, { A: 5, B: 12, C: 5 }, { A: 13, B: 5, C: 4 }]),
       },
     }),
   },
@@ -233,17 +259,17 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
         values: v(65, 65, 90),
         average: 73.3,
         ending: { title: 'Nordlicht testet KI im Kundenservice', text: 'Solide, aber da wäre mehr drin gewesen.' },
-        path: ['B', 'C', null, 'B', 'B'],
-        decisions: decisions(['B', 'C', null, 'B', 'B']),
+        rounds: roundResults([{ A: 4, B: 14, C: 4 }, { A: 3, B: 5, C: 14 }, null, { A: 6, B: 10, C: 6 }, { A: 7, B: 8, C: 7 }]),
       },
     }),
   },
-  // Belastungsprobe: lange Titel brechen um oder enden mit Auslassung
+  // Belastungsprobe: langes Ende, eine Runde mit vier Optionen und 100 %
   'final-ueberlang': {
     state: base({
       phase: 'final',
+      hasPractice: false,
       kpis: kpis(P5),
-      history: hist(P1, P2, P3, P4, P5),
+      history: [H_START, ...[P1, P2, P3, P4, P5].map((values, i) => ({ label: `Runde ${i + 1}`, practice: false, values }))],
       final: {
         values: P5,
         average: 58.3,
@@ -251,14 +277,7 @@ const CASES: Record<string, { state: PublicState | null; joinUrl?: string | null
           title: 'Nordlicht-Chatbot: Mittelständler zeigt, wie KI-Service geht',
           text: 'Ihr habt uns ehrlich beraten, gerne wieder. Beim nächsten Projekt melden wir uns bei euch.',
         },
-        path: ['A', 'C', 'A', null, 'B'],
-        decisions: decisions(
-          ['A', 'C', 'A', null, 'B'],
-          [
-            'Lösung in zwei Wochen fest zusagen und das Team dafür am Wochenende einplanen',
-            'Gemeinsam mit dem Mandanten einen sauberen Datenprozess mit Löschfristen und Freigaben aufbauen',
-          ],
-        ),
+        rounds: roundResults([{ A: 22, B: 0, C: 0 }, { A: 7, B: 7, C: 7 }, { A: 3, B: 11, C: 2, D: 5 }, null, { A: 1, B: 1, C: 20 }]),
       },
     }),
   },
@@ -279,8 +298,8 @@ const WECHSEL: PublicState[] = [
     round: R1,
     kpis: kpis(P1),
     history: hist(P1),
-    votes: { ...R1_VOTES, winner: 'A' },
-    reveal: reveal('A', 'Lösung in 2 Wochen versprechen', START, P1, { U: 10, P: 5, Z: 5 }),
+    votes: R1_VOTES,
+    reveal: reveal(R1.options, { A: 13, B: 6, C: 4 }, START, P1, { U: 10, P: 5, Z: 5 }),
   }),
   base({ phase: 'intro', round: R2, kpis: kpis(P1), history: hist(P1) }),
   base({ phase: 'voting', round: R2, kpis: kpis(P1), history: hist(P1), votes: R2_VOTES }),
@@ -289,8 +308,8 @@ const WECHSEL: PublicState[] = [
     round: R2,
     kpis: kpis(P2),
     history: hist(P1, P2),
-    votes: { ...R2_VOTES, winner: 'A' },
-    reveal: reveal('A', 'Trotzdem nutzen, geht schneller', P1, P2, { U: 5, Z: 5 }),
+    votes: R2_VOTES,
+    reveal: reveal(R2.options, { A: 11, B: 5, C: 6 }, P1, P2, { U: 5, Z: 5 }),
   }),
 ];
 

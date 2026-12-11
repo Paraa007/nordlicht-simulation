@@ -1,6 +1,5 @@
 // Ruhige Phasen auf dem Handy: Lobby, Intro, nach dem Schließen, Bilanz
 import type { FinalView, KpiView, MeState, PublicState, RoundView } from '@nordlicht/shared';
-import { DecisionRows } from '../../components/DecisionRows';
 import { formatDelta, formatValue } from '../../lib/format';
 import { OptionList } from './OptionList';
 import { roundLabel } from './text';
@@ -38,8 +37,8 @@ export function IntroView({ round }: { round: RoundView }) {
   );
 }
 
-/** Nach dem Schließen (closed, revealed, reaction): nur die eigene Stimme und der Hinweis auf die Leinwand */
-export function ClosedView({ round, me }: { round: RoundView; me: MeState }) {
+/** Nach dem Schließen (revealed, reaction): nur die eigene Stimme und der Hinweis auf die Leinwand */
+export function AfterVoteView({ round, me }: { round: RoundView; me: MeState }) {
   const mine = me.vote ? round.options.find((o) => o.key === me.vote) : undefined;
   return (
     <div className="vt-phase vt-mitte">
@@ -107,12 +106,6 @@ export function FinalPhase({ final, kpis }: { final: FinalView; kpis: KpiView[] 
       <section aria-label="Endstand, Veränderung seit dem Start">
         <p className="cap vt-kpi-kopf">Veränderung seit dem Start</p>
         <KpiRows rows={rows} />
-      </section>
-      <section>
-        <p className="cap vt-kpi-kopf" id="vt-t-entscheidungen">
-          Eure Entscheidungen
-        </p>
-        <DecisionRows decisions={final.decisions} labelledBy="vt-t-entscheidungen" />
       </section>
       <p className="sm vt-fuss-hinweis">Die ganze Bilanz seht ihr auf der Leinwand.</p>
     </div>

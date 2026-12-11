@@ -1,15 +1,14 @@
 import type { PublicState } from '@nordlicht/shared';
 
-// Füllung des laufenden Abschnitts je Phase. closed (nur bei Gleichstand) steht auf Höhe der Abstimmung,
-// mit dem Verlauf ist die Runde voll; die Reaktion gibt es nur mit showReactions.
-const FILL_IN_ROUND: Record<string, number> = { intro: 1 / 3, voting: 2 / 3, closed: 2 / 3, revealed: 1, reaction: 1 };
+// Füllung des laufenden Abschnitts je Phase: mit dem Verlauf ist die Runde voll;
+// die Reaktion gibt es nur mit showReactions.
+const FILL_IN_ROUND: Record<string, number> = { intro: 1 / 3, voting: 2 / 3, revealed: 1, reaction: 1 };
 
-/** Schmaler Fortschritt über alle Runden: Lobby, Probe, 1 bis n, Bilanz. */
+/** Schmaler Fortschritt über alle Runden: Lobby, Probe (nur wenn es eine gibt), 1 bis n, Bilanz. */
 export function RoundProgress({ state }: { state: PublicState }) {
   const r = state.round;
-  const total = r?.total ?? state.final?.path.length ?? 5;
-  // Gibt es eine Proberunde? Ohne Runde (Lobby, Bilanz) gehen wir davon aus.
-  const practice = r ? r.practice || r.index !== (r.number ?? 1) - 1 : true;
+  const total = r?.total ?? state.final?.rounds.length ?? 5;
+  const practice = state.hasPractice;
 
   const steps = ['Lobby', ...(practice ? ['Probe'] : []), ...Array.from({ length: total }, (_, i) => String(i + 1)), 'Bilanz'];
   let current = 0;

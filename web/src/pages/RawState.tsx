@@ -9,7 +9,7 @@ export function RawState({ game }: { game: Game }) {
     session: s?.sessionCode ?? null,
     spieler: s?.playerCount ?? null,
     runde: s?.round ? `${s.round.index}: ${s.round.title}` : null,
-    stimmen: s?.votes ? { total: s.votes.total, counts: s.votes.counts, winner: s.votes.winner } : null,
+    stimmen: s?.votes ? { total: s.votes.total, counts: s.votes.counts } : null,
     kpis: s?.kpis.map((k) => `${k.key}=${k.value}`).join(' ') ?? null,
     me: game.me,
     control: game.control ? { next: game.control.nextLabel, canNext: game.control.canNext } : null,

@@ -1,10 +1,11 @@
 // Inhalte der einzelnen Phasen. Alle Komponenten sind rein: sie zeigen nur, was im Zustand steht.
-import type { DecisionView, PublicState } from '@nordlicht/shared';
+import type { PublicState } from '@nordlicht/shared';
 import { formatDelta, formatValue } from '../../lib/format';
 import { FitChart } from './FitChart';
-import { KpiMark, Letter } from './Parts';
+import { KpiMark } from './Parts';
 import { QrCode } from './QrCode';
 import { useFit } from './useFit';
+import { ShareRows } from '../../components/ShareRows';
 import { VoteBars } from '../../components/VoteBars';
 import { deltaClass, kpiClass, roundLabel, roundStatus, textKey, totalRounds, visibleCounts } from './text';
 
@@ -34,7 +35,7 @@ export function LobbyPhase({ state, joinUrl }: { state: PublicState; joinUrl: st
   );
 }
 
-/* ---------- intro, voting, closed, revealed, reaction ---------- */
+/* ---------- intro, voting, revealed, reaction ---------- */
 
 /** Kopfzeile jeder Runde: "Runde 2 von 5" bzw. "Proberunde" mit "zählt nicht", rechts ein kurzer Status */
 function RoundHeader({ state }: { state: PublicState }) {
@@ -55,13 +56,12 @@ function RoundHeader({ state }: { state: PublicState }) {
 }
 
 /**
- * intro, voting und closed: Situation, groß die Frage und darunter die Optionen. Ab voting wächst
+ * intro und voting: Situation, groß die Frage und darunter die Optionen. In voting wächst
  * je Option ein Balken mit dem Anteil in Prozent (keine Personenzahlen). Im intro stehen die Balken
  * schon unsichtbar da, damit beim Öffnen der Abstimmung nichts verrutscht.
  */
 export function QuestionPhase({ state }: { state: PublicState }) {
   const round = state.round;
-  const votes = state.votes;
   const counts = visibleCounts(state);
   // Lange Texte: erst umbrechen, dann kleiner, nie abschneiden
   const fit = useFit<HTMLDivElement>(textKey(state));
@@ -75,13 +75,7 @@ export function QuestionPhase({ state }: { state: PublicState }) {
             <h1 className="scr-frage-titel">{round.question}</h1>
           </div>
           <div className={`scr-optionen${counts ? '' : ' ist-ohne-balken'}`}>
-            <VoteBars
-              options={round.options}
-              counts={counts}
-              winner={state.phase === 'closed' ? (votes?.winner ?? null) : null}
-              tie={state.phase === 'closed' ? (votes?.tie ?? null) : null}
-              anzeige="prozent"
-            />
+            <VoteBars options={round.options} counts={counts} anzeige="prozent" />
           </div>
         </div>
       )}
@@ -90,13 +84,15 @@ export function QuestionPhase({ state }: { state: PublicState }) {
 }
 
 /**
- * revealed (und reaction): links schmal das Ergebnis der Abstimmung mit der gewählten Option,
- * rechts groß der Verlauf. Das Diagramm wird hier neu eingehängt; der neue Punkt der Runde wächst
+ * revealed (und reaction): links schmal das Ergebnis der Abstimmung, je Option der Anteil in Prozent,
+ * keine Option hervorgehoben; rechts groß der Verlauf. Jede Stimme wirkt anteilig auf die Kennzahlen. Das Diagramm wird hier neu eingehängt; der neue Punkt der Runde wächst
  * dabei aus dem vorigen heraus. Die Proberunde hat keinen Punkt: Das Diagramm bleibt im Startzustand.
  */
 export function ResultPhase({ state }: { state: PublicState }) {
   const round = state.round;
-  const votes = state.votes;
+  const shares = state.reveal?.shares ?? null;
+  // Ohne Stimmen stehen alle Anteile auf 0, die Kennzahlen bleiben
+  const noVotes = !!shares && shares.every((s) => s.percent === 0);
   const practice = !!round?.practice;
   const fit = useFit<HTMLElement>(textKey(state));
   return (
@@ -108,14 +104,8 @@ export function ResultPhase({ state }: { state: PublicState }) {
             Ergebnis der Abstimmung
           </h2>
           {round && <p className="scr-ergebnis-frage">{round.question}</p>}
-          {round && (
-            <VoteBars
-              options={round.options}
-              counts={votes?.counts ?? null}
-              winner={votes?.winner ?? state.reveal?.option ?? null}
-              anzeige="prozent"
-            />
-          )}
+          {round && <VoteBars options={round.options} counts={null} shares={shares} anzeige="prozent" />}
+          {noVotes && <p className="scr-ergebnis-hinweis">Keine Stimmen, die Werte bleiben.</p>}
         </section>
         <div className="scr-verlauf">
           <FitChart history={state.history} kpis={state.kpis} totalRounds={totalRounds(state)} labelSize={50} axisSize={30} />
@@ -133,28 +123,16 @@ export function ResultPhase({ state }: { state: PublicState }) {
 
 /* ---------- final ---------- */
 
-/** Liste der Entscheidungen: eine Zeile pro gewerteter Runde, übersprungene Runden als „übersprungen“ */
-function DecisionList({ decisions }: { decisions: DecisionView[] }) {
+/** Eure Abstimmungen: je gewerteter Runde die Verteilung der Stimmen, übersprungene Runden als „übersprungen“ */
+function RoundList({ state }: { state: PublicState }) {
+  const f = state.final;
+  if (!f) return null;
   return (
-    <section className="scr-entscheidungen" aria-labelledby="scr-t-entscheidungen">
-      <h2 className="scr-cap" id="scr-t-entscheidungen">
-        Eure Entscheidungen
+    <section className="scr-abstimmungen" aria-labelledby="scr-t-abstimmungen">
+      <h2 className="scr-cap" id="scr-t-abstimmungen">
+        Eure Abstimmungen
       </h2>
-      <ol className="scr-entscheidungen-liste">
-        {decisions.map((d) => (
-          <li key={d.number} className={`scr-entscheidung${d.option ? '' : ' ist-uebersprungen'}`}>
-            <span className="scr-entscheidung-runde">Runde {d.number}</span>
-            {d.option ? (
-              <>
-                <Letter k={d.option} />
-                <span className="scr-entscheidung-titel">{d.label}</span>
-              </>
-            ) : (
-              <span className="scr-entscheidung-titel">übersprungen</span>
-            )}
-          </li>
-        ))}
-      </ol>
+      <ShareRows rounds={f.rounds} size="screen" labelledBy="scr-t-abstimmungen" />
     </section>
   );
 }
@@ -180,7 +158,7 @@ export function FinalPhase({ state }: { state: PublicState }) {
           axisSize={30}
         />
         <div className="scr-final-rechts">
-          <DecisionList decisions={f.decisions} />
+          <RoundList state={state} />
         </div>
       </div>
       <div className="scr-leiste scr-leiste-ende" aria-label="Endstand der Kennzahlen, Veränderung seit Start">

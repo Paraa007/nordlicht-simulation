@@ -9,8 +9,6 @@ export function roundLabel(r: RoundView): string {
 /** Kurzer Status rechts in der Kopfzeile einer Runde; null, wenn es nichts zu sagen gibt */
 export function roundStatus(s: PublicState): string | null {
   if (s.phase === 'voting') return 'Stimmt jetzt auf dem Handy ab';
-  // closed gibt es nur bei Gleichstand oder ohne Stimme
-  if (s.phase === 'closed' && !s.votes?.winner) return 'Die Moderation entscheidet';
   return null;
 }
 
@@ -22,14 +20,14 @@ export function hasPracticeSlot(_s: PublicState): boolean {
   return false;
 }
 
-/** Prozentanzeige der Balken: ab voting die Stimmen je Option, im intro noch keine */
+/** Prozentanzeige der Balken: in voting die Stimmen je Option, im intro noch keine */
 export function visibleCounts(s: PublicState) {
   return s.phase === 'intro' ? null : (s.votes?.counts ?? null);
 }
 
 /** Zahl der gewerteten Runden, auch in lobby und final */
 export function totalRounds(s: PublicState): number {
-  return s.round?.total ?? s.final?.path.length ?? 5;
+  return s.round?.total ?? s.final?.rounds.length ?? 5;
 }
 
 /** Klasse für die Farbe einer Veränderung (Vorzeichen steht immer mit dabei) */
@@ -47,5 +45,5 @@ export function kpiClass(i: number): string {
 export function textKey(s: PublicState): string {
   const r = s.round;
   if (!r) return s.phase;
-  return [r.index, r.situation, r.question, ...r.options.map((o) => `${o.key}:${o.label}`), s.votes?.winner ?? ''].join('|');
+  return [r.index, r.situation, r.question, ...r.options.map((o) => `${o.key}:${o.label}`)].join('|');
 }

@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import type { Ack, MeState, OptionView, PublicState, RoundView, VoteView as Votes } from '@nordlicht/shared';
 import type { GameStatus } from '../lib/useGame';
 import { VoteView, type VotePreset } from '../pages/Vote';
-import { decisions } from './decisions';
+import { shares } from './verteilung';
 import '../styles/app.css';
 
 const CODE = 'K7Q2';
@@ -44,9 +44,6 @@ const round = (options: OptionView[] = OPTS_3, extra: Partial<RoundView> = {}): 
 const votes = (extra: Partial<Votes> = {}): Votes => ({
   total: 17,
   counts: { A: 6, B: 8, C: 3 },
-  winner: null,
-  tie: null,
-  overridden: false,
   ...extra,
 });
 
@@ -59,6 +56,7 @@ const base: PublicState = {
   round: null,
   votes: null,
   kpis: kpis(50, 50, 50),
+  hasPractice: true,
   history: [{ label: 'Start', practice: false, values: { U: 50, P: 50, Z: 50 } }],
   reveal: null,
   reaction: null,
@@ -126,26 +124,16 @@ const faelle: Record<string, Fall> = {
     },
     me: meIn(),
   },
-  // closed gibt es nur noch bei Gleichstand; mit klarer Mehrheit kommt nach dem Schließen direkt der Verlauf
-  geschlossen: {
-    state: { ...base, phase: 'closed', round: round(), votes: votes({ counts: { A: 8, B: 8, C: 1 }, tie: ['A', 'B'] }) },
-    me: meIn('B'),
-  },
-  'geschlossen-ohne': {
-    state: { ...base, phase: 'closed', round: round(), votes: votes({ counts: { A: 8, B: 8, C: 1 }, tie: ['A', 'B'] }) },
-    me: meIn(),
-  },
-  // Nach dem Schließen zeigt das Handy nur die eigene Stimme, keine Gruppenwahl und keine Kennzahlen
+  // Nach dem Schließen zeigt das Handy nur die eigene Stimme, keine Verteilung und keine Kennzahlen
   verlauf: {
     state: {
       ...base,
       phase: 'revealed',
       round: round(OPTS_3, { index: 4, id: 3, number: 3, title: 'KI-Fehler', question: 'Was tut ihr?' }),
-      votes: votes({ winner: 'B' }),
+      votes: votes(),
       kpis: kpis(65, 55, 45),
       reveal: {
-        option: 'B',
-        label: 'Mandanten sofort informieren',
+        shares: shares(OPTS_3, { A: 6, B: 8, C: 3 }),
         effects: { P: 5, Z: 5 },
         delayed: [],
         before: { U: 65, P: 50, Z: 50 },
@@ -159,15 +147,14 @@ const faelle: Record<string, Fall> = {
       ...base,
       phase: 'revealed',
       round: round(OPTS_3, { index: 4, id: 3, number: 3, title: 'KI-Fehler', question: 'Was tut ihr?' }),
-      votes: votes({ winner: 'B' }),
-      kpis: kpis(65, 55, 45),
+      votes: votes({ total: 0, counts: { A: 0, B: 0, C: 0 } }),
+      kpis: kpis(65, 50, 50),
       reveal: {
-        option: 'B',
-        label: 'Mandanten sofort informieren',
-        effects: { P: 5, Z: 5 },
+        shares: shares(OPTS_3, {}),
+        effects: {},
         delayed: [],
         before: { U: 65, P: 50, Z: 50 },
-        after: { U: 65, P: 55, Z: 45 },
+        after: { U: 65, P: 50, Z: 50 },
       },
     },
     me: meIn(),
@@ -177,11 +164,10 @@ const faelle: Record<string, Fall> = {
       ...base,
       phase: 'revealed',
       round: round(OPTS_3, { index: 0, id: 0, number: null, practice: true, title: 'Proberunde: Kick-off', question: 'Wie startet ihr?' }),
-      votes: votes({ winner: 'A', overridden: true }),
+      votes: votes(),
       kpis: kpis(50, 50, 55),
       reveal: {
-        option: 'A',
-        label: 'Kaffee & Smalltalk',
+        shares: shares(OPTS_3, { A: 6, B: 8, C: 3 }),
         effects: { Z: 5 },
         delayed: [],
         before: { U: 50, P: 50, Z: 50 },
@@ -190,6 +176,12 @@ const faelle: Record<string, Fall> = {
     },
     me: meIn('A'),
   },
+  // Ohne Proberunde: die erste Runde heißt "Runde 1 von 5"
+  'ohne-probe': {
+    state: { ...base, hasPractice: false, phase: 'intro', round: round(OPTS_3, { index: 0, id: 1, number: 1 }) },
+    me: meIn(),
+  },
+  // Bilanz ohne Verteilung: die steht auf der Leinwand
   bilanz: {
     state: {
       ...base,
@@ -199,23 +191,7 @@ const faelle: Record<string, Fall> = {
         values: { U: 72, P: 41, Z: 50 },
         average: 54.3,
         ending: { title: 'Nordlicht testet KI im Kundenservice', text: 'Solide Arbeit.' },
-        path: ['A', 'C', 'B', 'A', 'B'],
-        decisions: decisions(['A', 'C', 'B', 'A', 'B']),
-      },
-    },
-    me: meIn(),
-  },
-  'bilanz-luecke': {
-    state: {
-      ...base,
-      phase: 'final',
-      kpis: kpis(65, 45, 55),
-      final: {
-        values: { U: 65, P: 45, Z: 55 },
-        average: 55,
-        ending: { title: 'Nordlicht testet KI im Kundenservice', text: 'Solide, aber da wäre mehr drin gewesen.' },
-        path: ['A', 'A', 'B', 'B', null],
-        decisions: decisions(['A', 'A', 'B', 'B', null]),
+        rounds: [],
       },
     },
     me: meIn(),

@@ -39,6 +39,11 @@ const roundSchema = z.strictObject({
 
 const choiceSchema = z.strictObject({ round: z.number().int(), option: optionKey });
 
+// Bedingungen eines Endes. Es gibt keine gewählte Option, jede Stimme zählt anteilig. Deshalb gilt:
+// - avgMin / avgMax: Durchschnitt der Endwerte, avg >= avgMin und avg < avgMax.
+// - chose: erfüllt, wenn die Option in dieser Runde mindestens die Hälfte der Stimmen hatte.
+// - notChose: erfüllt, wenn die Option in dieser Runde weniger als die Hälfte der Stimmen hatte,
+//   auch bei übersprungener Runde oder ohne Stimmen.
 const endingSchema = z.strictObject({
   when: z
     .strictObject({
@@ -57,6 +62,9 @@ export const scenarioSchema = z.strictObject({
   // Nur bei true gibt es nach dem Verlauf jeder Runde den Schritt "Reaktion zeigen".
   // Die Texte unter options[].reaction bleiben so oder so in der Datei.
   showReactions: z.boolean().default(false),
+  // Bei false fällt die Proberunde (practice: true) vollständig weg: Nach der Lobby kommt direkt Runde 1.
+  // Die Proberunde bleibt als Inhalt in der Datei stehen. Standard true.
+  practiceRound: z.boolean().default(true),
   kpis: z
     .array(
       z.strictObject({

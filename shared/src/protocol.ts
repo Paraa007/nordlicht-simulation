@@ -1,7 +1,7 @@
 // Protokoll zwischen Server und Oberfläche, wörtlich aus docs/SPEZIFIKATION.md, Abschnitt 7.
 
 export type OptionKey = 'A' | 'B' | 'C' | 'D';
-export type Phase = 'lobby' | 'intro' | 'voting' | 'closed' | 'revealed' | 'reaction' | 'final';
+export type Phase = 'lobby' | 'intro' | 'voting' | 'revealed' | 'reaction' | 'final';
 export type ReactionType = 'social_post' | 'call' | 'reel' | 'newsbreak' | 'headline';
 export type Effects = Record<string, number>;           // KPI-Schlüssel → Veränderung
 
@@ -19,30 +19,31 @@ export interface RoundView {
 export interface VoteView {
   total: number;                                   // abgegebene Stimmen
   counts: Partial<Record<OptionKey, number>> | null; // null, solange nicht sichtbar
-  winner: OptionKey | null;                        // ab dem Schließen, falls eindeutig oder per Override
-  tie: OptionKey[] | null;                         // in closed bei Gleichstand
-  overridden: boolean;
 }
-export interface DelayedHit { fromRoundTitle: string; fromOption: OptionKey; fromLabel: string; text: string; effects: Effects }
-export interface RevealView { option: OptionKey; label: string; effects: Effects; delayed: DelayedHit[]; before: Effects; after: Effects }
+/** Anteil einer Option an den Stimmen einer Runde. percent ganzzahlig, Summe 100 (größter Rest); ohne Stimmen überall 0. */
+export interface ShareView { key: OptionKey; label: string; percent: number }
+/** Spätfolge einer früheren Runde. effects ist schon mit dem Stimmenanteil der auslösenden Option gewichtet und gerundet. */
+export interface DelayedHit { fromRoundTitle: string; fromOption: OptionKey; fromLabel: string; text: string; effects: Effects; percent: number }
+/** Wirkung einer Runde: effects = Summe über alle Optionen aus Stimmenanteil mal Punkte, je Kennzahl auf ganze Zahlen gerundet. */
+export interface RevealView { shares: ShareView[]; effects: Effects; delayed: DelayedHit[]; before: Effects; after: Effects }
 export interface ReactionView { type: ReactionType; source?: string; title: string; text: string }
 export interface HistoryPoint { label: string; practice: boolean; values: Effects }   // erster Punkt: label "Start"
-export interface DecisionView {
+export interface RoundResultView {
   number: number;                    // Rundennummer 1..n
-  option: OptionKey | null;          // null = übersprungen
-  label: string | null;              // Titel der gewählten Option, null = übersprungen
+  skipped: boolean;                  // übersprungene Runde: shares leer
+  shares: ShareView[];               // Verteilung der Stimmen, eine Zeile pro Option
 }
 export interface FinalView {
   values: Effects; average: number;
   ending: { title: string; text: string };
-  path: (OptionKey | null)[];        // gewählter Pfad, gewertete Runden
-  decisions: DecisionView[];         // eine Zeile pro gewerteter Runde, ohne Proberunde
+  rounds: RoundResultView[];         // eine Zeile pro gewerteter Runde, ohne Proberunde
 }
 export interface PublicState {
   sessionCode: string;
   title: string; client: string;
   phase: Phase;
   playerCount: number;
+  hasPractice: boolean;              // false: Es gibt keine Proberunde, nach der Lobby kommt Runde 1
   round: RoundView | null;           // null in lobby und final
   votes: VoteView | null;            // ab voting
   kpis: KpiView[];                   // aktueller Stand (in der Proberunde der Probe-Stand)
@@ -53,7 +54,7 @@ export interface PublicState {
 }
 export interface MeState { joined: boolean; name: string | null; number: number | null; vote: OptionKey | null }
 export interface ControlState {
-  canNext: boolean; canBack: boolean; canOverride: boolean; canSkip: boolean; nextLabel: string;
+  canNext: boolean; canBack: boolean; canSkip: boolean; nextLabel: string;
   counts: Partial<Record<OptionKey, number>>;
   players: { number: number; name: string }[];                                      // aktueller Durchgang
   participants: { code: string; number: number; name: string; joinedAt: string }[]; // alle Durchgänge, neueste zuerst
@@ -61,8 +62,7 @@ export interface ControlState {
 export type ControlAction =
   | { type: 'next' } | { type: 'back' } | { type: 'skipRound' }
   | { type: 'reset'; newCode: boolean }   // true: neuer Code, alle Geräte draußen; false: Code und Geräte bleiben
-  | { type: 'clearParticipants' }         // Archiv leeren bis auf den laufenden Durchgang
-  | { type: 'override'; option: OptionKey };
+  | { type: 'clearParticipants' };        // Archiv leeren bis auf den laufenden Durchgang
 export type Ack = { ok: true } | { ok: false; error: string };
 
 // Socket.IO-Ereignisse

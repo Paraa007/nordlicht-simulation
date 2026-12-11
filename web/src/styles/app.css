@@ -75,33 +75,40 @@
 .vb { list-style: none; display: flex; flex-direction: column; gap: var(--vb-gap); }
 .vb-screen { --vb-ltr: 64px; --vb-text: 34px; --vb-zahl: 56px; --vb-spur: 28px; --vb-gap: 32px; }
 .vb-phone { --vb-ltr: 32px; --vb-text: var(--t-s); --vb-zahl: var(--t-l); --vb-spur: 10px; --vb-gap: var(--s3); }
-.vb-zeile { display: grid; grid-template-columns: var(--vb-ltr) minmax(0, 1fr) auto; align-items: end; column-gap: calc(var(--vb-ltr) * .4); transition: opacity var(--dauer) var(--ease); }
+.vb-zeile { display: grid; grid-template-columns: var(--vb-ltr) minmax(0, 1fr) auto; align-items: end; column-gap: calc(var(--vb-ltr) * .4); }
 .vb-ltr { width: var(--vb-ltr); height: var(--vb-ltr); display: grid; place-items: center; border-radius: var(--r-s); background: var(--linie-fein); font-size: calc(var(--vb-ltr) * .5); font-weight: 700; }
 .vb-mitte { position: relative; min-width: 0; }
 .vb-label { display: flex; align-items: center; flex-wrap: wrap; gap: .2em .6em; margin-bottom: calc(var(--vb-spur) * .4); font-size: var(--vb-text); font-weight: 600; line-height: 1.25; }
-/* Marke "Entscheidung" / "Gleichstand": rechts auf der Spur, senkrecht mittig, so bleiben alle Zeilen gleich hoch */
-.vb-marke { position: absolute; right: 0; bottom: calc(var(--vb-spur) / 2); transform: translateY(50%); padding: .12em .5em; border-radius: var(--r-s); font-size: calc(var(--vb-text) * .6); font-weight: 700; line-height: 1; white-space: nowrap; border: 1px solid currentColor; background: var(--navy); }
-.vb-screen .vb-marke { font-size: max(28px, calc(var(--vb-text) * .6)); }
-.vb-phone .vb-marke { font-size: var(--t-xs); }
 .vb-spur { height: var(--vb-spur); border-radius: 2px; background: var(--flaeche-2); overflow: hidden; }
 .vb-fuellung { display: block; height: 100%; background: var(--linie-stark); transition: width var(--dauer-lang) var(--ease); }
 .vb-zahl { min-width: 2ch; text-align: right; font-size: var(--vb-zahl); font-weight: 700; line-height: 1; }
-.vb-zeile.ist-sieger .vb-ltr, .vb-zeile.ist-sieger .vb-fuellung { background: var(--hervorhebung); color: var(--navy); }
-.vb-zeile.ist-sieger .vb-marke { background: var(--hervorhebung); border-color: var(--hervorhebung); color: var(--navy); }
-.vb-zeile.ist-gleich .vb-fuellung { background: var(--hellblau); }
-.vb-zeile.ist-gleich .vb-marke { color: var(--hellblau); }
-/* Gedimmt, aber lesbar: Weiß 60 % auf KPMG-Blau 5,0:1; nicht mehr wählbar 45 % (3,5:1, große Schrift) */
-.vb-zeile.ist-verloren { opacity: .6; }
+/* Moderation im Verlauf: Stimmenzahl groß, Anteil in Prozent klein dahinter */
+.vb-werte { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: .5em; }
+.vb-anteil { min-width: 3.2em; text-align: right; font-size: var(--vb-text); font-weight: 600; line-height: 1; color: var(--text2); white-space: nowrap; }
 
-/* ---------- Eure Entscheidungen (Handy und Moderation), Zeilen aus kpmg-spiele.css ---------- */
-.ents-zeile { display: grid; grid-template-columns: 60px 32px minmax(0, 1fr); align-items: center; column-gap: var(--s3); min-height: 48px; padding: var(--s2) 0; font-size: var(--t-m); }
-.ents-runde { font-size: var(--t-s); color: var(--beschriftung); white-space: nowrap; }
-.ents-ltr { width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--r-s); background: var(--linie-fein); font-weight: 700; }
-.ents-titel { line-height: 1.35; overflow-wrap: anywhere; }
-.ents-zeile.ist-uebersprungen .ents-titel { grid-column: 2 / -1; font-weight: 400; color: var(--text3); }
+/* ---------- Eure Abstimmungen (Bilanz auf Beamer und Moderation) ----------
+   Eine Zeile pro Runde: Rundennummer, dann je Option Buchstabe und Anteil. Alle Werte gleich gewichtet. */
+.vz { list-style: none; display: flex; flex-direction: column; }
+.vz-zeile { display: grid; grid-template-columns: var(--vz-runde) repeat(var(--vz-spalten), minmax(0, 1fr)); align-items: center; column-gap: var(--vz-gap); min-height: var(--vz-hoehe); border-bottom: 1px solid var(--linie-fein); }
+.vz-zeile:last-child { border-bottom: 0; }
+.vz-runde { font-weight: 600; color: var(--beschriftung); white-space: nowrap; }
+.vz-wert { display: inline-flex; align-items: center; gap: calc(var(--vz-ltr) * .3); min-width: 0; }
+.vz-ltr { flex: none; width: var(--vz-ltr); height: var(--vz-ltr); display: grid; place-items: center; border-radius: var(--r-s); background: var(--linie-fein); font-size: calc(var(--vz-ltr) * .5); font-weight: 700; line-height: 1; }
+.vz-zahl { font-weight: 700; line-height: 1; white-space: nowrap; }
+.vz-pz { font-size: .6em; }
+.vz-leer { grid-column: 2 / -1; font-weight: 400; color: var(--text3); }
+.vz-phone { --vz-runde: 64px; --vz-gap: var(--s2); --vz-hoehe: 44px; font-size: var(--t-m); }
+.vz-phone .vz-runde { font-size: var(--t-s); }
+.vz-phone .vz-zahl { font-size: 1.15em; }
+/* Handy: Buchstabe ohne Kachel, damit auch vier Optionen in eine Zeile passen */
+.vz-phone .vz-wert { gap: 6px; }
+.vz-phone .vz-ltr { width: auto; height: auto; background: none; font-size: inherit; color: var(--beschriftung); }
+.vz-screen { --vz-runde: 140px; --vz-ltr: 48px; --vz-gap: 20px; --vz-hoehe: 76px; font-size: 40px; }
+.vz-screen .vz-runde { font-size: 30px; }
+.vz-screen.ist-eng { --vz-runde: 128px; --vz-ltr: 40px; --vz-gap: 12px; font-size: 34px; }
 
 /* ---------- Große Zahlen: schmal und 700 wie die Kennzahl im Styleguide, gleich breite Ziffern ---------- */
-.vb-zahl, .kc-wert, .scr-zaehler-zahl, .scr-status-zahl, .scr-leiste-wert, .scr-delta-wert, .scr-folge-wert b, .vt-delta {
+.vb-zahl, .vb-anteil, .vz-zahl, .kc-wert, .scr-zaehler-zahl, .scr-status-zahl, .scr-leiste-wert, .scr-delta-wert, .scr-folge-wert b, .vt-delta {
   font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-variant-numeric: tabular-nums;
 }
 

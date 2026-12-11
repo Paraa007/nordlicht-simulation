@@ -7,7 +7,7 @@ import { useGame, type GameStatus } from '../lib/useGame';
 import { getSessionCode } from '../lib/auth';
 import { JoinView } from './vote/JoinView';
 import { VotingView } from './vote/VotingView';
-import { ClosedView, FinalPhase, IntroView, LobbyView, WaitingView } from './vote/Phases';
+import { AfterVoteView, FinalPhase, IntroView, LobbyView, WaitingView } from './vote/Phases';
 import '../styles/vote.css';
 
 /** Anfangszustände, die sonst erst durch Bedienung entstehen. Nur für Vorschau und Tests. */
@@ -77,8 +77,8 @@ function Body({ state, me, status, onJoin, onVote, joinCode, preset }: VoteViewP
       />
     );
   }
-  // closed, revealed und reaction: nur die eigene Stimme, der Verlauf steht auf der Leinwand
-  return <ClosedView round={round} me={me} />;
+  // revealed und reaction: nur die eigene Stimme, der Verlauf steht auf der Leinwand
+  return <AfterVoteView round={round} me={me} />;
 }
 
 /** Handy-Ansicht ohne Verbindung: bekommt Zustand und Aktionen von außen. */
@@ -91,8 +91,8 @@ export function VoteView(props: VoteViewProps) {
       <InitialBadge name={me.name} size={36} />
     </>
   ) : null;
-  // Neuer key blendet die Phase sanft ein; closed, revealed und reaction sehen auf dem Handy gleich aus
-  const phase = state?.phase === 'revealed' || state?.phase === 'reaction' ? 'closed' : state?.phase;
+  // Neuer key blendet die Phase sanft ein; revealed und reaction sehen auf dem Handy gleich aus
+  const phase = state?.phase === 'revealed' || state?.phase === 'reaction' ? 'danach' : state?.phase;
   const viewKey = !joined ? 'join' : `${phase}-${state?.round?.index ?? ''}`;
 
   return (

@@ -6,13 +6,14 @@
 //
 // Adresse: Standard http://localhost:3200
 // --halt=<Schritt>: bleibt im genannten Zustand stehen und hält die Verbindungen offen (Ende mit Strg+C).
-// Schritte: lobby, intro, voting, probe, gleichstand, revealed, folge, final
-//   (probe: Verlauf der Proberunde, gleichstand: Runde 1 geschlossen ohne Sieger,
-//    revealed: Verlauf von Runde 2, folge: Verlauf von Runde 4 mit Spätfolge aus 2A)
+// Schritte: lobby, intro, voting, probe, revealed, folge, final
+//   (intro und voting: erste Runde im Ablauf; probe: Verlauf der Proberunde, nur mit practiceRound: true;
+//    revealed: Verlauf von Runde 2 mit 6 zu 6; folge: Verlauf von Runde 4 ohne Stimme, mit Spätfolgen aus 2A und 3A)
 //
-// Ablauf je Runde: intro → voting → Schließen → revealed (Verlauf). Nur bei Gleichstand bleibt die Runde
-// in closed, bis die Moderation per Override festlegt. Reaktionen sind in content/scenario.json
-// ausgeschaltet (showReactions: false), das Skript prüft, dass keine Reaktion erscheint.
+// Ablauf je Runde: intro → voting → Schließen → revealed (Verlauf), immer ohne Zwischenschritt.
+// Es gibt keinen Gewinner: Jede Stimme zählt anteilig, das Skript prüft die gerundeten Wirkungen.
+// Ob die Proberunde läuft, liest das Skript aus PublicState.hasPractice (practiceRound in der Inhaltsdatei).
+// Reaktionen sind ausgeschaltet (showReactions: false), das Skript prüft, dass keine Reaktion erscheint.
 //
 // Achtung: Das Skript setzt die laufende Session zurück und trägt Testnamen ins Namensarchiv ein
 // (data/teilnehmende.json). Wegräumen in /control oder mit der Aktion clearParticipants.
@@ -21,7 +22,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { io } from 'socket.io-client';
 
-const HALTS = ['lobby', 'intro', 'voting', 'probe', 'gleichstand', 'revealed', 'folge', 'final'];
+const HALTS = ['lobby', 'intro', 'voting', 'probe', 'revealed', 'folge', 'final'];
 const STALE = 'Diese Session ist vorbei. Bitte scannt den aktuellen QR-Code.';
 const NAMES = ['Anna', 'Ben', 'Clara', 'David', 'Emma', 'Felix', 'Greta', 'Hannes', 'Ida', 'Jonas', 'Klara', 'Leon'];
 
@@ -155,6 +156,8 @@ let players = []; // 12 Spieler
 let code = '';
 let oldCode = '';
 let before; // Gerät aus der Session vor dem Reset
+let hasPractice = false; // aus dem PublicState nach dem Reset
+let haltedVoting = false;
 
 async function act(action, expectOk = true) {
   const r = await ctrl.emit('control:action', action);
@@ -202,15 +205,21 @@ async function haltHere(name) {
 /** Runde von intro bis voting öffnen und prüfen */
 async function openVoting(index, allowed) {
   const s = await step({ type: 'next' }, `voting Runde ${index}`, (st) => st.phase === 'voting' && st.round?.index === index);
-  eq(s.votes, { total: 0, counts: Object.fromEntries(allowed.map((k) => [k, 0])), winner: null, tie: null, overridden: false }, 'votes beim Öffnen');
+  eq(s.votes, { total: 0, counts: Object.fromEntries(allowed.map((k) => [k, 0])) }, 'votes beim Öffnen');
   eq(ctrl.control.nextLabel, 'Abstimmung schließen', 'nextLabel in voting');
 }
 
+const percents = (shares) => shares.map((x) => [x.key, x.percent]);
+
 /** Verlauf einer Runde prüfen (Phase revealed, ohne Reaktion) */
-function expectRevealed(s, index, after, delayed) {
+function expectRevealed(s, index, { shares, effects, after, delayed }) {
   eq([s.phase, s.round?.index, s.reaction], ['revealed', index, null], `Verlauf Runde ${index}`);
+  eq(percents(s.reveal.shares), shares, `Anteile in Runde ${index}`);
+  eq(s.reveal.shares.reduce((a, x) => a + x.percent, 0), shares.some(([, p]) => p > 0) ? 100 : 0, `Summe der Anteile in Runde ${index}`);
+  eq(s.reveal.effects, effects, `Wirkung in Runde ${index}`);
   eq(s.reveal.after, after, `Werte nach Runde ${index}`);
-  eq(s.reveal.delayed, delayed, `verzögerte Effekte in Runde ${index}`);
+  eq(s.reveal.delayed, delayed, `Spätfolgen in Runde ${index}`);
+  check(!('option' in s.reveal) && !('winner' in s.votes) && !('tie' in s.votes), `Felder der alten Mehrheitsregel in Runde ${index}`);
   expectKpis(s, after);
 }
 
@@ -223,13 +232,35 @@ async function leaveRound(nextIndex) {
   return s;
 }
 
-/** Abstimmung mit klarer Mehrheit schließen: direkt der Verlauf, kein Zwischenschritt */
-async function closeToReveal(index, winner, after, delayed) {
+/** Abstimmung schließen: immer direkt der Verlauf, auch ohne Stimme */
+async function closeToReveal(index, expected) {
   const s = await step({ type: 'next' }, `Verlauf Runde ${index}`, (st) => st.phase !== 'voting');
-  eq([s.votes.winner, s.votes.tie, s.votes.overridden], [winner, null, false], `Sieger Runde ${index}`);
-  expectRevealed(s, index, after, delayed);
+  expectRevealed(s, index, expected);
   return s;
 }
+
+/**
+ * Erste Abstimmung im Ablauf (Proberunde oder Runde 1): 7 / 3 / 2 mit geänderter Stimme.
+ * Hält bei "voting", wenn das der erste Halt dieser Art ist.
+ */
+async function voteSevenThreeTwo() {
+  await castVotes({ A: [1, 2, 3, 4, 5, 6, 7], B: [8, 9] });
+  await waitCounts({ A: 7, B: 2, C: 0 });
+  if (!haltedVoting) {
+    haltedVoting = true;
+    await haltHere('voting');
+  }
+  await castVotes({ B: [10, 12], C: [11] });
+  await players[11].waitFor('me.vote B', (c) => c.me.vote === 'B');
+  await waitCounts({ A: 7, B: 4, C: 1 });
+  await castVotes({ C: [12] }); // Spieler 12 ändert seine Stimme
+  await players[11].waitFor('me.vote C', (c) => c.me.vote === 'C');
+  await waitCounts({ A: 7, B: 3, C: 2 });
+  eq(await players[0].emit('vote', { option: 'D' }), { ok: false, error: 'Diese Option steht nicht zur Wahl' }, 'Stimme für D');
+}
+
+const firstIndex = () => (hasPractice ? 0 : 1);
+const withProbe = (labels) => (hasPractice ? ['Start', 'Probe', ...labels.slice(1)] : labels);
 
 const steps = [
   [
@@ -268,6 +299,9 @@ const steps = [
       const s = await step({ type: 'reset', newCode: true }, 'neuen Session-Code', (st) => st.sessionCode !== oldCode && st.phase === 'lobby');
       code = s.sessionCode;
       check(/^[A-Z2-9]{4}$/.test(code), `Session-Code ${code} hat nicht die Form XXXX`);
+      check(typeof s.hasPractice === 'boolean', 'PublicState.hasPractice fehlt');
+      hasPractice = s.hasPractice;
+      console.log(`          Proberunde: ${hasPractice ? 'an (practiceRound: true)' : 'aus (practiceRound: false)'}`);
       eq([s.playerCount, s.round, s.votes, s.reveal, s.reaction, s.final], [0, null, null, null, null, null], 'Lobby nach Reset');
       eq(historyLabels(s), ['Start'], 'Verlauf nach Reset');
       expectKpis(s, { U: 50, P: 50, Z: 50 });
@@ -328,98 +362,73 @@ const steps = [
     },
   ],
   [
-    'Proberunde: eindeutige Mehrheit, Stimme geändert',
+    'Spielstart: erste Runde je nach practiceRound',
     async () => {
-      let s = await step({ type: 'next' }, 'intro Proberunde', (st) => st.phase === 'intro' && st.round?.index === 0);
-      eq([s.round.practice, s.round.number, s.round.total, s.round.options.length, s.votes], [true, null, 5, 3, null], 'RoundView Proberunde');
+      const s = await step({ type: 'next' }, 'intro der ersten Runde', (st) => st.phase === 'intro');
+      eq(s.round.index, firstIndex(), 'erste Runde nach der Lobby');
+      eq([s.round.practice, s.round.number, s.round.total, s.round.options.length, s.votes], hasPractice ? [true, null, 5, 3, null] : [false, 1, 5, 3, null], 'RoundView der ersten Runde');
       eq(ctrl.control.nextLabel, 'Abstimmung öffnen', 'nextLabel in intro');
       eq(await players[0].emit('vote', { option: 'A' }), { ok: false, error: 'Die Abstimmung ist gerade nicht offen' }, 'Stimme in intro');
+      eq(historyLabels(s), ['Start'], 'Verlauf beim Start');
       await haltHere('intro');
-
+    },
+  ],
+  [
+    'Proberunde: anteilig, zählt nicht (nur mit practiceRound: true)',
+    async () => {
+      if (!hasPractice) return;
       await openVoting(0, ['A', 'B', 'C']);
-      await castVotes({ A: [1, 2, 3, 4, 5, 6, 7], B: [8, 9] });
-      await waitCounts({ A: 7, B: 2, C: 0 });
-      await haltHere('voting');
-
-      await castVotes({ B: [10, 12], C: [11] });
-      await players[11].waitFor('me.vote B', (c) => c.me.vote === 'B');
-      await waitCounts({ A: 7, B: 4, C: 1 });
-      await castVotes({ C: [12] }); // Spieler 12 ändert seine Stimme
-      await players[11].waitFor('me.vote C', (c) => c.me.vote === 'C');
-      await waitCounts({ A: 7, B: 3, C: 2 });
-      eq(await players[0].emit('vote', { option: 'D' }), { ok: false, error: 'Diese Option steht nicht zur Wahl' }, 'Stimme für D');
-
-      s = await closeToReveal(0, 'A', { U: 50, P: 50, Z: 55 }, []);
+      await voteSevenThreeTwo();
+      // Probe: A Z+5, B U+5, C P+5 → Z 35/12 = 2,92; U 15/12 = 1,25; P 10/12 = 0,83
+      let s = await closeToReveal(0, { shares: [['A', 58], ['B', 25], ['C', 17]], effects: { U: 1, P: 1, Z: 3 }, after: { U: 51, P: 51, Z: 53 }, delayed: [] });
       eq(s.votes.total, 12, 'Stimmen Proberunde');
-      eq([ctrl.control.canOverride, ctrl.control.canSkip], [false, true], 'ControlState im Verlauf');
-      eq(await players[0].emit('vote', { option: 'B' }), { ok: false, error: 'Die Abstimmung ist gerade nicht offen' }, 'Stimme nach dem Schließen');
       eq(historyLabels(s), ['Start', 'Probe'], 'Verlauf nach der Proberunde');
       eq(s.history[1].practice, true, 'Probe-Punkt practice');
-      await players[0].waitFor('Verlauf auf dem Handy', (c) => c.state?.phase === 'revealed' && c.state.reveal?.option === 'A');
+      await players[0].waitFor('Verlauf auf dem Handy', (c) => c.state?.phase === 'revealed' && c.state.round?.index === 0);
       await haltHere('probe');
-
       s = await leaveRound(1);
       expectKpis(s, { U: 50, P: 50, Z: 50 }); // Proberunde zählt nicht
       eq([s.round.number, s.round.practice], [1, false], 'RoundView Runde 1');
     },
   ],
   [
-    'Runde 1: Gleichstand bleibt in closed, Override führt direkt in den Verlauf',
+    'Runde 1: 7/3/2 anteilig, kein override, Zurück nimmt die Wirkung zurück',
     async () => {
       await openVoting(1, ['A', 'B', 'C']);
-      await castVotes({ A: [1, 2, 3, 4, 5], B: [6, 7, 8, 9, 10], C: [11, 12] });
-      await waitCounts({ A: 5, B: 5, C: 2 });
-      let s = await step({ type: 'next' }, 'closed mit Gleichstand', (st) => st.phase === 'closed');
-      eq([s.votes.winner, s.votes.tie], [null, ['A', 'B']], 'Gleichstand A und B');
+      await voteSevenThreeTwo();
+      // A U10 P5 Z5, B U5 Z10, C U15 Z−10: U 115/12 = 9,58; P 35/12 = 2,92; Z 45/12 = 3,75
+      const r1 = { shares: [['A', 58], ['B', 25], ['C', 17]], effects: { U: 10, P: 3, Z: 4 }, after: { U: 60, P: 53, Z: 54 }, delayed: [] };
+      let s = await closeToReveal(1, r1);
+      eq(historyLabels(s), withProbe(['Start', 'Runde 1']), 'Verlauf nach Runde 1');
       const c = ctrl.control;
-      eq([c.canNext, c.canOverride, c.nextLabel, 'canRunoff' in c], [false, true, 'Verlauf zeigen', false], 'ControlState bei Gleichstand');
-      eq([s.reveal, historyLabels(s)], [null, ['Start', 'Probe']], 'Gleichstand ohne Verlauf');
-      const r = await act({ type: 'next' }, false);
-      check(r.ok === false, 'Weiter bei Gleichstand wurde nicht abgelehnt');
-      const old = await act({ type: 'runoff' }, false);
-      check(old.ok === false, 'Die frühere Aktion runoff wurde angenommen');
-      eq(ctrl.state.phase, 'closed', 'Phase nach abgelehntem Weiter');
-      await haltHere('gleichstand');
+      eq([c.canNext, c.canSkip, c.nextLabel, 'canOverride' in c], [true, true, 'Nächste Runde', false], 'ControlState im Verlauf');
+      eq(await act({ type: 'override', option: 'A' }, false), { ok: false, error: 'Unbekannte Aktion' }, 'Aktion override');
+      eq(await players[0].emit('vote', { option: 'B' }), { ok: false, error: 'Die Abstimmung ist gerade nicht offen' }, 'Stimme nach dem Schließen');
 
-      s = await step({ type: 'override', option: 'A' }, 'Override A bei Gleichstand', (st) => st.votes?.winner === 'A');
-      eq([s.votes.tie, s.votes.overridden, s.votes.counts], [null, true, { A: 5, B: 5, C: 2 }], 'Ergebnis nach Override');
-      expectRevealed(s, 1, { U: 60, P: 55, Z: 55 }, []);
-
-      s = await leaveRound(2);
-      eq(historyLabels(s), ['Start', 'Probe', 'Runde 1'], 'Verlauf nach Runde 1');
+      s = await step({ type: 'back' }, 'Zurück in die Abstimmung', (st) => st.phase === 'voting');
+      eq(s.votes, { total: 12, counts: { A: 7, B: 3, C: 2 } }, 'voting nach Zurück');
+      eq([s.reveal, historyLabels(s)], [null, withProbe(['Start'])], 'Verlauf nach Zurück');
+      expectKpis(s, { U: 50, P: 50, Z: 50 });
+      await players[0].waitFor('me.vote nach Zurück', (cl) => cl.state?.phase === 'voting' && cl.me.vote === 'A');
+      await closeToReveal(1, r1);
+      await leaveRound(2);
     },
   ],
   [
-    'Runde 2: Gleichstand mit Override, Zurück in die Abstimmung, Override während voting',
+    'Runde 2: 6 zu 6, Rundung 0,5 weg von null',
     async () => {
       await openVoting(2, ['A', 'B', 'C']);
-      await castVotes({ A: [1, 2, 3, 4], B: [5, 6, 7, 8], C: [9, 10, 11, 12] });
-      await waitCounts({ A: 4, B: 4, C: 4 });
-      let s = await step({ type: 'next' }, 'closed mit Gleichstand', (st) => st.phase === 'closed');
-      eq(s.votes.tie, ['A', 'B', 'C'], 'Gleichstand A, B und C');
-      s = await step({ type: 'override', option: 'A' }, 'Override A', (st) => st.phase === 'revealed');
-      eq([s.votes.winner, s.votes.tie, s.votes.overridden], ['A', null, true], 'Zustand nach Override');
-      expectRevealed(s, 2, { U: 65, P: 55, Z: 60 }, []);
-      eq(historyLabels(s), ['Start', 'Probe', 'Runde 1', 'Runde 2'], 'Verlauf nach Runde 2');
+      await castVotes({ A: [1, 2, 3, 4, 5, 6], C: [7, 8, 9, 10, 11, 12] });
+      await waitCounts({ A: 6, B: 0, C: 6 });
+      // A U5 Z5, C U10 Z10: U 90/12 = 7,5 → 8; Z 7,5 → 8
+      const s = await closeToReveal(2, { shares: [['A', 50], ['B', 0], ['C', 50]], effects: { U: 8, P: 0, Z: 8 }, after: { U: 68, P: 53, Z: 62 }, delayed: [] });
+      eq(historyLabels(s), withProbe(['Start', 'Runde 1', 'Runde 2']), 'Verlauf nach Runde 2');
       await haltHere('revealed');
-
-      // Zurück aus dem Verlauf: Abstimmung wieder offen, Stimmen bleiben, Wirkung der Runde ist weg
-      s = await step({ type: 'back' }, 'Zurück in die Abstimmung', (st) => st.phase === 'voting');
-      eq(s.votes, { total: 12, counts: { A: 4, B: 4, C: 4 }, winner: null, tie: null, overridden: false }, 'voting nach Zurück');
-      eq([s.reveal, historyLabels(s)], [null, ['Start', 'Probe', 'Runde 1']], 'Verlauf nach Zurück');
-      expectKpis(s, { U: 60, P: 55, Z: 55 });
-      eq(ctrl.control.nextLabel, 'Abstimmung schließen', 'nextLabel nach Zurück');
-      await players[0].waitFor('me.vote nach Zurück', (c) => c.state?.phase === 'voting' && c.me.vote === 'A');
-
-      // Override während der Abstimmung schließt sie und zeigt sofort den Verlauf
-      s = await step({ type: 'override', option: 'A' }, 'Override A während voting', (st) => st.phase === 'revealed');
-      eq([s.votes.winner, s.votes.overridden, s.votes.counts], ['A', true, { A: 4, B: 4, C: 4 }], 'Override während voting');
-      expectRevealed(s, 2, { U: 65, P: 55, Z: 60 }, []);
       await leaveRound(3);
     },
   ],
   [
-    'Runde 3: Spätfolge aus 1A, Spieler verbindet neu',
+    'Runde 3: Spätfolge aus 1A mit 58 %, Spieler verbindet neu',
     async () => {
       await openVoting(3, ['A', 'B', 'C']);
       await castVotes({ B: [1, 2, 3, 4, 5, 6, 7, 8], A: [9, 10], C: [11, 12] });
@@ -435,27 +444,32 @@ const steps = [
       await sleep(300);
       eq([ctrl.state.playerCount, ctrl.state.votes.total, ctrl.state.votes.counts.B], [12, 12, 8], 'Zählung nach Neuverbindung');
 
-      await closeToReveal(
-        3,
-        'B',
-        { U: 65, P: 55, Z: 60 },
-        [{ fromRoundTitle: 'Angebot', fromOption: 'A', fromLabel: 'Lösung in 2 Wochen versprechen', text: 'Zeitdruck: Der KI-Fehler trifft härter', effects: { Z: -10 } }],
-      );
+      // eigene Wirkung: U −10/12 = −0,83; Z (80−20)/12 = 5; Spätfolge 1A: Z −10 · 7/12 = −5,83
+      // erst die Summe wird gerundet: U −0,83 → −1; Z −0,83 → −1
+      await closeToReveal(3, {
+        shares: [['A', 17], ['B', 67], ['C', 16]],
+        effects: { U: -1, P: 0, Z: -1 },
+        after: { U: 67, P: 53, Z: 61 },
+        delayed: [{ fromRoundTitle: 'Angebot', fromOption: 'A', fromLabel: 'Lösung in 2 Wochen versprechen', text: 'Zeitdruck: Der KI-Fehler trifft härter', effects: { Z: -6 }, percent: 58 }],
+      });
       await leaveRound(4);
     },
   ],
   [
-    'Runde 4: Spätfolge aus 2A',
+    'Runde 4: ohne Stimme, Spätfolgen aus 2A (50 %) und 3A (17 %)',
     async () => {
       await openVoting(4, ['A', 'B', 'C']);
-      await castVotes({ B: [1, 2, 3, 4, 5, 6, 7, 8, 9], A: [10, 11], C: [12] });
-      await waitCounts({ A: 2, B: 9, C: 1 });
-      await closeToReveal(
-        4,
-        'B',
-        { U: 65, P: 45, Z: 55 },
-        [{ fromRoundTitle: 'Daten', fromOption: 'A', fromLabel: 'Trotzdem nutzen, geht schneller', text: 'Datenschutz-Panne wird publik', effects: { P: -20, Z: -15 } }],
-      );
+      // 2A: P −20 · 6/12 = −10, Z −15 · 6/12 = −7,5; 3A: P −10 · 2/12 = −1,67 → P −11,67 → −12, Z −7,5 → −8
+      const s = await closeToReveal(4, {
+        shares: [['A', 0], ['B', 0], ['C', 0]],
+        effects: { U: 0, P: -12, Z: -8 },
+        after: { U: 67, P: 41, Z: 53 },
+        delayed: [
+          { fromRoundTitle: 'Daten', fromOption: 'A', fromLabel: 'Trotzdem nutzen, geht schneller', text: 'Datenschutz-Panne wird publik', effects: { P: -10, Z: -8 }, percent: 50 },
+          { fromRoundTitle: 'KI-Fehler', fromOption: 'A', fromLabel: 'Leise beheben', text: 'Vertuschter Fehler landet in der Zeitung', effects: { P: -2 }, percent: 17 },
+        ],
+      });
+      eq(s.votes, { total: 0, counts: { A: 0, B: 0, C: 0 } }, 'Stimmen in Runde 4');
       await haltHere('folge');
       await leaveRound(5);
     },
@@ -472,23 +486,24 @@ const steps = [
     async () => {
       const s = ctrl.state;
       eq([s.round, s.votes, s.reveal, s.reaction], [null, null, null, null], 'Bilanz ohne Rundendaten');
-      eq(historyLabels(s), ['Start', 'Probe', 'Runde 1', 'Runde 2', 'Runde 3', 'Runde 4'], 'Verlauf in der Bilanz');
-      expectKpis(s, { U: 65, P: 45, Z: 55 });
-      eq(s.final, {
-        values: { U: 65, P: 45, Z: 55 },
-        average: 55,
-        ending: { title: 'Nordlicht testet KI im Kundenservice', text: 'Solide, aber da wäre mehr drin gewesen.' },
-        path: ['A', 'A', 'B', 'B', null],
-        decisions: [
-          { number: 1, option: 'A', label: 'Lösung in 2 Wochen versprechen' },
-          { number: 2, option: 'A', label: 'Trotzdem nutzen, geht schneller' },
-          { number: 3, option: 'B', label: 'Mandanten sofort informieren' },
-          { number: 4, option: 'B', label: 'Mandant im Rampenlicht' },
-          { number: 5, option: null, label: null },
-        ],
-      }, 'FinalView');
+      eq(historyLabels(s), withProbe(['Start', 'Runde 1', 'Runde 2', 'Runde 3', 'Runde 4']), 'Verlauf in der Bilanz');
+      expectKpis(s, { U: 67, P: 41, Z: 53 });
+      eq([s.final.values, s.final.average, s.final.ending], [
+        { U: 67, P: 41, Z: 53 },
+        53.7,
+        { title: 'Nordlicht testet KI im Kundenservice', text: 'Solide, aber da wäre mehr drin gewesen.' },
+      ], 'FinalView: Werte, Durchschnitt, Ende');
+      eq(s.final.rounds.map((r) => [r.number, r.skipped, percents(r.shares)]), [
+        [1, false, [['A', 58], ['B', 25], ['C', 17]]],
+        [2, false, [['A', 50], ['B', 0], ['C', 50]]],
+        [3, false, [['A', 17], ['B', 67], ['C', 16]]],
+        [4, false, [['A', 0], ['B', 0], ['C', 0]]],
+        [5, true, []],
+      ], 'FinalView.rounds');
+      eq(s.final.rounds[0].shares[0].label, 'Lösung in 2 Wochen versprechen', 'Titel in FinalView.rounds');
+      check(!('path' in s.final) && !('decisions' in s.final), 'FinalView enthält noch path oder decisions');
       const c = ctrl.control;
-      eq([c.canNext, c.canBack, c.canSkip, c.canOverride, c.nextLabel], [false, true, false, false, 'Spiel beendet'], 'ControlState in final');
+      eq([c.canNext, c.canBack, c.canSkip, c.nextLabel], [false, true, false, 'Spiel beendet'], 'ControlState in final');
       eq(await players[0].emit('vote', { option: 'A' }), { ok: false, error: 'Die Abstimmung ist gerade nicht offen' }, 'Stimme in final');
       await haltHere('final');
     },
@@ -509,10 +524,10 @@ const steps = [
   ],
 ];
 
-/** Nach dem Reset ohne neuen Code: Proberunde öffnen, ein Spieler stimmt ohne neuen Beitritt ab */
+/** Nach dem Reset ohne neuen Code: erste Runde öffnen, ein Spieler stimmt ohne neuen Beitritt ab */
 async function openVotingAfterReset() {
-  await step({ type: 'next' }, 'intro Proberunde', (st) => st.phase === 'intro' && st.round?.index === 0);
-  await openVoting(0, ['A', 'B', 'C']);
+  await step({ type: 'next' }, 'intro der ersten Runde', (st) => st.phase === 'intro' && st.round?.index === firstIndex());
+  await openVoting(firstIndex(), ['A', 'B', 'C']);
   await castVotes({ B: [3] });
   await waitCounts({ A: 0, B: 1, C: 0 });
 }

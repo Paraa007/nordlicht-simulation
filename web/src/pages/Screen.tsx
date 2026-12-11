@@ -20,7 +20,7 @@ export interface ScreenViewProps {
 export function ScreenView({ state, joinUrl, offline = false }: ScreenViewProps) {
   const { phase } = state;
 
-  // Jeder neue Schlüssel blendet kurz ein. intro, voting und closed einer Runde teilen sich einen
+  // Jeder neue Schlüssel blendet kurz ein. intro und voting einer Runde teilen sich einen
   // Schlüssel, damit die Balken beim Öffnen der Abstimmung an Ort und Stelle erscheinen und wachsen.
   // revealed und reaction teilen sich ebenfalls einen: Das Diagramm hängt sich dort einmal ein,
   // der neue Punkt wächst dabei aus dem vorigen heraus.

@@ -14,10 +14,6 @@
 .scr-cap { font-size: 28px; font-weight: 600; line-height: 1.3; color: var(--beschriftung); }
 .scr-badge { display: inline-flex; align-items: center; min-height: 48px; padding: 2px 16px; border: 2px solid currentColor; border-radius: var(--r-s); font-size: 28px; font-weight: 700; line-height: 1.2; }
 
-/* Buchstabe einer Option (Liste der Entscheidungen in der Bilanz) */
-.scr-ltr { flex: none; display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-s); background: var(--flaeche-2); box-shadow: inset 0 0 0 1px var(--linie-mittel); font-size: 30px; font-weight: 700; line-height: 1; color: var(--text); }
-.scr-ltr.ist-leer { color: var(--text3); background: transparent; }
-
 /* Farbmarke einer Kennzahl; die Farbe setzt .kc-k1 bis .kc-k3 aus app.css über --kc */
 .scr-marke { flex: none; display: inline-block; width: 10px; height: 32px; border-radius: 2px; background: var(--kc, var(--text3)); }
 
@@ -62,8 +58,8 @@
 .scr-zaehler.ist-dabei { color: var(--hervorhebung); }
 .scr-lobby-qr { display: grid; place-items: center; }
 
-/* ---------- Runde: intro, voting, closed, revealed, reaction ----------
-   Oben eine schlanke Kopfzeile. intro, voting, closed: Frage und Optionen mit Balken.
+/* ---------- Runde: intro, voting, revealed, reaction ----------
+   Oben eine schlanke Kopfzeile. intro, voting: Frage und Optionen mit Balken.
    revealed, reaction: links schmal das Ergebnis, rechts groß der Verlauf. */
 .scr-runde { display: flex; flex-direction: column; gap: 32px; }
 .scr-kopfzeile { flex: none; display: flex; align-items: center; gap: 24px; min-height: 72px; padding-bottom: 16px; border-bottom: 1px solid var(--linie-fein); }
@@ -98,11 +94,8 @@
   --vb-ltr: 56px; --vb-text: max(28px, calc(32px * var(--fit))); --vb-zahl: max(36px, calc(48px * var(--fit)));
   --vb-spur: calc(20px * var(--fit)); --vb-gap: calc(28px * var(--fit));
 }
-/* Schmale Spalte: "Entscheidung" steht neben dem Text statt auf der Spur, damit es den Balken nicht verdeckt */
-.scr-ergebnis .vb-mitte { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; }
-.scr-ergebnis .vb-label { flex: 0 1 auto; min-width: 0; }
-.scr-ergebnis .vb-marke { order: 1; position: static; transform: none; margin-bottom: calc(var(--vb-spur) * .4); }
-.scr-ergebnis .vb-spur { order: 2; flex: 1 0 100%; }
+/* Ohne Stimmen: kurzer Hinweis unter den Balken */
+.scr-ergebnis-hinweis { margin-top: calc(16px * var(--fit)); padding-top: calc(20px * var(--fit)); border-top: 1px solid var(--linie-fein); font-size: max(28px, calc(32px * var(--fit))); font-weight: 600; line-height: 1.3; color: var(--text2); }
 .scr-verlauf { position: relative; min-width: 0; min-height: 0; display: flex; padding-left: 48px; border-left: 1px solid var(--linie-fein); }
 .scr-verlauf > .scr-chart { flex: 1; }
 /* Proberunde: Hinweis über der leeren oberen Hälfte des Diagramms */
@@ -122,13 +115,8 @@
 .scr-final-mitte { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 780px; grid-template-rows: minmax(0, 1fr); gap: 48px; }
 .scr-final-rechts { min-height: 0; display: flex; flex-direction: column; justify-content: center; padding-left: 40px; border-left: 1px solid var(--linie-fein); }
 
-/* Eure Entscheidungen: eine Zeile pro gewerteter Runde */
-.scr-entscheidungen { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
-.scr-entscheidungen-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.scr-entscheidung { display: grid; grid-template-columns: 128px 56px minmax(0, 1fr); align-items: center; column-gap: 18px; min-height: 56px; }
-.scr-entscheidung-runde { font-size: 30px; font-weight: 600; color: var(--beschriftung); white-space: nowrap; }
-.scr-entscheidung-titel { font-size: 34px; font-weight: 600; line-height: 1.2; color: var(--text); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.scr-entscheidung.ist-uebersprungen .scr-entscheidung-titel { grid-column: 2 / -1; font-weight: 400; color: var(--text3); }
+/* Eure Abstimmungen: eine Zeile pro gewerteter Runde mit der Verteilung (ShareRows, Maße in app.css) */
+.scr-abstimmungen { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 
 /* Endstand als Leiste unter Diagramm und Liste, größer als die Leiste der anderen Phasen */
 .scr-leiste-ende { gap: 56px; padding-top: 24px; }

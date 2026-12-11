@@ -6,7 +6,7 @@ import { ControlFrame, ControlView, type ConfirmKey } from '../pages/Control';
 import { DevView } from '../pages/Dev';
 import { PinForm } from '../pages/control/PinForm';
 import type { GameStatus } from '../lib/useGame';
-import { decisions } from './decisions';
+import { roundResults, shares } from './verteilung';
 import '../styles/app.css';
 
 const kpis = (u: number, p: number, z: number): KpiView[] => [
@@ -79,6 +79,7 @@ const base: PublicState = {
   round: null,
   votes: null,
   kpis: kpis(50, 50, 50),
+  hasPractice: true,
   history: [history[0]!],
   reveal: null,
   reaction: null,
@@ -88,7 +89,6 @@ const base: PublicState = {
 const ctl: ControlState = {
   canNext: true,
   canBack: true,
-  canOverride: false,
   canSkip: true,
   nextLabel: 'Weiter',
   counts: {},
@@ -96,14 +96,7 @@ const ctl: ControlState = {
   participants,
 };
 
-const votes = (v: Partial<VoteView>): VoteView => ({
-  total: 0,
-  counts: null,
-  winner: null,
-  tie: null,
-  overridden: false,
-  ...v,
-});
+const votes = (v: Partial<VoteView>): VoteView => ({ total: 0, counts: null, ...v });
 
 interface Fall {
   state: PublicState;
@@ -113,6 +106,7 @@ interface Fall {
   connection?: GameStatus;
   confirm?: ConfirmKey;
   namesOpen?: boolean;
+  interveneOpen?: boolean;
 }
 
 const inRound: PublicState = { ...base, round: round3, kpis: kpis(55, 50, 65), history };
@@ -128,23 +122,22 @@ const faelle: Record<string, Fall> = {
   },
   abstimmung: {
     state: { ...inRound, phase: 'voting', votes: votes({ total: 17, counts: { A: 5, B: 9, C: 3 } }) },
-    control: { ...ctl, canOverride: true, nextLabel: 'Abstimmung schließen', counts: { A: 5, B: 9, C: 3 } },
+    control: { ...ctl, nextLabel: 'Abstimmung schließen', counts: { A: 5, B: 9, C: 3 } },
   },
-  // closed gibt es nur noch bei Gleichstand; mit klarer Mehrheit führt das Schließen direkt in den Verlauf
-  gleichstand: {
-    state: { ...inRound, phase: 'closed', votes: votes({ total: 22, counts: { A: 9, B: 4, C: 9 }, tie: ['A', 'C'] }) },
-    control: { ...ctl, canNext: false, canOverride: true, nextLabel: 'Verlauf zeigen', counts: { A: 9, B: 4, C: 9 } },
+  // Ohne Proberunde: im Fortschritt fehlt "Probe", Runde 1 folgt direkt auf die Lobby
+  'ohne-probe': {
+    state: { ...inRound, hasPractice: false, round: { ...round3, index: 2 }, phase: 'voting', votes: votes({ total: 17, counts: { A: 5, B: 9, C: 3 } }) },
+    control: { ...ctl, nextLabel: 'Abstimmung schließen', counts: { A: 5, B: 9, C: 3 } },
   },
   verlauf: {
     state: {
       ...inRound,
       phase: 'revealed',
       kpis: kpis(60, 55, 55),
-      votes: votes({ total: 21, counts: { A: 5, B: 13, C: 3 }, winner: 'B' }),
+      votes: votes({ total: 21, counts: { A: 5, B: 13, C: 3 } }),
       history: [...history, { label: 'Runde 3', practice: false, values: { U: 60, P: 55, Z: 55 } }],
       reveal: {
-        option: 'B',
-        label: 'Mandanten sofort informieren',
+        shares: shares(opts3, { A: 5, B: 13, C: 3 }),
         effects: { U: 5, P: 5, Z: 0 },
         delayed: [
           {
@@ -152,7 +145,8 @@ const faelle: Record<string, Fall> = {
             fromOption: 'A',
             fromLabel: 'Lösung in 2 Wochen versprechen',
             text: 'Zeitdruck: Der KI-Fehler trifft härter.',
-            effects: { Z: -10 },
+            effects: { Z: -6 },
+            percent: 62,
           },
         ],
         before: { U: 55, P: 50, Z: 65 },
@@ -160,6 +154,24 @@ const faelle: Record<string, Fall> = {
       },
     },
     control: { ...ctl, nextLabel: 'Nächste Runde', counts: { A: 5, B: 13, C: 3 } },
+  },
+  'verlauf-gleich': {
+    state: {
+      ...inRound,
+      phase: 'revealed',
+      votes: votes({ total: 21, counts: { A: 7, B: 7, C: 7 } }),
+      reveal: { shares: shares(opts3, { A: 7, B: 7, C: 7 }), effects: { U: 2 }, delayed: [], before: { U: 55, P: 50, Z: 65 }, after: { U: 57, P: 50, Z: 65 } },
+    },
+    control: { ...ctl, nextLabel: 'Nächste Runde', counts: { A: 7, B: 7, C: 7 } },
+  },
+  'verlauf-ohne-stimmen': {
+    state: {
+      ...inRound,
+      phase: 'revealed',
+      votes: votes({ total: 0, counts: { A: 0, B: 0, C: 0 } }),
+      reveal: { shares: shares(opts3, {}), effects: {}, delayed: [], before: { U: 55, P: 50, Z: 65 }, after: { U: 55, P: 50, Z: 65 } },
+    },
+    control: { ...ctl, nextLabel: 'Nächste Runde', counts: {} },
   },
   bilanz: {
     state: {
@@ -175,8 +187,7 @@ const faelle: Record<string, Fall> = {
         values: { U: 72, P: 64, Z: 58 },
         average: 64.7,
         ending: { title: 'Nordlicht testet KI im Kundenservice', text: 'Solide Arbeit.' },
-        path: ['B', 'A', 'B', null, 'B'],
-        decisions: decisions(['B', 'A', 'B', null, 'B']),
+        rounds: roundResults([{ A: 4, B: 15, C: 3 }, { A: 19, B: 2, C: 1 }, { A: 7, B: 7, C: 7 }, null, { A: 0, B: 0, C: 0 }]),
       },
     },
     control: { ...ctl, canNext: false, canBack: true, canSkip: false, nextLabel: 'Spiel ist zu Ende' },
@@ -189,7 +200,7 @@ const faelle: Record<string, Fall> = {
       kpis: kpis(50, 50, 50),
       votes: votes({ total: 19, counts: { A: 4, B: 6, C: 2, D: 7 } }),
     },
-    control: { ...ctl, canOverride: true, nextLabel: 'Abstimmung schließen', counts: { A: 4, B: 6, C: 2, D: 7 } },
+    control: { ...ctl, nextLabel: 'Abstimmung schließen', counts: { A: 4, B: 6, C: 2, D: 7 } },
   },
   namen: {
     state: base,
@@ -207,10 +218,16 @@ const faelle: Record<string, Fall> = {
     namesOpen: true,
     confirm: 'clear',
   },
+  // Handy: Abschnitt "Eingreifen" aufgeklappt, darin nur noch "Runde überspringen"
+  eingreifen: {
+    state: { ...inRound, phase: 'voting', votes: votes({ total: 17, counts: { A: 5, B: 9, C: 3 } }) },
+    control: { ...ctl, nextLabel: 'Abstimmung schließen', counts: { A: 5, B: 9, C: 3 } },
+    interveneOpen: true,
+  },
   rueckfrage: {
-    state: { ...inRound, phase: 'closed', votes: votes({ total: 22, counts: { A: 9, B: 4, C: 9 }, tie: ['A', 'C'] }) },
-    control: { ...ctl, canNext: false, canOverride: true, nextLabel: 'Verlauf zeigen', counts: { A: 9, B: 4, C: 9 } },
-    confirm: 'override:C',
+    state: { ...inRound, phase: 'voting', votes: votes({ total: 17, counts: { A: 5, B: 9, C: 3 } }) },
+    control: { ...ctl, nextLabel: 'Abstimmung schließen', counts: { A: 5, B: 9, C: 3 } },
+    confirm: 'skip',
   },
   reset: {
     state: { ...inRound, phase: 'intro' },
@@ -219,12 +236,12 @@ const faelle: Record<string, Fall> = {
   },
   fehler: {
     state: { ...inRound, phase: 'voting', votes: votes({ total: 17, counts: { A: 5, B: 9, C: 3 } }) },
-    control: { ...ctl, canOverride: true, nextLabel: 'Abstimmung schließen', counts: { A: 5, B: 9, C: 3 } },
+    control: { ...ctl, nextLabel: 'Abstimmung schließen', counts: { A: 5, B: 9, C: 3 } },
     error: 'Der Server hat nicht geantwortet. Prüft den Stand und versucht es noch einmal.',
   },
   offline: {
     state: { ...inRound, phase: 'voting', votes: votes({ total: 17, counts: { A: 5, B: 9, C: 3 } }) },
-    control: { ...ctl, canOverride: true, nextLabel: 'Abstimmung schließen', counts: { A: 5, B: 9, C: 3 } },
+    control: { ...ctl, nextLabel: 'Abstimmung schließen', counts: { A: 5, B: 9, C: 3 } },
     connection: 'offline',
   },
 };
@@ -265,6 +282,7 @@ function pick(name: string | null): ReactNode {
       connection={f.connection ?? 'connected'}
       initialConfirm={f.confirm ?? null}
       initialNamesOpen={f.namesOpen ?? false}
+      initialInterveneOpen={f.interveneOpen ?? false}
     />
   );
 }

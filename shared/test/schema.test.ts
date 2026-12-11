@@ -106,4 +106,16 @@ describe('parseScenario', () => {
     wrong.showReactions = 'ja';
     expectError(wrong, 'Feld showReactions', 'erwartet true oder false');
   });
+
+  it('Schalter practiceRound: in der Datei false, fehlt er, gilt true, die Proberunde bleibt als Inhalt', () => {
+    const s = parseScenario(rawScenario());
+    expect(s.practiceRound).toBe(false);
+    expect(s.rounds[0]!.practice).toBe(true);
+    const missing = rawScenario();
+    delete missing.practiceRound;
+    expect(parseScenario(missing).practiceRound).toBe(true);
+    const wrong = rawScenario();
+    wrong.practiceRound = 'nein';
+    expectError(wrong, 'Feld practiceRound', 'erwartet true oder false');
+  });
 });

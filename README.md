@@ -1,6 +1,6 @@
 # Nordlicht-Simulation
 
-Live-Abstimmungsspiel für das KPMG-Recruiting-Event. Bis zu 50 Studierende spielen auf dem Handy ein Beraterteam für den erfundenen Mandanten Nordlicht GmbH. Sie stimmen über eine Proberunde und fünf Runden ab, der Beamer zeigt Frage und Optionen mit Live-Balken in Prozent und nach jeder Runde das Ergebnis neben dem Verlauf von Umsatz, Publicity und Kundenzufriedenheit. Die Moderation steuert den Ablauf von Hand.
+Live-Abstimmungsspiel für das KPMG-Recruiting-Event. Bis zu 50 Studierende spielen auf dem Handy ein Beraterteam für den erfundenen Mandanten Nordlicht GmbH. Sie stimmen über fünf Runden ab (eine Proberunde davor lässt sich mit `"practiceRound": true` in `content/scenario.json` einschalten, zurzeit ist sie aus). Jede Stimme zählt anteilig, es gibt keinen Gewinner. Der Beamer zeigt Frage und Optionen mit Live-Balken in Prozent und nach jeder Runde das Ergebnis neben dem Verlauf von Umsatz, Publicity und Kundenzufriedenheit. Die Moderation steuert den Ablauf von Hand.
 
 Verbindlich ist `docs/SPEZIFIKATION.md`. Dort stehen Spielregeln, Phasen, Protokoll und Aussehen.
 
@@ -44,9 +44,9 @@ npm test
 node scripts/durchlauf.mjs [http://localhost:3200]
 ```
 
-`scripts/durchlauf.mjs` spielt gegen einen laufenden Server ein ganzes Spiel mit 12 Spielern durch und prüft nach jedem Schritt den Zustand: Mehrheit mit direktem Verlauf, Gleichstand mit Override, Override während der Abstimmung, Zurück aus dem Verlauf, verzögerte Folgen in Runde 3 und 4, geänderte Stimme, Neuverbindung, übersprungene Runde, ein Gerät mit altem Session-Code, das Namensarchiv und einen Reset ohne neuen Code. PIN und Passwort liest das Skript aus `.env`. Achtung: Es setzt die laufende Session zurück und schreibt Testnamen ins Namensarchiv. Vor dem ersten Workshop leert die Moderation das Archiv mit der Aktion `clearParticipants`.
+`scripts/durchlauf.mjs` spielt gegen einen laufenden Server ein ganzes Spiel mit 12 Spielern durch und prüft nach jedem Schritt den Zustand: anteilige Wertung mit Rundung (7/3/2, 6 zu 6), eine Runde ohne Stimme, Zurück aus dem Verlauf, Spätfolgen mit Anteil in Runde 3 und 4, die abgelehnte frühere Aktion `override`, die Proberunde je nach `practiceRound`, geänderte Stimme, Neuverbindung, übersprungene Runde, ein Gerät mit altem Session-Code, das Namensarchiv und einen Reset ohne neuen Code. PIN und Passwort liest das Skript aus `.env`. Achtung: Es setzt die laufende Session zurück und schreibt Testnamen ins Namensarchiv. Vor dem ersten Workshop leert die Moderation das Archiv mit der Aktion `clearParticipants`.
 
-Mit `--halt=<Zustand>` bleibt das Skript stehen und hält die Verbindungen offen, zum Beispiel für Bildschirmfotos. Mögliche Zustände: `lobby`, `intro`, `voting`, `probe`, `gleichstand`, `revealed`, `folge`, `final`. Beenden mit Strg+C.
+Mit `--halt=<Zustand>` bleibt das Skript stehen und hält die Verbindungen offen, zum Beispiel für Bildschirmfotos. Mögliche Zustände: `lobby`, `intro`, `voting`, `probe` (nur mit Proberunde), `revealed`, `folge`, `final`. Beenden mit Strg+C.
 
 ## Was Version 1 nicht kann
 

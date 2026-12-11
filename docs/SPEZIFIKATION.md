@@ -11,9 +11,9 @@ Drei Ansichten: `/vote` (Handy), `/screen` (Beamer oder Fernseher, 16:9), `/cont
 ## 2. Entscheidungen aus der Besprechung
 
 - Drei Kennzahlen, Start bei 50: Umsatz, Publicity, Kundenzufriedenheit. Es wird kein Höchstwert kommuniziert. Gezeigt werden Wert und Veränderung zum Start. Intern auf 0 bis 100 begrenzt.
-- Fünf Runden plus Proberunde. Pro Runde zwei bis vier Optionen.
-- Die Mehrheit entscheidet. Kein Timer, die Moderation schließt von Hand.
-- Die Moderation kann das Ergebnis von Hand setzen (Override), eine Runde überspringen und alles zurücksetzen.
+- Fünf Runden, dazu eine Proberunde, die sich mit `practiceRound` abschalten lässt (Abschnitt 4). Pro Runde zwei bis vier Optionen.
+- Jede Stimme zählt anteilig (Vorgabe des Auftraggebers vom 10.12.2026, ersetzt die frühere Mehrheitsregel). Es gibt keinen Gewinner, keinen Gleichstand und kein Festlegen von Hand. Kein Timer, die Moderation schließt von Hand.
+- Die Moderation kann eine Runde überspringen, einen Schritt zurückgehen und alles zurücksetzen.
 - Keine Moderationsnotizen, kein Probe/Live-Modus. Einziger Export ist die Namensliste als CSV in der Moderation (Wunsch vom 10.12.2026, nach der Besprechung).
 - Auf dem Beamer wenige, große Elemente, lesbar aus 15 Metern. Während einer Runde stehen Frage und Optionen im Mittelpunkt, ab der Abstimmung mit Live-Balken in Prozent. Nach dem Schließen zeigt der Beamer das Ergebnis neben dem Diagramm mit dem Verlauf der drei Kennzahlen (Rückmeldung des Auftraggebers vom 10.12.2026). Kein Laufband, keine Kachelreihe.
 - Auf dem Handy nur die Abstimmung. Frage und Optionen stehen dort als Rückfalllösung mit. Keine Einleitung, kein Avatar.
@@ -45,6 +45,7 @@ TypeScript überall, npm-Workspaces, Paketnamen `@nordlicht/shared`, `@nordlicht
 {
   "meta": { "title": "Mini-Mandat Nordlicht", "client": "Nordlicht GmbH" },
   "showReactions": false,
+  "practiceRound": false,
   "kpis": [
     { "key": "U", "label": "Umsatz", "start": 50 },
     { "key": "P", "label": "Publicity", "start": 50 },
@@ -86,43 +87,47 @@ Regeln:
 - `delayed[].round` verweist auf eine spätere Runde.
 - `reaction` ist optional. `type` ist `social_post`, `call`, `reel`, `newsbreak` oder `headline`. In Version 1 werden alle als einfacher Text-Baustein gezeigt.
 - `showReactions` ist optional, Standard `false`. Nur bei `true` gibt es nach dem Verlauf jeder Runde den Schritt `reaction`. Bei `false` bleiben die Texte unter `reaction` in der Datei, werden aber nicht gezeigt. `content/scenario.json` setzt den Schalter ausdrücklich auf `false`.
-- `final.endings`: Das erste passende Ende gilt, das letzte hat kein `when`. `avgMin` und `avgMax` beziehen sich auf den Durchschnitt der Endwerte (`avg >= avgMin`, `avg < avgMax`). `chose` und `notChose` prüfen einzelne Entscheidungen.
+- `practiceRound` ist optional, Standard `true`. Bei `false` fällt die Runde mit `practice: true` vollständig weg: Nach der Lobby kommt direkt Runde 1, `history` hat keinen Punkt "Probe", `PublicState.hasPractice` ist `false`. Die Proberunde bleibt als Inhalt in der Datei, damit man sie mit einem Wort wieder einschalten kann. `content/scenario.json` setzt den Schalter zurzeit auf `false`.
+- `final.endings`: Das erste passende Ende gilt, das letzte hat kein `when`. `avgMin` und `avgMax` beziehen sich auf den Durchschnitt der Endwerte (`avg >= avgMin`, `avg < avgMax`). Weil es keine gewählte Option gibt, prüfen `chose` und `notChose` den Stimmenanteil einer Option in einer Runde: `chose` ist erfüllt, wenn die Option mindestens die Hälfte der Stimmen hatte. `notChose` ist erfüllt, wenn sie weniger als die Hälfte hatte, auch bei übersprungener Runde oder ohne Stimmen. Die Schlüsselnamen bleiben.
 
 Die Platzhalter-Inhalte kommen aus dem Briefing, Abschnitte 3 und 5.
 
 ## 5. Spiellogik
 
-- Eine Entscheidung pro Runde: die Option mit den meisten Stimmen. Bei Gleichstand an der Spitze gibt es keinen Sieger. Dann legt die Moderation eine Option von Hand fest (Override). Bis dahin bleibt Weiter gesperrt. Eine Stichwahl gibt es nicht, es geht nicht ums Gewinnen.
-- Werte nach einer Runde: Wert davor, plus Effekte der gewählten Option, plus alle verzögerten Effekte, die auf diese Runde zeigen und deren Auslöser tatsächlich gewählt wurde. Danach auf 0 bis 100 begrenzen.
-- Die Proberunde wird berechnet und gezeigt, zählt aber nicht: Runde 1 startet wieder bei den Startwerten. Verzögerte Effekte aus der Proberunde gibt es nicht.
-- Eine übersprungene Runde hat keine Entscheidung und ändert nichts. Verzögerte Effekte, die auf sie zeigen, verfallen.
-- Am Ende: Durchschnitt der drei Endwerte, passendes Ende und die Entscheidungen der Gruppe. Es gibt keinen Sieger und keinen Vergleich mit einem besten Weg.
+- Es gibt keinen Gewinner. Jede Stimme zählt anteilig. Wirkung einer Runde je Kennzahl = Summe über alle Optionen aus (Stimmenanteil der Option) mal (Punkte der Option für diese Kennzahl). Beispiel: A gibt Umsatz +10, C gibt Umsatz −4; 6 von 12 Stimmen für A und 6 für C ergeben Umsatz +3. Stimmen alle für A, sind es +10.
+- Spätfolgen (`delayed`) wirken in ihrer Zielrunde mit dem Stimmenanteil, den die auslösende Option in ihrer eigenen Runde hatte. Spätfolgen von Optionen ohne Stimme gibt es nicht.
+- Rundung: Die Wirkung der Runde und alle Spätfolgen dieser Runde werden als Kommazahlen addiert und dann einmal je Kennzahl kaufmännisch auf eine ganze Zahl gerundet (0,5 weg von null, also 2,5 → 3 und −2,5 → −3). Das Ergebnis kommt auf den Stand, danach wird auf 0 bis 100 begrenzt. Die Stände bleiben ganze Zahlen. `RevealView.effects` ist diese gerundete Gesamtänderung ohne Begrenzung, `before` und `after` sind die Stände. `DelayedHit.effects` ist für die Anzeige einzeln gerundet, `DelayedHit.percent` der Anteil der auslösenden Option.
+- Ohne eine einzige Stimme ist die eigene Wirkung der Runde 0. Spätfolgen früherer Runden wirken trotzdem. Das Spiel bleibt nicht stehen, die Runde bekommt im Verlauf ihren Punkt.
+- Anteile für die Anzeige (`ShareView.percent`): ganze Prozent mit Summe 100 nach dem größten Rest, bei gleichem Rest bekommt die Option mit mehr Stimmen den Punkt, dann die frühere. Ohne Stimmen überall 0.
+- Die Proberunde wird berechnet und gezeigt, zählt aber nicht: Runde 1 startet wieder bei den Startwerten. Verzögerte Effekte aus der Proberunde gibt es nicht. Mit `practiceRound: false` gibt es sie im Ablauf gar nicht.
+- Eine übersprungene Runde ändert nichts. Verzögerte Effekte, die auf sie zeigen, verfallen.
+- Am Ende: Durchschnitt der drei Endwerte, passendes Ende und je gewerteter Runde die Verteilung der Stimmen (`FinalView.rounds`, übersprungene Runden mit `skipped: true` und ohne Anteile). Es gibt keinen Vergleich mit einem besten Weg.
+- Reaktionen (nur mit `showReactions: true`): gezeigt wird der Text-Baustein der Option mit den meisten Stimmen, bei gleich vielen der früheren Option. Ohne Stimme gibt es keine Reaktion, die Phase entfällt.
 
 ## 6. Ablauf (Phasen)
 
 `lobby` → pro Runde `intro` → `voting` → `revealed` → nächste Runde → `final`.
 
-Die Moderation klickt pro Runde dreimal: "Abstimmung öffnen", "Abstimmung schließen", "Nächste Runde" (nach Runde 5 "Bilanz zeigen"). Das Schließen führt bei klarer Mehrheit sofort in den Verlauf (`revealed`), ohne Zwischenschritt. Nur bei Gleichstand oder ohne Stimme bleibt die Runde in `closed`, bis die Moderation per Override festlegt; dann geht es ohne weiteren Klick in den Verlauf. Mit `showReactions: true` folgt auf `revealed` noch `reaction` ("Reaktion zeigen"). In der Oberfläche heißt die Rundenansicht mit Diagramm "Verlauf"; das Wort "Auflösung" kommt je Runde nicht vor.
+Die Moderation klickt pro Runde dreimal: "Abstimmung öffnen", "Abstimmung schließen", "Nächste Runde" (nach Runde 5 "Bilanz zeigen"). Das Schließen führt immer sofort in den Verlauf (`revealed`), auch ohne Stimme. Eine Phase `closed` gibt es nicht mehr. Mit `showReactions: true` folgt auf `revealed` noch `reaction` ("Reaktion zeigen"). In der Oberfläche heißt die Rundenansicht mit Diagramm "Verlauf"; das Wort "Auflösung" kommt je Runde nicht vor.
 
 | Phase | Beamer | Handy | Weiter mit |
 |---|---|---|---|
 | `lobby` | QR-Code groß, ob schon jemand dabei ist (ohne Zahl) | Vorname eingeben, dann warten | Next |
 | `intro` | Kopfzeile ("Proberunde" mit "zählt nicht" bzw. "Runde 2 von 5"), darunter die Situation, groß die Frage und die Optionen mit Buchstabe und Text. Noch keine Balken | Frage und Optionen, warten | Next |
 | `voting` | wie `intro`, dazu je Option ein Balken, der live mit den Stimmen wächst, und der Anteil in ganzen Prozent (ohne Stimme 0 %). Rechts in der Kopfzeile "Stimmt jetzt auf dem Handy ab". Keine Personenzahlen | Optionen wählen, absenden, bis zum Schließen änderbar | Next schließt |
-| `closed` | nur bei Gleichstand oder ohne Stimme: wie `voting`, die Balken stehen, gleichauf liegende Optionen tragen "Gleichstand". Rechts in der Kopfzeile "Die Moderation entscheidet" | eigene Stimme ("Deine Stimme" mit Buchstabe und Titel oder "Du hast nicht abgestimmt."), "Schau auf die Leinwand, dort siehst du den Verlauf." | Override, danach direkt `revealed` |
-| `revealed` (Verlauf) | Kopfzeile wie `intro`. Links in einem Drittel das Ergebnis: Frage, alle Optionen mit Endstand in Prozent, die gewählte Option hervorgehoben und mit "Entscheidung" markiert. Rechts groß das Verlaufsdiagramm mit dem Punkt der Runde (die Linie wächst aus dem alten Punkt heraus), die aktuellen Werte stehen am Linienende. Die Wirkung steht nicht in Worten da, keine Veränderungen, keine Spätfolgen. In der Proberunde bleibt das Diagramm im Startzustand, darüber steht "Proberunde, zählt nicht" | wie `closed` | Next ("Nächste Runde", nach der letzten Runde "Bilanz zeigen"; mit `showReactions: true` "Reaktion zeigen") |
-| `reaction` | nur mit `showReactions: true`: wie `revealed`, der Text-Baustein erscheint auf dem Beamer nicht. Fehlt er, wird die Phase übersprungen. | wie `closed` | Next |
-| `final` | Ende (Titel und Text), Verlauf, Endstand mit Veränderung seit Start, "Eure Entscheidungen": pro gewerteter Runde Nummer, Buchstabe und Titel der gewählten Option, übersprungene Runden als "übersprungen", ohne Proberunde | "Danke fürs Mitspielen", Ende, Veränderung seit Start, "Eure Entscheidungen" | Reset |
+| `revealed` (Verlauf) | Kopfzeile wie `intro`. Links in einem Drittel das Ergebnis: Frage, alle Optionen mit ihrem Stimmenanteil in Prozent, keine Option ist hervorgehoben. Ohne Stimmen überall 0 % und der Hinweis "Keine Stimmen, die Werte bleiben." Rechts groß das Verlaufsdiagramm mit dem Punkt der Runde (die Linie wächst aus dem alten Punkt heraus), die aktuellen Werte stehen am Linienende. Die Wirkung steht nicht in Worten da, keine Veränderungen, keine Spätfolgen. In der Proberunde bleibt das Diagramm im Startzustand, darüber steht "Proberunde, zählt nicht" | eigene Stimme ("Deine Stimme" mit Buchstabe und Titel oder "Du hast nicht abgestimmt."), "Schau auf die Leinwand, dort siehst du den Verlauf." | Next ("Nächste Runde", nach der letzten Runde "Bilanz zeigen"; mit `showReactions: true` "Reaktion zeigen") |
+| `reaction` | nur mit `showReactions: true`: wie `revealed`, der Text-Baustein erscheint auf dem Beamer nicht. Fehlt er, wird die Phase übersprungen. | wie `revealed` | Next |
+| `final` | Ende (Titel und Text), Verlauf, Endstand mit Veränderung seit Start, "Eure Abstimmungen": pro gewerteter Runde die Nummer und je Option Buchstabe und Stimmenanteil in Prozent, übersprungene Runden als "übersprungen", ohne Proberunde | "Danke fürs Mitspielen", Ende, Veränderung seit Start | Reset |
 
-Aktionen der Moderation: `next`, `back` (eine Phase zurück, ohne Stimmen zu löschen), `override` (Option festlegen, möglich in `voting` und `closed`, schließt die Abstimmung und führt mit diesem Sieger direkt nach `revealed`), `skipRound` (springt zum `intro` der nächsten Runde, nach der letzten zu `final`), `reset` und `clearParticipants`.
+Aktionen der Moderation: `next`, `back` (eine Phase zurück, ohne Stimmen zu löschen), `skipRound` (springt zum `intro` der nächsten Runde, nach der letzten zu `final`), `reset` und `clearParticipants`. Die frühere Aktion `override` gibt es nicht mehr, der Server lehnt sie als unbekannte Aktion ab.
 
-`back` aus `revealed` oder `closed` öffnet die Abstimmung wieder (`voting`). Die Stimmen bleiben, Sieger, Gleichstand und Override werden aufgehoben, die Wirkung der Runde verschwindet aus Kennzahlen und Verlauf. `back` aus `reaction` führt nach `revealed`, aus dem `intro` einer Runde bzw. aus `final` in die vorige Runde in der Phase, in der sie verlassen wurde.
+`back` aus `revealed` öffnet die Abstimmung wieder (`voting`). Die Stimmen bleiben, die Wirkung der Runde verschwindet aus Kennzahlen und Verlauf. `back` aus dem `intro` der ersten Runde im Ablauf führt in die Lobby. `back` aus `reaction` führt nach `revealed`, aus dem `intro` einer Runde bzw. aus `final` in die vorige Runde in der Phase, in der sie verlassen wurde.
 
 `reset` führt immer zurück in die Lobby, alle Stimmen und Ergebnisse sind danach weg. Mit `newCode: true` gibt es einen neuen Session-Code, alle Geräte sind draußen und müssen den neuen QR-Code scannen. Mit `newCode: false` bleibt der Code, und alle beigetretenen Geräte bleiben mit Name und Spielernummer angemeldet. Beide Varianten lesen `content/scenario.json` neu ein.
 
 `clearParticipants` leert das Namensarchiv (Abschnitt 9) bis auf die Beigetretenen des laufenden Durchgangs. Damit räumt die Moderation vor dem ersten Workshop Testeinträge weg.
 
-Die Moderations-Seite `/control` zeigt links Stand, Weiter und Zurück, die Stimmen und ab Spielstart dasselbe Verlaufsdiagramm wie der Beamer (gleiche Daten aus `history` und `kpis`). Rechts stehen Eingreifen, Kennzahlen und Session:
+Die Moderations-Seite `/control` zeigt links Stand, Weiter und Zurück, die Stimmen und ab Spielstart dasselbe Verlaufsdiagramm wie der Beamer (gleiche Daten aus `history` und `kpis`). Der Rundenfortschritt zeigt Lobby, "Probe" (nur wenn es eine Proberunde gibt, `hasPractice`), die Runden 1 bis n und Bilanz. Die Stimmen stehen mit Zahl je Option und "x von y haben abgestimmt" da, im Verlauf zusätzlich mit dem Anteil in Prozent aus `reveal.shares`; ohne Stimmen steht dort "Keine Stimmen, die Kennzahlen bleiben." Keine Option ist hervorgehoben. Weiter ist nur gesperrt, wenn `canNext` false ist oder die Verbindung fehlt. Rechts stehen Eingreifen (nur "Runde überspringen", mit Rückfrage), Spätfolgen und Session. In der Bilanz steht unter dem Ende "Eure Abstimmungen" mit der Verteilung je Runde wie auf dem Beamer:
 
 - Immer sichtbar sind der Code und als große Zahl, wie viele im laufenden Durchgang beigetreten sind.
 - "Namen anzeigen" klappt die Namensliste aller Durchgänge auf (anfangs zugeklappt). Sie zeigt Code, Spielernummer, Vorname und Uhrzeit des Beitritts, gruppiert nach Code mit einer Zwischenzeile wie "K7Q2X · 23 Personen · läuft gerade". Der laufende Code steht oben, die Liste aktualisiert sich live und scrollt innen.
@@ -132,7 +137,7 @@ Die Moderations-Seite `/control` zeigt links Stand, Weiter und Zurück, die Stim
 
 Pfeil rechts und Leertaste lösen Weiter aus, Pfeil links Zurück, außer solange eine Rückfrage offen ist oder ein Eingabefeld den Fokus hat. Der Hinweis "Pfeil rechts oder Leertaste" im Knopf erscheint nur auf Geräten mit Maus und Tastatur.
 
-Die Moderation hat das Handy in der Hand. Unter 700 px Breite ist die Seite deshalb für den Daumen gebaut. Oben stehen Runde und Phase in einer Zeile, die Frage (höchstens zwei Zeilen) und der Rundenfortschritt, darunter die Stimmen. Weiter und ein schmales Zurück stehen in einer festen Leiste am unteren Rand über der Fußzeile. Weiter ist dort mindestens 72 px hoch und immer ohne Scrollen erreichbar, nur der Inhalt darüber scrollt. Bei Gleichstand oder ohne Stimme rückt "Option festlegen" mit großen Tasten je Option direkt unter die Stimmen, als nächster Schritt markiert. Alles Weitere steht in aufklappbaren Abschnitten, die anfangs zu sind: "Verlauf", "Eingreifen", "Session und Namen" und "Neuer Durchgang (Reset)". Auf dem Laptop bleibt alles offen in zwei Spalten.
+Die Moderation hat das Handy in der Hand. Unter 700 px Breite ist die Seite deshalb für den Daumen gebaut. Oben stehen Runde und Phase in einer Zeile, die Frage (höchstens zwei Zeilen) und der Rundenfortschritt, darunter die Stimmen. Weiter und ein schmales Zurück stehen in einer festen Leiste am unteren Rand über der Fußzeile. Weiter ist dort mindestens 72 px hoch und immer ohne Scrollen erreichbar, nur der Inhalt darüber scrollt. Alles Weitere steht in aufklappbaren Abschnitten, die anfangs zu sind: "Verlauf", "Eingreifen", "Session und Namen" und "Neuer Durchgang (Reset)". Auf dem Laptop bleibt alles offen in zwei Spalten.
 
 Weiter und Zurück sperren sich nach dem Auslösen für eine halbe Sekunde. So löst ein versehentlicher Doppeltipp keine zwei Schritte aus, auch wenn der Server schneller antwortet. In einer Rückfrage zählt Bestätigen erst 0,4 Sekunden nach dem Erscheinen. Ohne Verbindung ist Weiter gesperrt und zeigt "Gesperrt, keine Verbindung".
 
@@ -142,7 +147,7 @@ Diese Typen stehen wörtlich in `shared/src/protocol.ts`. Server und Oberfläche
 
 ```ts
 export type OptionKey = 'A' | 'B' | 'C' | 'D';
-export type Phase = 'lobby' | 'intro' | 'voting' | 'closed' | 'revealed' | 'reaction' | 'final';
+export type Phase = 'lobby' | 'intro' | 'voting' | 'revealed' | 'reaction' | 'final';
 export type ReactionType = 'social_post' | 'call' | 'reel' | 'newsbreak' | 'headline';
 export type Effects = Record<string, number>;           // KPI-Schlüssel → Veränderung
 
@@ -160,30 +165,31 @@ export interface RoundView {
 export interface VoteView {
   total: number;                                   // abgegebene Stimmen
   counts: Partial<Record<OptionKey, number>> | null; // null, solange nicht sichtbar
-  winner: OptionKey | null;                        // ab dem Schließen, falls eindeutig oder per Override
-  tie: OptionKey[] | null;                         // in closed bei Gleichstand
-  overridden: boolean;
 }
-export interface DelayedHit { fromRoundTitle: string; fromOption: OptionKey; fromLabel: string; text: string; effects: Effects }
-export interface RevealView { option: OptionKey; label: string; effects: Effects; delayed: DelayedHit[]; before: Effects; after: Effects }
+/** Anteil einer Option an den Stimmen einer Runde. percent ganzzahlig, Summe 100 (größter Rest); ohne Stimmen überall 0. */
+export interface ShareView { key: OptionKey; label: string; percent: number }
+/** Spätfolge einer früheren Runde. effects ist schon mit dem Stimmenanteil der auslösenden Option gewichtet und gerundet. */
+export interface DelayedHit { fromRoundTitle: string; fromOption: OptionKey; fromLabel: string; text: string; effects: Effects; percent: number }
+/** Wirkung einer Runde: effects = Summe über alle Optionen aus Stimmenanteil mal Punkte, je Kennzahl auf ganze Zahlen gerundet. */
+export interface RevealView { shares: ShareView[]; effects: Effects; delayed: DelayedHit[]; before: Effects; after: Effects }
 export interface ReactionView { type: ReactionType; source?: string; title: string; text: string }
 export interface HistoryPoint { label: string; practice: boolean; values: Effects }   // erster Punkt: label "Start"
-export interface DecisionView {
+export interface RoundResultView {
   number: number;                    // Rundennummer 1..n
-  option: OptionKey | null;          // null = übersprungen
-  label: string | null;              // Titel der gewählten Option, null = übersprungen
+  skipped: boolean;                  // übersprungene Runde: shares leer
+  shares: ShareView[];               // Verteilung der Stimmen, eine Zeile pro Option
 }
 export interface FinalView {
   values: Effects; average: number;
   ending: { title: string; text: string };
-  path: (OptionKey | null)[];        // gewählter Pfad, gewertete Runden
-  decisions: DecisionView[];         // eine Zeile pro gewerteter Runde, ohne Proberunde
+  rounds: RoundResultView[];         // eine Zeile pro gewerteter Runde, ohne Proberunde
 }
 export interface PublicState {
   sessionCode: string;
   title: string; client: string;
   phase: Phase;
   playerCount: number;
+  hasPractice: boolean;              // false: Es gibt keine Proberunde, nach der Lobby kommt Runde 1
   round: RoundView | null;           // null in lobby und final
   votes: VoteView | null;            // ab voting
   kpis: KpiView[];                   // aktueller Stand (in der Proberunde der Probe-Stand)
@@ -194,7 +200,7 @@ export interface PublicState {
 }
 export interface MeState { joined: boolean; name: string | null; number: number | null; vote: OptionKey | null }
 export interface ControlState {
-  canNext: boolean; canBack: boolean; canOverride: boolean; canSkip: boolean; nextLabel: string;
+  canNext: boolean; canBack: boolean; canSkip: boolean; nextLabel: string;
   counts: Partial<Record<OptionKey, number>>;
   players: { number: number; name: string }[];                                      // aktueller Durchgang
   participants: { code: string; number: number; name: string; joinedAt: string }[]; // alle Durchgänge, neueste zuerst
@@ -202,8 +208,7 @@ export interface ControlState {
 export type ControlAction =
   | { type: 'next' } | { type: 'back' } | { type: 'skipRound' }
   | { type: 'reset'; newCode: boolean }   // true: neuer Code, alle Geräte draußen; false: Code und Geräte bleiben
-  | { type: 'clearParticipants' }         // Archiv leeren bis auf den laufenden Durchgang
-  | { type: 'override'; option: OptionKey };
+  | { type: 'clearParticipants' };        // Archiv leeren bis auf den laufenden Durchgang
 export type Ack = { ok: true } | { ok: false; error: string };
 
 // Socket.IO-Ereignisse
@@ -240,7 +245,7 @@ HTTP: `GET /api/info` liefert `{ joinUrl, sessionCode, devTools }` und verlangt 
 
 ## 9. Zustand und Last
 
-- Der Zustand liegt im Arbeitsspeicher. Bei jedem Phasenwechsel und spätestens 500 ms nach einer Stimme wird er nach `data/session.json` geschrieben (atomar über eine temporäre Datei). Beim Start wird er wieder geladen.
+- Der Zustand liegt im Arbeitsspeicher. Bei jedem Phasenwechsel und spätestens 500 ms nach einer Stimme wird er nach `data/session.json` geschrieben (atomar über eine temporäre Datei). Beim Start wird er wieder geladen. Ältere Stände laden weiter: Die Felder `winner`, `tie` und `overridden` werden ignoriert, die Phase `closed` wird als `voting` geladen, die Stimmen bleiben. Steht ein gespeicherter Stand in einer Proberunde, die inzwischen abgeschaltet ist, wird er beiseitegelegt und eine frische Session startet.
 - Namensarchiv: Der Server führt eine Liste aller Beitritte über alle Durchgänge, einen Eintrag pro Gerät und Session-Code mit Code, Spielernummer, Vorname und Zeitpunkt des Beitritts. Ändert jemand den Namen, wird der Eintrag aktualisiert. Die Liste steht in `data/teilnehmende.json` (atomar geschrieben wie `session.json`) und übersteht Reset und Neustart. Sie hält höchstens 2000 Einträge, die ältesten fallen heraus. Ein neuer Session-Code ist nie einer, der schon im Archiv steht.
 - Dateien `data/teilnehmende-<Code>.json` aus älteren Versionen werden weder gelesen noch geschrieben. Sie bleiben liegen.
 - `state` geht bei Phasenwechseln sofort an alle, bei Stimmen höchstens alle 250 ms.
@@ -252,9 +257,9 @@ HTTP: `GET /api/info` liefert `{ joinUrl, sessionCode, devTools }` und verlangt 
 - Warnfarbe für verzögerte Effekte: Pink `#FD349C`.
 - Kennzahlen-Farben im Diagramm: Umsatz `#00B8F5`, Publicity `#B17DF3` (aufgehelltes Purple, reines Purple ist auf dunklem Grund zu schwach), Kundenzufriedenheit Weiß `#FFFFFF`. Jede Linie trägt am Ende ihren Namen und Wert als Beschriftung, damit sie nicht nur über die Farbe unterscheidbar ist.
 - Diagramm: Die y-Achse reicht immer fest von 0 bis 100 und trägt Zahlen in Zehnerschritten. Die Linien laufen als weiche Kurven. Die x-Achse zeigt "Start" und "Runde 1" bis "Runde 5". Die Proberunde hat im Diagramm weder Punkt noch Spalte, auf dem Beamer und in der Moderation; die Linien beginnen beim Startpunkt mit den Startwerten. Der Punkt "Probe" bleibt in `history` (mit `practice: true`), das Diagramm lässt ihn weg.
-- Stimmenzahlen sieht nur die Moderation. Der Beamer zeigt die Stimmen als Balken mit Anteilen in ganzen Prozent, gerundet nach dem größten Rest, damit die Summe 100 ergibt. Personenzahlen zeigt er nicht. Das Handy zeigt weder Balken noch Anteile und nach dem Schließen nur die eigene Stimme. Sätze wie "9 von 12 haben abgestimmt" oder "12 Stimmen" gibt es auf Beamer und Handy nicht. Die Lobby sagt nur "Noch niemand dabei" oder "Die Ersten sind dabei". Die Auflösung, also Ende und Entscheidungen, gibt es erst in der Bilanz.
+- Stimmenzahlen sieht nur die Moderation. Der Beamer zeigt die Stimmen als Balken mit Anteilen in ganzen Prozent, gerundet nach dem größten Rest, damit die Summe 100 ergibt. Personenzahlen zeigt er nicht. Das Handy zeigt weder Balken noch Anteile, nach dem Schließen nur die eigene Stimme und "Schau auf die Leinwand, dort siehst du den Verlauf." In der Bilanz zeigt es Ende und Veränderung seit Start, die Verteilung der Abstimmungen steht nur auf der Leinwand. Sätze wie "9 von 12 haben abgestimmt" oder "12 Stimmen" gibt es auf Beamer und Handy nicht. Die Lobby sagt nur "Noch niemand dabei" oder "Die Ersten sind dabei". Das Ende gibt es erst in der Bilanz.
 - Jede Ansicht zeigt oben links das weiße KPMG-Logo und unten "Powered by AI Center of Excellence".
-- Beamer: Schrift mindestens 28 px bei 1920 × 1080, Überschriften deutlich größer, höchstens drei Blöcke gleichzeitig. Jede Runde hat oben eine schlanke Kopfzeile (Runde, rechts ein kurzer Status). In `intro`, `voting` und `closed` folgen Situation, Frage und Optionen; die Balken erscheinen beim Öffnen der Abstimmung an Ort und Stelle, nichts verrutscht. In `revealed` stehen links das Ergebnis und rechts das Verlaufsdiagramm, dieselbe Grafik wie in der Moderation. Lange Texte brechen um und werden bei Bedarf kleiner, abgeschnitten wird nichts. Logo, kleiner QR-Code oben rechts und Fußzeile bleiben.
+- Beamer: Schrift mindestens 28 px bei 1920 × 1080, Überschriften deutlich größer, höchstens drei Blöcke gleichzeitig. Jede Runde hat oben eine schlanke Kopfzeile (Runde, rechts ein kurzer Status). In `intro` und `voting` folgen Situation, Frage und Optionen; die Balken erscheinen beim Öffnen der Abstimmung an Ort und Stelle, nichts verrutscht. In `revealed` stehen links das Ergebnis (Frage, je Option der Anteil in Prozent mit Balken aus `reveal.shares`, alle Optionen gleich lesbar, keine hervorgehoben; ohne Stimmen überall 0 % und der Hinweis "Keine Stimmen, die Werte bleiben.") und rechts das Verlaufsdiagramm, dieselbe Grafik wie in der Moderation. In der Bilanz heißt der Block "Eure Abstimmungen": je gewerteter Runde eine Zeile mit Rundennummer und je Option Buchstabe und Anteil in Prozent, übersprungene Runden als "übersprungen", ohne Proberunde. Lange Texte brechen um und werden bei Bedarf kleiner, abgeschnitten wird nichts. Logo, kleiner QR-Code oben rechts und Fußzeile bleiben.
 - Handy: Tippflächen mindestens 56 px hoch, alles ohne Scrollen bedienbar, Kreis mit Anfangsbuchstabe oben rechts.
 - Texte auf Deutsch, Anrede "ihr".
 - Keine Browser-Dialoge (`alert`, `confirm`, `prompt`). Rückfragen stehen in der Oberfläche.
@@ -264,6 +269,6 @@ HTTP: `GET /api/info` liefert `{ joinUrl, sessionCode, devTools }` und verlangt 
 - `npm test` und `npm run typecheck` laufen ohne Fehler.
 - `npm start` baut alles und startet den Server auf Port 3200.
 - Proberunde und fünf Runden lassen sich mit den Platzhalter-Inhalten bis zur Bilanz durchspielen.
-- Gleichstand mit Override, Runde überspringen und beide Arten von Reset funktionieren. Das Namensarchiv zeigt Beitritte mehrerer Durchgänge.
+- Anteilige Wertung mit Rundung, eine Runde ohne Stimme, Zurück aus dem Verlauf, Runde überspringen, `practiceRound` an und aus und beide Arten von Reset funktionieren. Das Namensarchiv zeigt Beitritte mehrerer Durchgänge.
 - Verzögerte Effekte erscheinen in der richtigen Runde in Pink.
 - `/dev` zeigt Control, Beamer und drei Handys auf einem Bildschirm.

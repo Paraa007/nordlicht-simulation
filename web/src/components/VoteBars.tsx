@@ -1,66 +1,63 @@
-import { percentShares, type OptionKey, type OptionView } from '@nordlicht/shared';
+import { percentShares, type OptionKey, type OptionView, type ShareView } from '@nordlicht/shared';
 
 export interface VoteBarsProps {
   options: OptionView[];
   /** null, solange die Zahlen nicht sichtbar sind */
   counts: Partial<Record<OptionKey, number>> | null;
-  winner?: OptionKey | null;
-  tie?: OptionKey[] | null;
+  /**
+   * Anteile vom Server (reveal.shares). Sind sie da, gelten ihre Prozente für Balken und Anzeige;
+   * sonst rechnet die Komponente die Anteile selbst aus counts (live während der Abstimmung).
+   */
+  shares?: ShareView[] | null;
   size?: 'screen' | 'phone';
   /**
    * Was rechts neben dem Balken steht: die Stimmenzahl (Moderation) oder der Anteil in Prozent
-   * (Beamer, das Publikum sieht keine Personenzahlen).
+   * (Beamer, das Publikum sieht keine Personenzahlen). Bei Stimmen mit shares steht der Anteil klein dahinter.
    */
   anzeige?: 'stimmen' | 'prozent';
 }
 
-/** Ein Balken pro Option mit Stimmenzahl oder Prozent; Sieger hervorgehoben, Gleichstand markiert. */
-export function VoteBars({ options, counts, winner = null, tie = null, size = 'screen', anzeige = 'stimmen' }: VoteBarsProps) {
-  const total = counts ? options.reduce((sum, o) => sum + (counts[o.key] ?? 0), 0) : 0;
+/** Ein Balken pro Option mit Stimmenzahl oder Prozent. Alle Optionen gleich gewichtet, keine hervorgehoben. */
+export function VoteBars({ options, counts, shares = null, size = 'screen', anzeige = 'stimmen' }: VoteBarsProps) {
   const prozent = anzeige === 'prozent';
   // Ganze Prozent nach dem größten Rest: Die Summe ist immer 100 (ohne Stimmen überall 0)
-  const percents = percentShares(options.map((o) => counts?.[o.key] ?? 0));
+  const computed = percentShares(options.map((o) => counts?.[o.key] ?? 0));
+  const visible = !!counts || !!shares;
 
   return (
     <ul className={`vb vb-${size}${prozent ? ' vb-prozent' : ''}`}>
       {options.map((o, i) => {
         const n = counts?.[o.key] ?? 0;
-        const share = total > 0 ? n / total : 0;
-        const p = percents[i] ?? 0;
-        const isWinner = winner === o.key;
-        const isTie = !winner && !!tie?.includes(o.key);
-        const cls = ['vb-zeile', isWinner && 'ist-sieger', isTie && 'ist-gleich', winner && !isWinner && 'ist-verloren']
-          .filter(Boolean)
-          .join(' ');
+        const p = shares ? (shares.find((s) => s.key === o.key)?.percent ?? 0) : (computed[i] ?? 0);
         return (
-          <li key={o.key} className={cls}>
+          <li key={o.key} className="vb-zeile">
             <span className="vb-ltr">{o.key}</span>
             <div className="vb-mitte">
               <div className="vb-label">
                 <span className="vb-text">{o.label}</span>
               </div>
               <div className="vb-spur" aria-hidden="true">
-                <i className="vb-fuellung" style={{ width: `${share * 100}%` }} />
+                <i className="vb-fuellung" style={{ width: `${visible ? p : 0}%` }} />
               </div>
-              {/* Marke liegt rechts auf der Spur, damit sie keine zweite Textzeile erzeugt */}
-              {isWinner && <span className="vb-marke">Entscheidung</span>}
-              {isTie && <span className="vb-marke">Gleichstand</span>}
             </div>
             {prozent ? (
-              <b className="vb-zahl num" aria-label={counts ? `${p} Prozent` : undefined}>
-                {counts ? (
+              <b className="vb-zahl num" aria-label={visible ? `${p} Prozent` : undefined}>
+                {visible ? (
                   <>
                     {p}
-                    <span className="vb-pz">{' %'}</span>
+                    <span className="vb-pz">{' %'}</span>
                   </>
                 ) : (
                   '–'
                 )}
               </b>
             ) : (
-              <b className="vb-zahl num" aria-label={`${n} Stimmen`}>
-                {counts ? n : '–'}
-              </b>
+              <span className="vb-werte">
+                <b className="vb-zahl num" aria-label={`${n} Stimmen`}>
+                  {counts ? n : '–'}
+                </b>
+                {shares && <span className="vb-anteil num">{p} %</span>}
+              </span>
             )}
           </li>
         );
