@@ -1,5 +1,5 @@
 // Vorschau für ControlView und DevView mit erfundenen Zuständen: /preview-control.html?fall=<name>
-import { StrictMode, type ReactNode } from 'react';
+import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { ControlState, KpiView, OptionView, PublicState, RoundView, VoteView } from '@nordlicht/shared';
 import { ControlFrame, ControlView, type ConfirmKey } from '../pages/Control';
@@ -271,6 +271,23 @@ function Index() {
   );
 }
 
+// ?folge=a,b,c: mehrere Fälle nacheinander; Taste "n"/"p" oder window.vorschauSchritt(n) schaltet
+// (Pfeiltasten gehören der Moderation selbst)
+function Folge({ namen }: { namen: string[] }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const w = window as unknown as { vorschauSchritt?: (n: number) => void };
+    w.vorschauSchritt = (n) => setI(Math.min(namen.length - 1, Math.max(0, n)));
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'n') setI((n) => Math.min(namen.length - 1, n + 1));
+      if (e.key === 'p') setI((n) => Math.max(0, n - 1));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [namen]);
+  return <>{pick(namen[i]!)}</>;
+}
+
 function pick(name: string | null): ReactNode {
   if (name === 'pin') {
     return (
@@ -301,6 +318,13 @@ function pick(name: string | null): ReactNode {
 const params = new URLSearchParams(window.location.search);
 const frame = /^(\d+)x(\d+)$/.exec(params.get('rahmen') ?? '');
 const fall = params.get('fall');
+const folge = (params.get('folge') ?? '').split(',').filter((k) => k in faelle);
+// ?statisch=1 zeigt sofort den Endzustand aller Bewegungen (wie in preview-screen.tsx)
+if (params.get('statisch')) {
+  const style = document.createElement('style');
+  style.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}';
+  document.head.appendChild(style);
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -312,6 +336,8 @@ createRoot(document.getElementById('root')!).render(
         height={Number(frame[2])}
         style={{ position: 'absolute', left: '50%', top: 0, transform: 'translateX(-50%)', border: 0 }}
       />
+    ) : folge.length > 0 ? (
+      <Folge namen={folge} />
     ) : (
       pick(fall)
     )}

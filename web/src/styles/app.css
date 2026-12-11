@@ -8,7 +8,28 @@
   --kpi-1: var(--pacific);                  /* Umsatz */
   --kpi-2: #B17DF3;                         /* Publicity: Purple aufgehellt (55 % Purple, 45 % Weiß), 3,8:1 auf KPMG-Blau, 5,4:1 auf Navy */
   --kpi-3: var(--weiss);                    /* Kundenzufriedenheit (Purple ist auf Dunkel zu schwach) */
+
+  /* Übergänge zwischen Schritten (Spezifikation Abschnitt 10): erst aus, dann ein, nur opacity und transform.
+     Die Grundwerte --dauer-kurz, --dauer, --dauer-lang und --ease stehen in kpmg-spiele.css. */
+  --ux-aus: 220ms;                          /* alter Inhalt blendet aus, leicht nach oben */
+  --ux-ein: 420ms;                          /* neuer Inhalt blendet ein, leicht von unten */
+  --ux-ein-teil: 380ms;                     /* einzelne Blöcke beim gestaffelten Einblenden */
+  --ux-staffel: 80ms;                       /* Versatz zwischen zwei Blöcken */
+  --ux-druck: 100ms;                        /* Druck-Zustand von Knöpfen und Optionen */
+  --ux-moderation: 160ms;                   /* Moderation: Überblenden, höchstens 200 ms */
+  --ease-aus: cubic-bezier(.4, 0, 1, 1);    /* ease-in: geht ruhig, ohne Nachlauf */
+  --ease-blende: cubic-bezier(.4, 0, .2, 1);/* reines Überblenden: gleichmäßig, --ease wäre nach 15 % schon fast voll */
 }
+
+/* ---------- Übergänge (Baustein Uebergang.tsx) ----------
+   Alle Keyframes nur mit "from" bzw. "to": Ohne Animation (reduzierte Bewegung, Fotos mit animation: none)
+   steht sofort der Endzustand da, nichts bleibt unsichtbar. */
+@keyframes ux-ein { from { opacity: 0; transform: translateY(14px); } }
+@keyframes ux-raus { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes ux-ein-klein { from { opacity: 0; transform: translateY(8px); } }
+@keyframes ux-raus-klein { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes ux-blende { from { opacity: 0; } }
+.ist-raus { pointer-events: none; }
 
 #root { position: fixed; inset: 0; }
 

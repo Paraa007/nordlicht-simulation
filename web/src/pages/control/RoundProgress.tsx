@@ -22,7 +22,11 @@ export function RoundProgress({ state }: { state: PublicState }) {
     <ol className="ctl-schritte" aria-label={`Schritt ${current + 1} von ${steps.length}`}>
       {steps.map((label, i) => (
         <li key={label} className={i < current ? 'ist-fertig' : i === current ? 'ist-jetzt' : undefined}>
-          <i>{i === current && <b style={{ width: `${Math.round(fill * 100)}%` }} />}</i>
+          {/* Füllung in jedem Abschnitt, damit sie beim Weiterschalten gleitet statt zu springen:
+              erledigte laufen voll und blenden aus, der aktuelle füllt sich, spätere bleiben leer */}
+          <i>
+            <b style={{ transform: `scaleX(${i < current ? 1 : i === current ? Math.round(fill * 100) / 100 : 0})` }} />
+          </i>
           <span>{label}</span>
         </li>
       ))}

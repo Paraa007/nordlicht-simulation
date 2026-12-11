@@ -188,13 +188,18 @@ export function ControlView({
 
   const where = (
     <section className="ctl-wo" aria-label="Stand">
+      {/* key: neuer Text blendet kurz über (--ux-moderation), gleicher Text bleibt stehen */}
       <div className="ctl-wo-zeile">
-        <span className="ctl-runde">{roundLabel(state)}</span>
-        <span className="ctl-phase">{phaseLabel(state)}</span>
+        <span className="ctl-runde" key={`r-${roundLabel(state)}`}>
+          {roundLabel(state)}
+        </span>
+        <span className="ctl-phase" key={`p-${phaseLabel(state)}`}>
+          {phaseLabel(state)}
+        </span>
       </div>
       {/* intro: das Szenario steht auf dem Beamer, also hier auch; ab voting die Frage */}
       {state.round && (
-        <p className="ctl-frage">
+        <p className="ctl-frage" key={`f-${state.round.index}-${state.phase === 'intro' ? 'szenario' : 'frage'}`}>
           <b>{state.round.title}.</b> {state.phase === 'intro' ? state.round.situation : state.round.question}
         </p>
       )}
@@ -222,7 +227,9 @@ export function ControlView({
         disabled={locked || !control.canNext}
         aria-keyshortcuts="ArrowRight Space"
       >
-        <span className="ctl-weiter-text">{control.nextLabel || 'Weiter'}</span>
+        <span className="ctl-weiter-text" key={control.nextLabel || 'Weiter'}>
+          {control.nextLabel || 'Weiter'}
+        </span>
         {offline ? (
           <span className="ctl-weiter-sperre">Gesperrt, keine Verbindung</span>
         ) : (
@@ -237,13 +244,15 @@ export function ControlView({
 
   const errorLine = <div aria-live="assertive">{error && <p className="alert err ctl-fehler">{error}</p>}</div>;
 
+  // Eigener key je Runde: der Block blendet bei neuer Runde kurz ein, ohne auf den alten Inhalt zu warten.
+  // Innerhalb der Runde ändert er sich an Ort und Stelle (Balken und Zahlen gleiten)
   const middle =
     state.phase === 'lobby' ? (
-      <LobbyBlock state={state} />
+      <LobbyBlock key="lobby" state={state} />
     ) : state.phase === 'final' ? (
-      <FinalBlock state={state} />
+      <FinalBlock key="final" state={state} />
     ) : (
-      <VotesBlock state={state} control={control} />
+      <VotesBlock key={`stimmen-${state.round?.index}`} state={state} control={control} />
     );
 
   const skip = (
@@ -503,7 +512,7 @@ function VotesBlock({ state, control }: { state: PublicState; control: ControlSt
 
 function LobbyBlock({ state }: { state: PublicState }) {
   return (
-    <section className="ctl-block" aria-labelledby="ctl-t-beitritt">
+    <section className="ctl-block ctl-beitritt" aria-labelledby="ctl-t-beitritt">
       <div className="ctl-block-kopf">
         <h2 className="ctl-titel" id="ctl-t-beitritt">
           Beitritt
@@ -521,7 +530,7 @@ function FinalBlock({ state }: { state: PublicState }) {
   const f = state.final;
   if (!f) return null;
   return (
-    <section className="ctl-block" aria-labelledby="ctl-t-bilanz">
+    <section className="ctl-block ctl-bilanz" aria-labelledby="ctl-t-bilanz">
       <div className="ctl-block-kopf">
         <h2 className="ctl-titel" id="ctl-t-bilanz">
           Ergebnis

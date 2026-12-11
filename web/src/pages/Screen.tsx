@@ -4,6 +4,7 @@ import { Shell } from '../components/Shell';
 import { PasswordGate } from '../components/PasswordGate';
 import { useGame } from '../lib/useGame';
 import { fetchInfo } from '../lib/api';
+import { useUebergang } from '../components/Uebergang';
 import { EmptyCorner, JoinCorner, RoundMark } from './screen/Parts';
 import { FinalPhase, LobbyPhase, QuestionPhase, ResultPhase, ScenarioPhase, WaitingView } from './screen/Phases';
 import '../styles/screen.css';
@@ -16,32 +17,39 @@ export interface ScreenViewProps {
   offline?: boolean;
 }
 
+/** Schlüssel des Inhalts: Szenario, Frage und Verlauf einer Runde sind drei Bilder. revealed und reaction
+ *  teilen sich einen Schlüssel: Das Diagramm hängt sich dort einmal ein, der neue Punkt wächst dabei aus dem vorigen heraus. */
+function phaseKey(state: PublicState): string {
+  const index = state.round?.index ?? -1;
+  switch (state.phase) {
+    case 'lobby':
+      return 'lobby';
+    case 'final':
+      return 'final';
+    case 'revealed':
+    case 'reaction':
+      return `verlauf-${index}`;
+    case 'intro':
+      return `szenario-${index}`;
+    default:
+      return `frage-${index}`;
+  }
+}
+
 /** Beamer-Ansicht als reine Komponente: zeigt nur, was im Zustand steht. */
-export function ScreenView({ state, joinUrl, offline = false }: ScreenViewProps) {
+export function ScreenView({ state: live, joinUrl, offline = false }: ScreenViewProps) {
+  // Neuer Schlüssel: der alte Inhalt blendet aus (--ux-aus), erst dann kommt der neue (--ux-ein).
+  // Bis dahin zeigen Inhalt und Rundenangabe den vorigen Stand; Kopf- und Fußzeile bleiben stehen.
+  const u = useUebergang(live, phaseKey(live));
+  const state = u.wert;
   const { phase } = state;
 
-  // Jeder neue Schlüssel blendet kurz ein: Szenario, Frage und Verlauf einer Runde sind drei Bilder.
-  // revealed und reaction teilen sich einen Schlüssel: Das Diagramm hängt sich dort einmal ein,
-  // der neue Punkt wächst dabei aus dem vorigen heraus.
   let content: ReactNode;
-  let key: string;
-  const index = state.round?.index ?? -1;
-  if (phase === 'lobby') {
-    content = <LobbyPhase state={state} joinUrl={joinUrl} />;
-    key = 'lobby';
-  } else if (phase === 'final') {
-    content = <FinalPhase state={state} />;
-    key = 'final';
-  } else if (phase === 'revealed' || phase === 'reaction') {
-    content = <ResultPhase state={state} />;
-    key = `verlauf-${index}`;
-  } else if (phase === 'intro') {
-    content = <ScenarioPhase state={state} />;
-    key = `szenario-${index}`;
-  } else {
-    content = <QuestionPhase state={state} />;
-    key = `frage-${index}`;
-  }
+  if (phase === 'lobby') content = <LobbyPhase state={state} joinUrl={joinUrl} />;
+  else if (phase === 'final') content = <FinalPhase state={state} />;
+  else if (phase === 'revealed' || phase === 'reaction') content = <ResultPhase state={state} />;
+  else if (phase === 'intro') content = <ScenarioPhase state={state} />;
+  else content = <QuestionPhase state={state} />;
 
   // Kopfzeile: Logo, Rundenangabe als Marke, rechts klein der QR-Code. In der Lobby steht der
   // QR-Code groß mit dem Session-Code im Inhalt, die Ecke bleibt leer.
@@ -50,10 +58,16 @@ export function ScreenView({ state, joinUrl, offline = false }: ScreenViewProps)
     <Shell
       variant="screen"
       className={`scr scr-${phase}`}
-      mitte={round ? <RoundMark round={round} /> : undefined}
+      mitte={round ? <RoundMark key={round.index} round={round} /> : undefined}
       right={phase === 'lobby' ? <EmptyCorner offline={offline} /> : <JoinCorner joinUrl={joinUrl} offline={offline} />}
     >
-      <div key={key} className="scr-phase">
+      <div
+        key={u.schluessel}
+        ref={u.ref}
+        className={`scr-phase${u.raus ? ' ist-raus' : ''}`}
+        onAnimationEnd={u.onAnimationEnd}
+        aria-hidden={u.raus || undefined}
+      >
         {content}
       </div>
     </Shell>

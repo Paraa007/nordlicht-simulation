@@ -1,4 +1,10 @@
 import { percentShares, type OptionKey, type OptionView, type ShareView } from '@nordlicht/shared';
+import { useZaehler } from '../lib/useZaehler';
+
+/** Anteil, der bei neuen Stimmen kurz hochzählt statt zu springen */
+function Prozent({ wert }: { wert: number }) {
+  return <>{useZaehler(wert)}</>;
+}
 
 export interface VoteBarsProps {
   options: OptionView[];
@@ -44,7 +50,7 @@ export function VoteBars({ options, counts, shares = null, size = 'screen', anze
               <b className="vb-zahl num" aria-label={visible ? `${p} Prozent` : undefined}>
                 {visible ? (
                   <>
-                    {p}
+                    <Prozent wert={p} />
                     <span className="vb-pz">{' %'}</span>
                   </>
                 ) : (

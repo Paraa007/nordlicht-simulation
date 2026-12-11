@@ -349,9 +349,41 @@ function Wechsel() {
   return <ScreenView state={state} joinUrl={JOIN} />;
 }
 
+// Schritte von Hand: ?fall=schritte, dann Pfeil rechts/links oder window.vorschauSchritt(n) (für die Bildfolgen).
+// Enthält eine Live-Änderung der Stimmen (Hochzählen) und am Ende die Bilanz.
+const SCHRITTE: PublicState[] = [
+  WECHSEL[0]!,
+  base({ phase: 'voting', round: R1, history: [H_START, H_PROBE], votes: votes({ counts: { A: 4, B: 3, C: 2 } }, R1.options) }),
+  WECHSEL[1]!,
+  WECHSEL[2]!,
+  WECHSEL[3]!,
+  WECHSEL[4]!,
+  WECHSEL[5]!,
+  CASES.final!.state!,
+];
+
+function Schritte() {
+  const [i, setI] = useState(() => Math.min(SCHRITTE.length - 1, Math.max(0, Number(new URLSearchParams(window.location.search).get('schritt')) || 0)));
+  useEffect(() => {
+    const w = window as unknown as { vorschauSchritt?: (n: number) => void };
+    w.vorschauSchritt = (n) => setI(Math.min(SCHRITTE.length - 1, Math.max(0, n)));
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') setI((n) => Math.min(SCHRITTE.length - 1, n + 1));
+      if (e.key === 'ArrowLeft') setI((n) => Math.max(0, n - 1));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  useEffect(() => {
+    document.body.dataset.schritt = String(i);
+  }, [i]);
+  return <ScreenView state={SCHRITTE[i]!} joinUrl={JOIN} />;
+}
+
 function Preview() {
   const name = new URLSearchParams(window.location.search).get('fall');
   if (name === 'wechsel') return <Wechsel />;
+  if (name === 'schritte') return <Schritte />;
   const c = name ? CASES[name] : undefined;
   if (!c) {
     return (
@@ -360,7 +392,7 @@ function Preview() {
           <h1 className="h2">Vorschau Beamer</h1>
           {name && <p className="lead">Den Fall "{name}" gibt es nicht.</p>}
           <ul className="stack">
-            {[...Object.keys(CASES), 'wechsel'].map((k) => (
+            {[...Object.keys(CASES), 'wechsel', 'schritte'].map((k) => (
               <li key={k}>
                 <a href={`?fall=${k}`}>{k}</a>
               </li>

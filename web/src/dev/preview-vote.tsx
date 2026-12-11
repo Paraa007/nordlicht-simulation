@@ -1,5 +1,5 @@
 // Vorschau für /vote mit erfundenen Zuständen: /preview-vote.html?fall=<name>
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Ack, MeState, OptionView, PublicState, RoundView, VoteView as Votes } from '@nordlicht/shared';
 import type { GameStatus } from '../lib/useGame';
@@ -233,7 +233,47 @@ function Index() {
 
 const params = new URLSearchParams(window.location.search);
 const name = params.get('fall') ?? '';
+// ?folge=a,b,c: mehrere Fälle nacheinander, Pfeil rechts/links oder window.vorschauSchritt(n) schaltet weiter
+const folge = (params.get('folge') ?? '').split(',').filter((k) => k in faelle);
+
+function Folge() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const w = window as unknown as { vorschauSchritt?: (n: number) => void };
+    w.vorschauSchritt = (n) => setI(Math.min(folge.length - 1, Math.max(0, n)));
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') setI((n) => Math.min(folge.length - 1, n + 1));
+      if (e.key === 'ArrowLeft') setI((n) => Math.max(0, n - 1));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return <FallView fall={faelle[folge[i]!]!} />;
+}
+
+function FallView({ fall }: { fall: Fall }) {
+  return (
+    <VoteView
+      state={fall.state}
+      me={fall.me}
+      status={fall.status ?? 'connected'}
+      joinCode={fall.joinCode}
+      codeEntry={fall.codeEntry}
+      preset={fall.preset}
+      onCode={(c) => console.log('Code', c)}
+      onJoin={() => later({ ok: false, error: 'session' })}
+      onVote={() => later({ ok: true })}
+    />
+  );
+}
+
 const fall = faelle[name];
+// ?statisch=1 zeigt sofort den Endzustand aller Bewegungen (wie in preview-screen.tsx)
+if (params.get('statisch')) {
+  const style = document.createElement('style');
+  style.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}';
+  document.head.appendChild(style);
+}
 
 // Headless-Chrome hat eine Mindestbreite von etwa 500 px; ?w=390 hält die Seite auf Handybreite
 const w = Number(params.get('w'));
@@ -252,20 +292,6 @@ setTimeout(() => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {fall ? (
-      <VoteView
-        state={fall.state}
-        me={fall.me}
-        status={fall.status ?? 'connected'}
-        joinCode={fall.joinCode}
-        codeEntry={fall.codeEntry}
-        preset={fall.preset}
-        onCode={(c) => console.log('Code', c)}
-        onJoin={() => later({ ok: false, error: 'session' })}
-        onVote={() => later({ ok: true })}
-      />
-    ) : (
-      <Index />
-    )}
+    {folge.length > 0 ? <Folge /> : fall ? <FallView fall={fall} /> : <Index />}
   </StrictMode>,
 );

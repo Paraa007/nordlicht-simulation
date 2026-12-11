@@ -44,7 +44,9 @@
 .ctl-schritte { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-top: var(--s2); }
 .ctl-schritte li { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ctl-schritte i { display: block; height: 4px; border-radius: 2px; background: var(--linie-mittel); overflow: hidden; }
-.ctl-schritte i b { display: block; height: 100%; background: var(--hervorhebung); transition: width var(--dauer-lang) var(--ease); }
+.ctl-schritte i b { display: block; width: 100%; height: 100%; background: var(--hervorhebung); transform-origin: 0 50%; transition: transform var(--ux-moderation) var(--ease), opacity var(--ux-moderation) var(--ease); }
+.ctl-schritte .ist-fertig i b { opacity: 0; }
+.ctl-schritte li:not(.ist-fertig):not(.ist-jetzt) i b { transition: none; }   /* Zurück: spätere leeren sich sofort */
 .ctl-schritte span { font-size: var(--t-xs); line-height: 1.3; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ctl-schritte .ist-fertig i { background: var(--linie-stark); }
 .ctl-schritte .ist-jetzt i { background: var(--linie-mittel); }
@@ -256,3 +258,19 @@
 .ist-schmal .ctl-dialog-titel { font-size: var(--t-l); }
 .ist-schmal .ctl-dialog-frage { margin-top: var(--s3); font-size: var(--t-m); }
 .ist-schmal .ctl-dialog-fuss { margin-top: var(--s4); padding-top: var(--s3); }
+
+/* ---------- Bewegung ----------
+   Die Moderation bleibt schnell: nichts wartet auf eine Animation, alles höchstens 200 ms.
+   Neuer Text (Runde, Phase, Frage, Beschriftung von Weiter) blendet über --ux-moderation ein, die Knöpfe
+   geben beim Drücken nach (--ux-druck). Nur opacity und transform: der Weiter-Knopf verschiebt sich nie. */
+.ctl-root .btn { transition: transform var(--ux-druck) var(--ease), background-color var(--dauer-kurz) var(--ease), border-color var(--dauer-kurz) var(--ease), opacity var(--ux-moderation) var(--ease); }
+.ctl-root .btn:active { transform: scale(.97); }
+.ctl-root .ctl-weiter.btn:active { transform: scale(.98); }
+.ctl-stimmen .vb { transition: opacity var(--ux-moderation) var(--ease); }
+@media (prefers-reduced-motion: no-preference) {
+  .ctl-runde, .ctl-phase, .ctl-frage, .ctl-weiter-text, .ctl-stimmen, .ctl-beitritt, .ctl-bilanz { animation: ux-blende var(--ux-moderation) var(--ease-blende) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ctl-root .btn:active { transform: none; }
+  .ctl-schritte i b { transition: none; }
+}

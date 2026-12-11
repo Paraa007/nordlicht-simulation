@@ -7,7 +7,7 @@
   padding: var(--vt-pt) max(var(--s4), env(safe-area-inset-right, 0px)) var(--s4) max(var(--s4), env(safe-area-inset-left, 0px));
 }
 .vt-inhalt { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.vt-phase { flex: 1; display: flex; flex-direction: column; gap: var(--s5); animation: enter var(--dauer-lang) var(--ease) both; }
+.vt-phase { flex: 1; display: flex; flex-direction: column; gap: var(--s5); }
 .vt-mitte { justify-content: center; padding-bottom: 8vh; }
 .vt-abstimmung { gap: var(--s4); }
 .vt-aktion { margin-top: auto; display: flex; flex-direction: column; gap: var(--s2); }
@@ -136,7 +136,31 @@
   .vt-abgegeben { padding-top: var(--s2); padding-bottom: var(--s2); }
 }
 
+/* ---------- Bewegung ----------
+   Zustandswechsel (Code, Name, Warten, Situation, Abstimmen, Ergebnis) über Uebergang.tsx: der alte Inhalt
+   blendet in --ux-aus aus, dann der neue in --ux-ein ein; Frage, Optionen und Knopf nacheinander.
+   Antippen: sofortiges Eindrücken (--ux-druck), die gewählte Option färbt sich weich um. Nur opacity und transform. */
+@media (prefers-reduced-motion: no-preference) {
+  .vt-inhalt { animation: ux-ein-klein var(--ux-ein) var(--ease) both; }
+  .vt-inhalt.ist-raus { animation: ux-raus-klein var(--ux-aus) var(--ease-aus) both; }
+  .vt-phase > * { animation: ux-blende var(--ux-ein-teil) var(--ease-blende) both; animation-delay: calc(var(--i, 0) * var(--ux-staffel)); }
+  .vt-phase > :nth-child(2) { --i: 1; }
+  .vt-phase > :nth-child(n + 3) { --i: 4; }
+  .vt-phase > .opts { animation: none; }   /* die Optionen blenden einzeln ein */
+  /* Optionen nach der Frage, je 70 ms versetzt (überschreibt die 40 ms aus dem Designsystem) */
+  .vt .opts.in .opt { animation-delay: calc(var(--ux-staffel) + var(--n, 0) * 70ms); }
+  .vt .opts.in .opt:nth-child(2) { --n: 1; }
+  .vt .opts.in .opt:nth-child(3) { --n: 2; }
+  .vt .opts.in .opt:nth-child(4) { --n: 3; }
+  .vt-abgegeben, .vt-opts .vt-haken { animation: ux-blende var(--dauer) var(--ease-blende) both; }
+}
+.vt .opt { transition: transform var(--ux-druck) var(--ease), border-color var(--dauer) var(--ease), background-color var(--dauer) var(--ease), box-shadow var(--dauer) var(--ease); }
+.vt button.opt:active { transform: scale(.98); }
+.vt .opt .ltr { transition: background-color var(--dauer) var(--ease), color var(--dauer) var(--ease); }
+.vt .btn { transition: transform var(--ux-druck) var(--ease), background-color var(--dauer-kurz) var(--ease), border-color var(--dauer-kurz) var(--ease), opacity var(--dauer-kurz) var(--ease); }
+.vt .btn:active { transform: scale(.98); }
+
 @media (prefers-reduced-motion: reduce) {
-  .vt-phase, .vt .opts.in .opt { animation: none; }
+  .vt .opts.in .opt { animation: none; }
   .vt-punkt { animation: none; }
 }

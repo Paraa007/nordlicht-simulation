@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Ack, MeState, OptionKey, PublicState } from '@nordlicht/shared';
 import { Shell } from '../components/Shell';
 import { InitialBadge } from '../components/InitialBadge';
+import { Uebergang } from '../components/Uebergang';
 import { useGame, type GameStatus } from '../lib/useGame';
 import { getSessionCode } from '../lib/auth';
 import { CodeView } from './vote/CodeView';
@@ -119,16 +120,17 @@ export function VoteView(props: VoteViewProps) {
       <InitialBadge name={me.name} size={36} />
     </>
   ) : null;
-  // Neuer key blendet die Phase sanft ein; revealed und reaction sehen auf dem Handy gleich aus
+  // Neuer Schlüssel: der alte Zustand blendet aus, dann der neue ein (Uebergang.tsx);
+  // revealed und reaction sehen auf dem Handy gleich aus
   const phase = state?.phase === 'revealed' || state?.phase === 'reaction' ? 'danach' : state?.phase;
   const viewKey = codeEntry ? 'code' : !joined ? 'join' : `${phase}-${state?.round?.index ?? ''}`;
 
   return (
     <Shell variant="phone" right={right} className="vt">
       {state && !codeEntry && <ConnectionBanner status={status} />}
-      <div className="vt-inhalt" key={viewKey}>
-        <Body {...props} />
-      </div>
+      <Uebergang wert={props} schluessel={viewKey} className="vt-inhalt">
+        {(p) => <Body {...p} />}
+      </Uebergang>
     </Shell>
   );
 }
