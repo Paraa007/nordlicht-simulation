@@ -299,10 +299,6 @@ export function ControlView({
       )}
       <dl className="ctl-daten">
         <div>
-          <dt>Code</dt>
-          <dd className="num">{state.sessionCode}</dd>
-        </div>
-        <div>
           <dt>Beigetreten im laufenden Durchgang</dt>
           <dd className="ctl-daten-gross num">{state.playerCount}</dd>
         </div>
@@ -379,7 +375,7 @@ export function ControlView({
           <Section
             id="ctl-a-session"
             title="Session und Namen"
-            info={`${state.sessionCode} · ${state.playerCount} dabei`}
+            info={`${state.playerCount} dabei`}
             initialOpen={initialNamesOpen || initialConfirm === 'clear'}
           >
             {sessionData}
