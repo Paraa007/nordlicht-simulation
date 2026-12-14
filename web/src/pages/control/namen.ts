@@ -1,4 +1,4 @@
-// Namensliste der Moderation: Gruppen je Session-Code, Uhrzeit und CSV-Datei. Reine Funktionen, ohne DOM.
+// Namensliste der Moderation: Gruppen je Session-Code, Uhrzeit und CSV-Datei. Nur downloadCsv fasst das DOM an.
 import type { ControlState } from '@nordlicht/shared';
 
 export type Participant = ControlState['participants'][number];
@@ -69,4 +69,29 @@ export function participantsCsv(list: readonly Participant[]): string {
 /** nordlicht-namen-2026-12-10.csv, Datum in Ortszeit */
 export function csvFileName(date: Date = new Date()): string {
   return `nordlicht-namen-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.csv`;
+}
+
+/** nordlicht-namen-AB12-2026-12-10_143005.csv: wie die Datei, die der Server beim Reset ablegt */
+export function resetCsvFileName(code: string, date: Date = new Date()): string {
+  const tag = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  const zeit = `${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
+  return `nordlicht-namen-${code}-${tag}_${zeit}.csv`;
+}
+
+/** Namen eines Durchgangs, nach Nummer aufsteigend (so schreibt sie auch der Server) */
+export function sessionParticipants(list: readonly Participant[], code: string): Participant[] {
+  return list.filter((p) => p.code === code).sort((a, b) => a.number - b.number);
+}
+
+/** CSV im Browser erzeugen und als Datei speichern, ohne Server-Aufruf */
+export function downloadCsv(participants: readonly Participant[], fileName: string = csvFileName()): void {
+  const blob = new Blob([participantsCsv(participants)], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

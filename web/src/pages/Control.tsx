@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ControlAction, ControlState, PublicState } from '@nordlicht/shared';
 import { ShareRows } from '../components/ShareRows';
 import { Shell } from '../components/Shell';
+import { downloadCsv, resetCsvFileName, sessionParticipants } from './control/namen';
 import { PasswordGate } from '../components/PasswordGate';
 import { VoteBars } from '../components/VoteBars';
 import { useGame, type GameStatus } from '../lib/useGame';
@@ -134,6 +135,15 @@ export function ControlView({
   const act = (action: ControlAction) => {
     setConfirm(null);
     if (!locked) onAction(action);
+  };
+
+  // Reset: Die Namen des laufenden Durchgangs landen vorher als CSV im Download-Ordner dieses Geräts,
+  // zusätzlich zur Datei, die der Server ablegt. Ohne Namen keine Datei.
+  const resetNow = (newCode: boolean) => {
+    if (locked || !state) return setConfirm(null);
+    const namen = sessionParticipants(control.participants, state.sessionCode);
+    if (namen.length > 0) downloadCsv(namen, resetCsvFileName(state.sessionCode));
+    act({ type: 'reset', newCode });
   };
 
   // Weiter und Zurück sperren sich nach dem Auslösen kurz selbst. Der Server antwortet oft schneller als
@@ -337,7 +347,7 @@ export function ControlView({
   const resetDialog = confirm === 'reset' && (
     <ResetDialog
       disabled={locked}
-      onChoose={(newCode) => act({ type: 'reset', newCode })}
+      onChoose={resetNow}
       onCancel={() => setConfirm(null)}
       returnFocus={resetButton}
     />

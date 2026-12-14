@@ -62,7 +62,7 @@ export function ResetDialog({ disabled, onChoose, onCancel, returnFocus }: Reset
         </h2>
         <p className="ctl-dialog-text" id="ctl-reset-text">
           Das Spiel geht zurück in die Lobby. Stimmen und Ergebnisse sind danach weg. Die Namensliste wird vorher auf
-          dem Server gespeichert.
+          dem Server gespeichert und auf diesem Gerät heruntergeladen.
         </p>
         <p className="ctl-dialog-frage">Auch den QR-Code ändern?</p>
         <div className="ctl-dialog-wahl">

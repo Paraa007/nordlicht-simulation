@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { ConfirmRow } from './ConfirmRow';
-import { csvFileName, groupParticipants, joinTime, participantsCsv, personCount, type Participant } from './namen';
+import { downloadCsv, groupParticipants, joinTime, personCount, type Participant } from './namen';
 
 export interface NamenslisteProps {
   participants: Participant[];
@@ -15,19 +15,6 @@ export interface NamenslisteProps {
   locked: boolean;
   /** Nur für die Vorschau: Liste beim Start aufgeklappt */
   initialOpen?: boolean;
-}
-
-/** CSV im Browser erzeugen und als Datei speichern, ohne Server-Aufruf */
-function download(participants: Participant[]) {
-  const blob = new Blob([participantsCsv(participants)], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = csvFileName();
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /** Aufklappbare Namensliste aller Durchgänge mit CSV-Download und "Namensliste leeren" */
@@ -114,7 +101,7 @@ export function Namensliste({
       </div>
 
       <div className="ctl-namen-aktionen">
-        <button type="button" className="btn ghost ctl-leise" onClick={() => download(participants)} disabled={empty}>
+        <button type="button" className="btn ghost ctl-leise" onClick={() => downloadCsv(participants)} disabled={empty}>
           Namen als CSV herunterladen
         </button>
         {!clearOpen && (
