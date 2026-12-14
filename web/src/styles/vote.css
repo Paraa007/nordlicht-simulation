@@ -138,29 +138,41 @@
 
 /* ---------- Bewegung ----------
    Zustandswechsel (Code, Name, Warten, Situation, Abstimmen, Ergebnis) über Uebergang.tsx: der alte Inhalt
-   blendet in --ux-aus aus, dann der neue in --ux-ein ein; Frage, Optionen und Knopf nacheinander.
-   Antippen: sofortiges Eindrücken (--ux-druck), die gewählte Option färbt sich weich um. Nur opacity und transform. */
+   blendet in --vt-aus aus, dann kommt der neue in --vt-ein mit weichem Auslauf; Frage, Optionen und Knopf
+   nacheinander (--vt-staffel). Abstimmen → Bestätigung ist ein eigener kleiner Übergang an derselben Stelle.
+   Antippen: schnell eindrücken (--druck-rein), weich zurück (--druck-raus), die Wahl färbt sich weich um,
+   das Häkchen blendet ein und wächst dabei leicht. Nur opacity und transform. */
+.vt-aktion-inhalt { display: flex; flex-direction: column; gap: inherit; }
 @media (prefers-reduced-motion: no-preference) {
-  .vt-inhalt { animation: ux-ein-klein var(--ux-ein) var(--ease) both; }
-  .vt-inhalt.ist-raus { animation: ux-raus-klein var(--ux-aus) var(--ease-aus) both; }
-  .vt-phase > * { animation: ux-blende var(--ux-ein-teil) var(--ease-blende) both; animation-delay: calc(var(--i, 0) * var(--ux-staffel)); }
+  .vt-inhalt { animation: ux-ein-klein var(--vt-ein) var(--ease-weich) both; }
+  .vt-inhalt.ist-raus { animation: ux-raus-klein var(--vt-aus) var(--ease-aus) both; }
+  .vt-phase > * { animation: ux-blende var(--vt-ein) var(--ease-blende) both; animation-delay: calc(var(--i, 0) * var(--vt-staffel)); }
   .vt-phase > :nth-child(2) { --i: 1; }
   .vt-phase > :nth-child(n + 3) { --i: 4; }
-  .vt-phase > .opts { animation: none; }   /* die Optionen blenden einzeln ein */
-  /* Optionen nach der Frage, je 70 ms versetzt (überschreibt die 40 ms aus dem Designsystem) */
-  .vt .opts.in .opt { animation-delay: calc(var(--ux-staffel) + var(--n, 0) * 70ms); }
+  .vt-phase > .opts { animation: none; }   /* die Optionen kommen einzeln */
+  /* Optionen nach der Frage, je --vt-staffel versetzt; backwards statt both, damit danach der Druck-Übergang wirkt */
+  .vt .opts.in .opt { animation: ux-ein-klein var(--vt-ein) var(--ease-weich) backwards; animation-delay: calc((1 + var(--n, 0)) * var(--vt-staffel)); }
   .vt .opts.in .opt:nth-child(2) { --n: 1; }
   .vt .opts.in .opt:nth-child(3) { --n: 2; }
   .vt .opts.in .opt:nth-child(4) { --n: 3; }
-  .vt-abgegeben, .vt-opts .vt-haken { animation: ux-blende var(--dauer) var(--ease-blende) both; }
+  /* Bestätigung: Knopf raus (--vt-aus), Kasten gleitet an derselben Stelle ein */
+  .vt-aktion-inhalt { animation: ux-ein-klein var(--vt-ein) var(--ease-weich) backwards; }
+  .vt-aktion-inhalt.ist-raus { animation: ux-raus-klein var(--vt-aus) var(--ease-aus) both; }
+  .vt-haken { animation: vt-haken var(--vt-ein) var(--ease-weich) 120ms backwards; }
 }
-.vt .opt { transition: transform var(--ux-druck) var(--ease), border-color var(--dauer) var(--ease), background-color var(--dauer) var(--ease), box-shadow var(--dauer) var(--ease); }
-.vt button.opt:active { transform: scale(.98); }
-.vt .opt .ltr { transition: background-color var(--dauer) var(--ease), color var(--dauer) var(--ease); }
-.vt .btn { transition: transform var(--ux-druck) var(--ease), background-color var(--dauer-kurz) var(--ease), border-color var(--dauer-kurz) var(--ease), opacity var(--dauer-kurz) var(--ease); }
-.vt .btn:active { transform: scale(.98); }
+@keyframes vt-haken { from { opacity: 0; transform: scale(.6); } }
+.vt .opt {
+  transition:
+    transform var(--druck-raus) var(--ease-weich),
+    border-color var(--knopf-farbe) var(--ease-weich),
+    background-color var(--knopf-farbe) var(--ease-weich),
+    box-shadow var(--knopf-farbe) var(--ease-weich);
+}
+.vt button.opt:active { transform: scale(var(--druck-gross)); transition-duration: var(--druck-rein); }
+.vt .opt .ltr { transition: background-color var(--knopf-farbe) var(--ease-weich), color var(--knopf-farbe) var(--ease-weich); }
 
 @media (prefers-reduced-motion: reduce) {
   .vt .opts.in .opt { animation: none; }
+  .vt button.opt:active { transform: none; }
   .vt-punkt { animation: none; }
 }

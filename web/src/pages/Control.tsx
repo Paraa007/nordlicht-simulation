@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { ControlAction, ControlState, PublicState } from '@nordlicht/shared';
 import { ShareRows } from '../components/ShareRows';
 import { Shell } from '../components/Shell';
@@ -13,6 +13,8 @@ import { ControlChart } from './control/ControlChart';
 import { Namensliste } from './control/Namensliste';
 import { PinForm } from './control/PinForm';
 import { ResetDialog } from './control/ResetDialog';
+import { useSchliessen } from '../components/Uebergang';
+import { Wechseltext } from '../components/Wechseltext';
 import { RoundProgress } from './control/RoundProgress';
 import { useSchmal } from './control/useSchmal';
 import { ackMessage, castLabel, castVotes, phaseLabel, pinMessage, roundLabel } from './control/text';
@@ -24,6 +26,8 @@ const ERROR_MS = 6000;
 const AUTO_AUTH_MS = 3000;
 /** So lange sperren sich Weiter und Zurück nach dem Auslösen, gegen Doppeltipp */
 const STEP_LOCK_MS = 500;
+/** Weiter ohne Zeiger (Tastatur): Lichtwelle aus der Mitte, wenn so lange kein Zeiger gedrückt hat */
+const POINTER_RECENT_MS = 400;
 
 export type ConfirmKey = 'reset' | 'skip' | 'clear';
 
@@ -113,6 +117,11 @@ export function ControlView({
   const [confirm, setConfirm] = useState<ConfirmKey | null>(initialConfirm);
   const resetButton = useRef<HTMLButtonElement>(null);
   const stepLockedUntil = useRef(0);
+  // Lichtwelle im Weiter-Knopf: n startet sie neu, x/y in px vom Knopfrand (null = Mitte)
+  const [welle, setWelle] = useState<{ n: number; x: number | null; y: number | null } | null>(null);
+  const lastPointer = useRef(0);
+  // Reset-Ebene bleibt beim Schließen kurz stehen und blendet aus (--ctl-abdunkeln, --ctl-karte)
+  const resetEbene = useSchliessen(confirm === 'reset', 320);
   const offline = connection !== 'connected';
   const locked = busy || offline;
 
@@ -153,6 +162,9 @@ export function ControlView({
     const now = performance.now();
     if (now < stepLockedUntil.current) return;
     stepLockedUntil.current = now + STEP_LOCK_MS;
+    if (type === 'next' && now - lastPointer.current > POINTER_RECENT_MS) {
+      setWelle((w) => ({ n: (w?.n ?? 0) + 1, x: null, y: null }));
+    }
     act({ type });
   };
 
@@ -207,14 +219,10 @@ export function ControlView({
 
   const where = (
     <section className="ctl-wo" aria-label="Stand">
-      {/* key: neuer Text blendet kurz über (--ux-moderation), gleicher Text bleibt stehen */}
+      {/* Neuer Text gleitet: alt nach oben hinaus, neu von unten (Wechseltext.tsx) */}
       <div className="ctl-wo-zeile">
-        <span className="ctl-runde" key={`r-${roundLabel(state)}`}>
-          {roundLabel(state)}
-        </span>
-        <span className="ctl-phase" key={`p-${phaseLabel(state)}`}>
-          {phaseLabel(state)}
-        </span>
+        <Wechseltext className="ctl-runde" text={roundLabel(state)} />
+        <Wechseltext className="ctl-phase" text={phaseLabel(state)} />
       </div>
       <RoundProgress state={state} />
     </section>
@@ -236,13 +244,27 @@ export function ControlView({
       <button
         type="button"
         className="btn ctl-weiter"
+        onPointerDown={(e) => {
+          // Lichtwelle vom Druckpunkt aus; in Knopf-Pixeln, ohne die Skalierung des Eindrückens
+          const r = e.currentTarget.getBoundingClientRect();
+          const k = r.width ? e.currentTarget.offsetWidth / r.width : 1;
+          lastPointer.current = performance.now();
+          setWelle((w) => ({ n: (w?.n ?? 0) + 1, x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }));
+        }}
         onClick={() => step('next')}
         disabled={locked || !control.canNext}
         aria-keyshortcuts="ArrowRight Space"
       >
-        <span className="ctl-weiter-text" key={control.nextLabel || 'Weiter'}>
-          {control.nextLabel || 'Weiter'}
-        </span>
+        {welle && (
+          <span
+            key={welle.n}
+            className="ctl-welle"
+            aria-hidden="true"
+            style={{ '--wx': welle.x === null ? '50%' : `${welle.x}px`, '--wy': welle.y === null ? '50%' : `${welle.y}px` } as CSSProperties}
+            onAnimationEnd={() => setWelle((w) => (w?.n === welle.n ? null : w))}
+          />
+        )}
+        <Wechseltext className="ctl-weiter-text" text={control.nextLabel || 'Weiter'} />
         {offline ? (
           <span className="ctl-weiter-sperre">Gesperrt, keine Verbindung</span>
         ) : (
@@ -257,15 +279,15 @@ export function ControlView({
 
   const errorLine = <div aria-live="assertive">{error && <p className="alert err ctl-fehler">{error}</p>}</div>;
 
-  // Eigener key je Runde: der Block blendet bei neuer Runde kurz ein, ohne auf den alten Inhalt zu warten.
-  // Innerhalb der Runde ändert er sich an Ort und Stelle (Balken und Zahlen gleiten)
+  // Eigener key je Phase: der Block blendet beim Phasenwechsel gestaffelt ein (--ctl-block, --ctl-staffel),
+  // ohne auf den alten Inhalt zu warten. Innerhalb der Phase ändert er sich an Ort und Stelle (Balken und Zahlen gleiten)
   const middle =
     state.phase === 'lobby' ? (
       <LobbyBlock key="lobby" state={state} />
     ) : state.phase === 'final' ? (
       <FinalBlock key="final" state={state} />
     ) : (
-      <VotesBlock key={`stimmen-${state.round?.index}`} state={state} control={control} />
+      <VotesBlock key={`stimmen-${state.round?.index}-${state.phase === 'reaction' ? 'revealed' : state.phase}`} state={state} control={control} />
     );
 
   const skip = (
@@ -335,8 +357,11 @@ export function ControlView({
     </div>
   );
 
-  const resetDialog = confirm === 'reset' && (
+  const resetDialog = resetEbene.da && (
     <ResetDialog
+      closing={resetEbene.raus}
+      layerRef={resetEbene.ref}
+      onLayerAnimationEnd={resetEbene.onAnimationEnd}
       disabled={locked}
       onChoose={resetNow}
       onCancel={() => setConfirm(null)}

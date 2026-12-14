@@ -1,7 +1,7 @@
 // Vorschau für ControlView und DevView mit erfundenen Zuständen: /preview-control.html?fall=<name>
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { ControlState, KpiView, OptionView, PublicState, RoundView, VoteView } from '@nordlicht/shared';
+import type { ControlAction, ControlState, KpiView, OptionView, PublicState, RoundView, VoteView } from '@nordlicht/shared';
 import { ControlFrame, ControlView, type ConfirmKey } from '../pages/Control';
 import { DevView } from '../pages/Dev';
 import { PinForm } from '../pages/control/PinForm';
@@ -271,8 +271,8 @@ function Index() {
   );
 }
 
-// ?folge=a,b,c: mehrere Fälle nacheinander; Taste "n"/"p" oder window.vorschauSchritt(n) schaltet
-// (Pfeiltasten gehören der Moderation selbst)
+// ?folge=a,b,c: mehrere Fälle nacheinander; Taste "n"/"p" oder window.vorschauSchritt(n) schaltet.
+// Weiter und Zurück der Moderation (Klick, Pfeiltasten) schalten ebenfalls, nach 60 ms wie eine Serverantwort.
 function Folge({ namen }: { namen: string[] }) {
   const [i, setI] = useState(0);
   useEffect(() => {
@@ -285,10 +285,15 @@ function Folge({ namen }: { namen: string[] }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [namen]);
-  return <>{pick(namen[i]!)}</>;
+  const onAction = (a: ControlAction) => {
+    console.log('Aktion', a);
+    if (a.type === 'next') window.setTimeout(() => setI((n) => Math.min(namen.length - 1, n + 1)), 60);
+    if (a.type === 'back') window.setTimeout(() => setI((n) => Math.max(0, n - 1)), 60);
+  };
+  return <>{pick(namen[i]!, onAction)}</>;
 }
 
-function pick(name: string | null): ReactNode {
+function pick(name: string | null, onAction: (a: ControlAction) => void = (a) => console.log('Aktion', a)): ReactNode {
   if (name === 'pin') {
     return (
       <ControlFrame connection="connected">
@@ -303,7 +308,7 @@ function pick(name: string | null): ReactNode {
     <ControlView
       state={f.state}
       control={f.control}
-      onAction={(a) => console.log('Aktion', a)}
+      onAction={onAction}
       busy={f.busy ?? false}
       error={f.error ?? null}
       connection={f.connection ?? 'connected'}

@@ -1,9 +1,11 @@
-import { useCallback, useLayoutEffect, useRef, useState, type AnimationEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type ReactNode } from 'react';
 
-/** Rückfall, falls animationend nie kommt (Animation abgeschaltet, Tab im Hintergrund): etwas länger als --ux-aus */
-const AUS_MS = 300;
-/** So lange nach dem Einhängen gilt ein Inhalt noch als „kommt gerade“: Ein neuer Wechsel ersetzt ihn dann sofort */
-const EIN_MS = 360;
+export interface UebergangZeiten {
+  /** Rückfall, falls animationend nie kommt (Tab im Hintergrund): etwas länger als die Aus-Dauer im CSS */
+  ausMs?: number;
+  /** So lange nach dem Einhängen gilt ein Inhalt noch als „kommt gerade“: Ein neuer Wechsel ersetzt ihn dann sofort */
+  einMs?: number;
+}
 
 /**
  * Hält bei einem neuen Schlüssel den bisherigen Wert fest, bis der alte Inhalt ausgeblendet ist.
@@ -13,7 +15,7 @@ const EIN_MS = 360;
  * Animation abgeschaltet (animation: none) oder kommt der alte Inhalt selbst gerade erst herein,
  * wird sofort gewechselt. Gleicher Schlüssel: der Wert läuft ohne Verzögerung durch.
  */
-export function useUebergang<T>(wert: T, schluessel: string, ausMs = AUS_MS) {
+export function useUebergang<T>(wert: T, schluessel: string, { ausMs = 380, einMs = 450 }: UebergangZeiten = {}) {
   const [aktuell, setAktuell] = useState(schluessel);
   const raus = aktuell !== schluessel;
   const gezeigt = useRef(wert);
@@ -35,13 +37,13 @@ export function useUebergang<T>(wert: T, schluessel: string, ausMs = AUS_MS) {
     if (!raus) return;
     const el = ref.current;
     const ohneBewegung = !el || getComputedStyle(el).animationName === 'none';
-    if (ohneBewegung || performance.now() - seit.current < EIN_MS) {
+    if (ohneBewegung || performance.now() - seit.current < einMs) {
       fertig();
       return;
     }
     const t = window.setTimeout(fertig, ausMs);
     return () => window.clearTimeout(t);
-  }, [raus, ausMs, fertig]);
+  }, [raus, ausMs, einMs, fertig]);
 
   const onAnimationEnd = (e: AnimationEvent<HTMLElement>) => {
     if (raus && e.target === e.currentTarget) fertig();
@@ -50,7 +52,7 @@ export function useUebergang<T>(wert: T, schluessel: string, ausMs = AUS_MS) {
   return { wert: raus ? gezeigt.current : wert, schluessel: aktuell, raus, ref, onAnimationEnd };
 }
 
-export interface UebergangProps<T> {
+export interface UebergangProps<T> extends UebergangZeiten {
   /** Was gezeigt wird; während des Ausblendens bleibt der vorige Wert stehen */
   wert: T;
   /** Neuer Schlüssel = neuer Inhalt mit Aus- und Einblenden, z. B. Phase und Runde */
@@ -61,8 +63,8 @@ export interface UebergangProps<T> {
 }
 
 /** Rahmen, der bei neuem Schlüssel erst den alten Inhalt aus- und dann den neuen einblendet */
-export function Uebergang<T>({ wert, schluessel, className, children }: UebergangProps<T>) {
-  const u = useUebergang(wert, schluessel);
+export function Uebergang<T>({ wert, schluessel, className, children, ausMs, einMs }: UebergangProps<T>) {
+  const u = useUebergang(wert, schluessel, { ausMs, einMs });
   return (
     <div
       key={u.schluessel}
@@ -74,4 +76,32 @@ export function Uebergang<T>({ wert, schluessel, className, children }: Uebergan
       {children(u.wert)}
     </div>
   );
+}
+
+/**
+ * Hält eine Ebene nach dem Schließen noch so lange im DOM, bis sie ausgeblendet ist (Klasse ist-raus,
+ * pointer-events: none, damit sie keine Klicks schluckt). Ohne Animation verschwindet sie sofort.
+ */
+export function useSchliessen(offen: boolean, ausMs = 300) {
+  const [da, setDa] = useState(offen);
+  if (offen && !da) setDa(true);
+  const raus = da && !offen;
+  const ref = useRef<HTMLDivElement>(null);
+  const weg = useCallback(() => setDa(false), []);
+
+  useLayoutEffect(() => {
+    if (!raus) return;
+    const el = ref.current;
+    if (!el || getComputedStyle(el).animationName === 'none') weg();
+  }, [raus, weg]);
+  useEffect(() => {
+    if (!raus) return;
+    const t = window.setTimeout(weg, ausMs);
+    return () => window.clearTimeout(t);
+  }, [raus, ausMs, weg]);
+
+  const onAnimationEnd = (e: AnimationEvent<HTMLElement>) => {
+    if (raus && e.target === e.currentTarget) weg();
+  };
+  return { da, raus, ref, onAnimationEnd };
 }

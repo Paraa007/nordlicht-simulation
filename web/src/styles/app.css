@@ -9,27 +9,87 @@
   --kpi-2: #B17DF3;                         /* Publicity: Purple aufgehellt (55 % Purple, 45 % Weiß), 3,8:1 auf KPMG-Blau, 5,4:1 auf Navy */
   --kpi-3: var(--weiss);                    /* Kundenzufriedenheit (Purple ist auf Dunkel zu schwach) */
 
-  /* Übergänge zwischen Schritten (Spezifikation Abschnitt 10): erst aus, dann ein, nur opacity und transform.
+  /* Übergänge (Spezifikation Abschnitt 10): erst aus, dann ein, nur opacity und transform, kein Federn.
      Die Grundwerte --dauer-kurz, --dauer, --dauer-lang und --ease stehen in kpmg-spiele.css. */
-  --ux-aus: 220ms;                          /* alter Inhalt blendet aus, leicht nach oben */
-  --ux-ein: 420ms;                          /* neuer Inhalt blendet ein, leicht von unten */
-  --ux-ein-teil: 380ms;                     /* einzelne Blöcke beim gestaffelten Einblenden */
-  --ux-staffel: 80ms;                       /* Versatz zwischen zwei Blöcken */
-  --ux-druck: 100ms;                        /* Druck-Zustand von Knöpfen und Optionen */
-  --ux-moderation: 160ms;                   /* Moderation: Überblenden, höchstens 200 ms */
-  --ease-aus: cubic-bezier(.4, 0, 1, 1);    /* ease-in: geht ruhig, ohne Nachlauf */
-  --ease-blende: cubic-bezier(.4, 0, .2, 1);/* reines Überblenden: gleichmäßig, --ease wäre nach 15 % schon fast voll */
+  --ease-weich: cubic-bezier(.22, 1, .36, 1);  /* weicher Auslauf ohne Überschwingen: Einblenden, Gleiten, Zurückfedern */
+  --ease-aus: cubic-bezier(.4, 0, 1, 1);       /* ease-in: geht ruhig, ohne Nachlauf */
+  --ease-blende: cubic-bezier(.4, 0, .2, 1);   /* reines Überblenden */
+
+  /* Beamer: ruhig und länger */
+  --ux-aus: 300ms;                          /* alter Inhalt blendet aus, leicht nach oben */
+  --ux-ein: 650ms;                          /* neuer Inhalt blendet ein, 24 px von unten */
+  --ux-weg: 24px;
+  --ux-staffel: 110ms;                      /* Versatz zwischen zwei Blöcken */
+  --ux-balken: 600ms;                       /* Balken wachsen nach dem Einblenden ihrer Karte von 0 auf ihren Wert */
+  --ux-balken-nach: 260ms;                  /* so lange nach dem Beginn der Karte */
+
+  /* Handy */
+  --vt-aus: 240ms;
+  --vt-ein: 480ms;
+  --vt-staffel: 80ms;
+
+  /* Moderation: nichts wartet auf eine Animation */
+  --ctl-block: 320ms;                       /* Blöcke beim Phasenwechsel, opacity und 10 px */
+  --ctl-staffel: 60ms;
+  --ctl-fortschritt: 450ms;                 /* Fortschrittsanzeige gleitet */
+  --ctl-abdunkeln: 200ms;                   /* Reset-Ebene */
+  --ctl-karte: 260ms;                       /* Karte der Reset-Ebene */
+
+  /* Wechselnder Text (Wechseltext.tsx): alt gleitet nach oben raus, neu kommt von unten, zusammen etwa 280 ms.
+     Der neue startet erst, wenn der alte fast weg ist: nie zwei halb sichtbare Texte übereinander */
+  --wt-aus: 120ms;
+  --wt-ein: 170ms;
+  --wt-nach: 110ms;                         /* Start des neuen Texts nach dem alten */
+  --wt-weg: 10px;
+
+  /* Knöpfe: schnell eindrücken, weich zurückkommen */
+  --druck-rein: 90ms;
+  --druck-raus: 300ms;
+  --druck: .96;
+  --druck-gross: .975;                      /* großer Weiter-Knopf */
+  --knopf-farbe: 220ms;                     /* Hintergrund, Rahmen, Schatten, Deckkraft */
+  --welle: 520ms;                           /* Lichtwelle vom Klickpunkt im Weiter-Knopf */
 }
 
-/* ---------- Übergänge (Baustein Uebergang.tsx) ----------
+/* ---------- Übergänge (Uebergang.tsx, Wechseltext.tsx) ----------
    Alle Keyframes nur mit "from" bzw. "to": Ohne Animation (reduzierte Bewegung, Fotos mit animation: none)
    steht sofort der Endzustand da, nichts bleibt unsichtbar. */
-@keyframes ux-ein { from { opacity: 0; transform: translateY(14px); } }
-@keyframes ux-raus { to { opacity: 0; transform: translateY(-10px); } }
-@keyframes ux-ein-klein { from { opacity: 0; transform: translateY(8px); } }
-@keyframes ux-raus-klein { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes ux-ein { from { opacity: 0; transform: translateY(var(--ux-weg)); } }
+@keyframes ux-raus { to { opacity: 0; transform: translateY(-12px); } }
+@keyframes ux-ein-klein { from { opacity: 0; transform: translateY(10px); } }
+@keyframes ux-raus-klein { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes ux-block { from { opacity: 0; transform: scale(.985); } }
 @keyframes ux-blende { from { opacity: 0; } }
+@keyframes ux-blende-raus { to { opacity: 0; } }
+@keyframes ux-balken { from { transform: scaleX(0); } }
+@keyframes wt-ein { from { opacity: 0; transform: translateY(var(--wt-weg)); } }
+@keyframes wt-raus { to { opacity: 0; transform: translateY(calc(-1 * var(--wt-weg))); } }
 .ist-raus { pointer-events: none; }
+
+/* Wechselnder Text: alter und neuer Text liegen in derselben Zelle, die Größe bestimmt der längere */
+.wt { display: inline-grid; position: relative; }
+.wt > * { grid-area: 1 / 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .wt-neu { animation: wt-ein var(--wt-ein) var(--ease-weich) var(--wt-nach) both; }
+  .wt-alt { animation: wt-raus var(--wt-aus) var(--ease-aus) both; }
+}
+.wt-alt { pointer-events: none; }
+
+/* ---------- Knöpfe in Moderation und Handy: schnell eindrücken, weich zurück ----------
+   Beim Drücken gilt die kurze Dauer (Übergang zum :active-Zustand), beim Loslassen die lange. */
+:is(.ctl-root, .vt) .btn {
+  transition:
+    transform var(--druck-raus) var(--ease-weich),
+    background-color var(--knopf-farbe) var(--ease-weich),
+    border-color var(--knopf-farbe) var(--ease-weich),
+    box-shadow var(--knopf-farbe) var(--ease-weich),
+    color var(--knopf-farbe) var(--ease-weich),
+    opacity var(--knopf-farbe) var(--ease-weich);
+}
+:is(.ctl-root, .vt) .btn:active { transform: scale(var(--druck)); transition-duration: var(--druck-rein); }
+@media (prefers-reduced-motion: reduce) {
+  :is(.ctl-root, .vt) .btn:active { transform: none; }
+}
 
 #root { position: fixed; inset: 0; }
 

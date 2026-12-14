@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
+import { useEffect, useRef, type AnimationEvent, type KeyboardEvent, type RefObject } from 'react';
 
 export interface ResetDialogProps {
   /** Knöpfe gesperrt (Aktion läuft oder keine Verbindung); Abbrechen geht immer */
@@ -7,13 +7,17 @@ export interface ResetDialogProps {
   onCancel: () => void;
   /** Bekommt nach dem Schließen den Fokus zurück, sonst das zuvor fokussierte Element */
   returnFocus?: RefObject<HTMLElement | null>;
+  /** Ebene blendet gerade aus (useSchliessen): keine Klicks mehr, gleich weg */
+  closing?: boolean;
+  layerRef?: RefObject<HTMLDivElement | null>;
+  onLayerAnimationEnd?: (e: AnimationEvent<HTMLDivElement>) => void;
 }
 
 /**
  * Rückfrage zum Zurücksetzen als Ebene über der Seite, damit sie ohne Scrollen sichtbar ist.
  * Fokus startet auf Abbrechen und bleibt in der Ebene. Escape schließt über die Tastatursteuerung in ControlView.
  */
-export function ResetDialog({ disabled, onChoose, onCancel, returnFocus }: ResetDialogProps) {
+export function ResetDialog({ disabled, onChoose, onCancel, returnFocus, closing = false, layerRef, onLayerAnimationEnd }: ResetDialogProps) {
   const box = useRef<HTMLDivElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
 
@@ -43,9 +47,11 @@ export function ResetDialog({ disabled, onChoose, onCancel, returnFocus }: Reset
 
   return (
     <div
-      className="spiel-sheet on ctl-ebene"
+      ref={layerRef}
+      className={`spiel-sheet on ctl-ebene${closing ? ' ist-raus' : ''}`}
+      onAnimationEnd={onLayerAnimationEnd}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onCancel();
+        if (!closing && e.target === e.currentTarget) onCancel();
       }}
     >
       <div

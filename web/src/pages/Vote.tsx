@@ -128,7 +128,7 @@ export function VoteView(props: VoteViewProps) {
   return (
     <Shell variant="phone" right={right} className="vt">
       {state && !codeEntry && <ConnectionBanner status={status} />}
-      <Uebergang wert={props} schluessel={viewKey} className="vt-inhalt">
+      <Uebergang wert={props} schluessel={viewKey} className="vt-inhalt" ausMs={320} einMs={380}>
         {(p) => <Body {...p} />}
       </Uebergang>
     </Shell>

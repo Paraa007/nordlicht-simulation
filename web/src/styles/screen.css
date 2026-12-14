@@ -152,34 +152,40 @@
 .scr-warten-text { font-size: 36px; color: var(--text2); }
 
 /* ---------- Bewegung ----------
-   Phasenwechsel (Uebergang.tsx): der alte Inhalt blendet in --ux-aus nach oben aus, erst dann blendet der
-   neue in --ux-ein von unten ein. Kopf- und Fußzeile stehen still. Innerhalb der Phase erscheinen die Blöcke
-   nacheinander (--ux-staffel). Die gestaffelten Blöcke blenden nur über opacity ein: Eine Verschiebung
-   innerhalb von .scr-flaeche würde useFit als Überlauf messen; die Bewegung von unten trägt .scr-phase.
+   Phasenwechsel (Uebergang.tsx): der alte Inhalt blendet in --ux-aus nach oben aus, erst dann kommt der neue
+   in --ux-ein mit weichem Auslauf 24 px von unten. Kopf- und Fußzeile stehen still, nur die Rundenangabe
+   gleitet (Wechseltext.tsx). Innerhalb der Phase erscheinen die Blöcke nacheinander (--ux-staffel) und
+   skalieren dabei ganz leicht von .985 auf 1. Verschoben wird nur .scr-phase: Eine Verschiebung innerhalb von
+   .scr-flaeche würde useFit als Überlauf messen; ein Verkleinern unter 1 vergrößert den Überlauf nie.
+   Die Balken wachsen nach ihrer Karte von 0 auf ihren Wert (nur transform, die Breite bleibt die echte).
    Bei reduzierter Bewegung gibt es keine Animation, der Wechsel ist sofort (der Baustein erkennt das). */
 @media (prefers-reduced-motion: no-preference) {
-  .scr-phase { animation: ux-ein var(--ux-ein) var(--ease) both; }
+  .scr-phase { animation: ux-ein var(--ux-ein) var(--ease-weich) both; }
   .scr-phase.ist-raus { animation: ux-raus var(--ux-aus) var(--ease-aus) both; }
 
-  /* Rundenangabe und Ecke: nur Überblenden, wenn sie neu erscheinen (Runde wechselt, Lobby endet) */
+  /* Rundenangabe und Ecke blenden ein, wenn sie neu erscheinen (Lobby endet); danach gleitet nur der Text */
   .scr-rundenmarke, .scr-ecke > * { animation: ux-blende var(--ux-ein) var(--ease-blende) both; }
+  .scr-rundenmarke-text { --wt-aus: 200ms; --wt-ein: 420ms; --wt-nach: 180ms; --wt-weg: 16px; }
 
   /* Gestaffelt: --i ist die Position in der Folge */
-  .scr-szenario > *, .scr-frage-kopf, .scr-frage .vb-zeile, .scr-ergebnis > *, .scr-verlauf,
+  .scr-szenario > *, .scr-frage-kopf, .scr-optionen .vb-zeile, .scr-ergebnis > :not(.scr-optionen), .scr-verlauf,
   .scr-final-kopf, .scr-final-mitte > *, .scr-leiste-ende {
-    animation: ux-blende var(--ux-ein-teil) var(--ease-blende) both;
+    animation: ux-block var(--ux-ein) var(--ease-weich) both;
     animation-delay: calc(var(--i, 0) * var(--ux-staffel));
+  }
+  .scr-optionen .vb-fuellung {
+    transform-origin: 0 50%;
+    animation: ux-balken var(--ux-balken) var(--ease-weich) both;
+    animation-delay: calc(var(--i, 0) * var(--ux-staffel) + var(--ux-balken-nach));
   }
   /* intro: erst Bereich und Titel, dann der Situationstext */
   .scr-szenario-text { --i: 2; }
-  /* voting: erst die Frage, dann die Karten nacheinander */
-  .scr-frage .vb-zeile:nth-child(1) { --i: 1; }
-  .scr-frage .vb-zeile:nth-child(2) { --i: 2; }
-  .scr-frage .vb-zeile:nth-child(3) { --i: 3; }
-  .scr-frage .vb-zeile:nth-child(4) { --i: 4; }
-  /* revealed: links das Ergebnis, dann rechts der Verlauf (die Linie wächst dort schon, KpiChart 1,2 s) */
-  .scr-ergebnis > :nth-child(2) { --i: 1; }
-  .scr-ergebnis > :nth-child(n + 3) { --i: 2; }
+  /* voting: erst die Frage, dann die Karten nacheinander; revealed: Frage, Karten, dann rechts der Verlauf */
+  .scr-optionen .vb-zeile:nth-child(1) { --i: 1; }
+  .scr-optionen .vb-zeile:nth-child(2) { --i: 2; }
+  .scr-optionen .vb-zeile:nth-child(3) { --i: 3; }
+  .scr-optionen .vb-zeile:nth-child(4) { --i: 4; }
+  .scr-ergebnis-hinweis { --i: 4; }
   .scr-verlauf { --i: 2; }
   /* final: Fazit, Diagramm, Abstimmungen, Endstand */
   .scr-final-mitte > :nth-child(1) { --i: 1; }

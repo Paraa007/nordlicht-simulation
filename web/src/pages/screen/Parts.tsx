@@ -1,6 +1,7 @@
 // Kleine Bausteine, die mehrere Phasen teilen
 import type { RoundView } from '@nordlicht/shared';
 import { QrCode } from './QrCode';
+import { Wechseltext } from '../../components/Wechseltext';
 import { roundLabel } from './text';
 
 /** Farbmarke einer Kennzahl, gleiche Farbe wie ihre Linie im Diagramm */
@@ -12,7 +13,8 @@ export function KpiMark() {
 export function RoundMark({ round }: { round: RoundView }) {
   return (
     <p className="scr-rundenmarke">
-      <span className="scr-rundenmarke-text">{roundLabel(round)}</span>
+      {/* Beim Rundenwechsel gleitet die alte Angabe nach oben hinaus, die neue kommt von unten */}
+      <Wechseltext className="scr-rundenmarke-text" text={roundLabel(round)} />
       {round.practice && <span className="scr-badge">zählt nicht</span>}
     </p>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Ack, MeState, OptionKey, RoundView } from '@nordlicht/shared';
 import { Check, OptionList } from './OptionList';
+import { Uebergang } from '../../components/Uebergang';
 import { roundLabel, voteErrorText } from './text';
 
 export interface VotingViewProps {
@@ -74,34 +75,45 @@ export function VotingView({ round, me, connected, onVote, initialSelected, init
             {error}
           </p>
         )}
-        {voted && !changed ? (
-          <div className="vt-abgegeben">
-            <Check />
-            <div>
-              <p className="vt-abgegeben-titel">Deine Stimme: {voted}</p>
-              <p className="sm">Bis die Abstimmung schließt, kannst du sie noch ändern.</p>
-            </div>
-          </div>
-        ) : (
-          <>
-            {error ? null : voted ? (
-              <p className="sm vt-hinweis">
-                Deine Stimme ist noch <b>{voted}</b>. Neue Wahl: <b>{selected}</b>.
-              </p>
+        {/* Abstimmen → Bestätigung als Übergang: der Knopf blendet aus, der Kasten gleitet an derselben Stelle ein */}
+        <Uebergang
+          wert={{ voted, changed, selected, sending, error, connected }}
+          schluessel={voted && !changed ? 'abgegeben' : 'knopf'}
+          className="vt-aktion-inhalt"
+          ausMs={320}
+          einMs={200}
+        >
+          {(w) =>
+            w.voted && !w.changed ? (
+              <div className="vt-abgegeben">
+                <Check />
+                <div>
+                  <p className="vt-abgegeben-titel">Deine Stimme: {w.voted}</p>
+                  <p className="sm">Bis die Abstimmung schließt, kannst du sie noch ändern.</p>
+                </div>
+              </div>
             ) : (
-              <p className="sm vt-hinweis">{!selected ? 'Tippe eine Option an.' : sending ? `Gewählt: ${selected}.` : `Gewählt: ${selected}. Jetzt absenden.`}</p>
-            )}
-            <button
-              className="btn"
-              type="button"
-              onClick={submit}
-              disabled={!selected || sending || !connected}
-              aria-busy={sending || undefined}
-            >
-              {sending ? 'Wird gesendet …' : voted ? 'Stimme ändern' : 'Abstimmen'}
-            </button>
-          </>
-        )}
+              <>
+                {w.error ? null : w.voted ? (
+                  <p className="sm vt-hinweis">
+                    Deine Stimme ist noch <b>{w.voted}</b>. Neue Wahl: <b>{w.selected}</b>.
+                  </p>
+                ) : (
+                  <p className="sm vt-hinweis">{!w.selected ? 'Tippe eine Option an.' : w.sending ? `Gewählt: ${w.selected}.` : `Gewählt: ${w.selected}. Jetzt absenden.`}</p>
+                )}
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={submit}
+                  disabled={!w.selected || w.sending || !w.connected}
+                  aria-busy={w.sending || undefined}
+                >
+                  {w.sending ? 'Wird gesendet …' : w.voted ? 'Stimme ändern' : 'Abstimmen'}
+                </button>
+              </>
+            )
+          }
+        </Uebergang>
       </div>
     </div>
   );

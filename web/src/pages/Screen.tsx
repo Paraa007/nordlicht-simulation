@@ -40,7 +40,7 @@ function phaseKey(state: PublicState): string {
 export function ScreenView({ state: live, joinUrl, offline = false }: ScreenViewProps) {
   // Neuer Schlüssel: der alte Inhalt blendet aus (--ux-aus), erst dann kommt der neue (--ux-ein).
   // Bis dahin zeigen Inhalt und Rundenangabe den vorigen Stand; Kopf- und Fußzeile bleiben stehen.
-  const u = useUebergang(live, phaseKey(live));
+  const u = useUebergang(live, phaseKey(live), { ausMs: 380, einMs: 500 });
   const state = u.wert;
   const { phase } = state;
 
@@ -58,7 +58,7 @@ export function ScreenView({ state: live, joinUrl, offline = false }: ScreenView
     <Shell
       variant="screen"
       className={`scr scr-${phase}`}
-      mitte={round ? <RoundMark key={round.index} round={round} /> : undefined}
+      mitte={round ? <RoundMark round={round} /> : undefined}
       right={phase === 'lobby' ? <EmptyCorner offline={offline} /> : <JoinCorner joinUrl={joinUrl} offline={offline} />}
     >
       <div
