@@ -52,7 +52,6 @@ export function ControlChart({ state, bare = false }: { state: PublicState; bare
         <h2 className="ctl-titel" id="ctl-t-verlauf">
           Verlauf
         </h2>
-        <span className="ctl-notiz">wie auf dem Beamer</span>
       </div>
       {area}
     </section>

@@ -359,7 +359,7 @@ export function ControlView({
           {middle}
           <KpiBlock state={state} />
           {state.phase !== 'lobby' && (
-            <Section id="ctl-a-verlauf" title="Verlauf" info="wie auf dem Beamer">
+            <Section id="ctl-a-verlauf" title="Verlauf">
               <ControlChart state={state} bare />
             </Section>
           )}
