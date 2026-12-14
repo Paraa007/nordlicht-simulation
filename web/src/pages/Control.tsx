@@ -338,9 +338,6 @@ export function ControlView({
       >
         Neuer Durchgang (Reset)
       </button>
-      <p className="ctl-klein">
-        Setzt das Spiel zurück in die Lobby. Danach fragt die Seite, ob es einen neuen QR-Code gibt.
-      </p>
     </div>
   );
 
