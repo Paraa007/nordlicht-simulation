@@ -13,6 +13,10 @@
 
 .ctl-root button { touch-action: manipulation; }   /* kein Doppeltipp-Zoom, keine Klickverzögerung */
 .ctl-kopf-rechts { display: flex; align-items: center; gap: var(--s4); min-width: 0; }
+.ctl-kopf-code { flex: none; display: inline-flex; align-items: baseline; gap: var(--s2); padding: 4px 10px; border: 1px solid var(--linie-stark); border-radius: var(--r-s); color: var(--text); }
+.ctl-kopf-code-marke { font-size: var(--t-xs); font-weight: 600; color: var(--beschriftung); }
+.ctl-kopf-code strong { font-size: var(--t-l); font-weight: 700; letter-spacing: .08em; line-height: 1; user-select: all; }
+.ctl-root.ist-schmal .kopf-titel { display: none; }   /* auf dem Handy Platz für den Code */
 .ctl-verbindung { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-xs); font-weight: 600; color: var(--text2); }
 .ctl-verbindung::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--richtig); }
 .ctl-verbindung.ist-weg { color: var(--falsch); }

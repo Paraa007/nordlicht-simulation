@@ -30,10 +30,13 @@ export type ConfirmKey = 'reset' | 'skip' | 'clear';
 
 export function ControlFrame({
   connection,
+  code,
   docked = false,
   children,
 }: {
   connection?: GameStatus;
+  /** Session-Code, steht immer oben in der Kopfzeile */
+  code?: string | null;
   /** Handy-Ansicht: Inhalt scrollt in sich, Weiter steht darunter fest */
   docked?: boolean;
   children: ReactNode;
@@ -47,6 +50,12 @@ export function ControlFrame({
         className={docked ? 'ctl-main-dock' : undefined}
         right={
           <div className="ctl-kopf-rechts">
+            {code && (
+              <span className="ctl-kopf-code" aria-label={`Session-Code ${code}`}>
+                <span className="ctl-kopf-code-marke">Code</span>
+                <strong className="num">{code}</strong>
+              </span>
+            )}
             {connection && connection !== 'auth-error' && (
               <span className={`ctl-verbindung${away ? ' ist-weg' : ''}`}>
                 {connection === 'connected' ? 'Verbunden' : connection === 'connecting' ? 'Verbinde …' : 'Getrennt'}
@@ -345,7 +354,7 @@ export function ControlView({
       state.phase === 'final' ? 'Das Spiel ist zu Ende. Für den nächsten Durchgang setzt ihr unter „Neuer Durchgang (Reset)“ zurück.' : null;
 
     return (
-      <ControlFrame connection={connection} docked>
+      <ControlFrame connection={connection} code={state.sessionCode} docked>
         <div className="ctl ctl-handy">
           {offlineNote}
           {where}
@@ -391,7 +400,7 @@ export function ControlView({
   /* ----- Laptop: zwei Spalten, alles offen ----- */
 
   return (
-    <ControlFrame connection={connection}>
+    <ControlFrame connection={connection} code={state.sessionCode}>
       <div className="ctl">
         <div className="ctl-spalte">
           {offlineNote}
@@ -660,7 +669,7 @@ export default function Control() {
         : null;
 
   return (
-    <ControlFrame connection={game.status}>
+    <ControlFrame connection={game.status} code={game.state?.sessionCode}>
       {autoWait && game.status !== 'offline' ? (
         <p className="ctl-warten">Anmeldung läuft …</p>
       ) : (
