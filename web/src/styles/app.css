@@ -41,6 +41,7 @@
 /* Fußzeile: der äußere Rahmen hält den Seitenabstand, die Linie läuft nur über die Inhaltsbreite */
 .shell-fuss { flex: none; text-align: center; color: var(--text3); }
 .shell-fuss-text { border-top: 1px solid var(--linie-fein); line-height: 1.3; }
+.shell-fuss-text strong { font-weight: 600; color: var(--text2); }
 
 /* Handy: Hochformat, schmale Spalte. Fußzeile eine Stufe kleiner als bisher, aber lesbar */
 .shell-phone { position: absolute; inset: 0; width: min(100%, var(--appw)); margin: 0 auto; }
@@ -61,7 +62,7 @@
 .shell-screen .shell-rechts { margin-left: auto; font-size: 28px; font-weight: 600; color: var(--beschriftung); }
 .shell-screen .shell-main { overflow: hidden; padding: 48px 80px; display: flex; flex-direction: column; }
 /* Fußzeile etwa halb so groß wie früher (28 px) */
-.shell-screen .shell-fuss { padding: 0 80px 24px; font-size: 16px; }
+.shell-screen .shell-fuss { padding: 0 80px 24px; font-size: 16px; text-align: left; }
 .shell-screen .shell-fuss-text { padding-top: 14px; }
 
 /* Schriftgrößen für den Beamer (mindestens 28 px) */
