@@ -216,12 +216,6 @@ export function ControlView({
           {phaseLabel(state)}
         </span>
       </div>
-      {/* intro: das Szenario steht auf dem Beamer, also hier auch; ab voting die Frage */}
-      {state.round && (
-        <p className="ctl-frage" key={`f-${state.round.index}-${state.phase === 'intro' ? 'szenario' : 'frage'}`}>
-          <b>{state.round.title}.</b> {state.phase === 'intro' ? state.round.situation : state.round.question}
-        </p>
-      )}
       <RoundProgress state={state} />
     </section>
   );
