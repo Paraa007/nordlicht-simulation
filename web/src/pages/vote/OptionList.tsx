@@ -57,7 +57,7 @@ export function OptionList({ options, labelledBy, readOnly = false, selected = n
               <span className="sr-only">{o.key}: </span>
               {o.label}
               {o.description && <span className="vt-opt-beschreibung">{o.description}</span>}
-              {isVoted && <span className="sr-only"> (deine abgegebene Stimme)</span>}
+              {isVoted && <span className="sr-only"> (Ihre abgegebene Stimme)</span>}
             </span>
             {isVoted && <Check />}
           </button>

@@ -1,0 +1,270 @@
+/* Medienbühne des Beamers (Phase media, Abschluss-Video der Bilanz) und Ton-Hinweise.
+   Maße in Leinwand-Pixeln (1920 × 1080), Schrift mindestens 28 px. Die Medien ahmen fremde Oberflächen nach
+   (Chat, Nachrichtenseite, Fernsehbild); ihre eigenen Farben stehen deshalb hier als --md-Variablen.
+   Alles andere kommt aus kpmg-spiele.css und app.css. Bewegt werden nur opacity und transform. */
+
+.shell-screen {
+  --md-serif: Georgia, "Times New Roman", Times, serif;
+  --md-papier: #FFFFFF;
+  --md-tinte: #161616;
+  --md-tinte-2: #4B4F56;
+  --md-papier-linie: #E2E4E8;
+  --md-eilrot: #C8102E;
+  --md-chat-grund: #242424;
+  --md-chat-kopf: #1B1B1B;
+  --md-chat-blase: #333333;
+  --md-chat-akzent: #8B8FF7;
+  --md-chat-text: #F4F4F4;
+  --md-chat-leise: #B4B4B4;
+  --md-anwesend: #6BB700;
+  --md-annehmen: #2FA36B;
+  --md-karte: linear-gradient(160deg, var(--cobalt) 0%, var(--kpmg-blau) 46%, var(--navy) 100%);
+}
+
+/* ---------- Rahmen ---------- */
+.md-buehne { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.md-flaeche { --fit: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.md-mitte { align-items: center; }
+/* Senkrecht mittig über automatische Ränder: Wird es zu hoch, läuft es nur nach unten über (useFit misst das) */
+.md-mitte > * { flex: none; margin: auto 0; }
+.md-icon { flex: none; width: 1.15em; height: 1.15em; }
+
+.md-avatar {
+  flex: none; width: 84px; height: 84px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--cobalt); color: var(--weiss); font-size: 32px; font-weight: 700; line-height: 1; letter-spacing: .02em;
+}
+
+/* ---------- Ton ---------- */
+/* Lobby: klein und zurückgenommen, verschwindet nach der ersten Bedienung */
+.md-ton-hinweis { display: inline-flex; align-items: center; gap: 12px; font-size: 28px; line-height: 1.3; color: var(--text3); }
+/* Medium läuft stumm: deutlich oben in der Mitte, über allem */
+.md-ton-gesperrt {
+  position: absolute; z-index: 40; top: 28px; left: 0; right: 0; width: fit-content; margin: 0 auto;
+  display: flex; align-items: center; gap: 18px; padding: 18px 34px; border-radius: var(--r-s);
+  background: var(--weiss); color: var(--navy); font-size: 32px; line-height: 1.3; white-space: nowrap;
+}
+.md-ton-gesperrt .md-icon { color: var(--md-eilrot); }
+.md-ton-gesperrt b { font-weight: 700; }
+
+/* ---------- teams ---------- */
+.md-teams {
+  width: 1320px; max-width: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 8px;
+  background: var(--md-chat-grund); color: var(--md-chat-text); box-shadow: 0 0 0 1px rgba(255, 255, 255, .10);
+}
+.md-teams-kopf { flex: none; display: flex; align-items: center; gap: 20px; padding: 18px 32px; background: var(--md-chat-kopf); border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.md-teams-chatbild { flex: none; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 8px; background: var(--md-chat-akzent); color: #1E1F4D; font-size: 28px; font-weight: 700; }
+.md-teams-chatname { font-size: 36px; font-weight: 700; line-height: 1.2; }
+.md-teams-reiter { display: flex; gap: 32px; margin-left: 24px; font-size: 28px; color: var(--md-chat-leise); }
+.md-teams-reiter .ist-aktiv { padding-bottom: 4px; box-shadow: inset 0 -4px 0 var(--md-chat-akzent); font-weight: 600; color: var(--md-chat-text); }
+.md-teams-verlauf { display: flex; flex-direction: column; justify-content: flex-end; gap: calc(28px * var(--fit)); min-height: calc(420px * var(--fit)); padding: calc(28px * var(--fit)) 44px calc(36px * var(--fit)); }
+.md-teams-tag { display: flex; align-items: center; gap: 24px; font-size: 28px; color: var(--md-chat-leise); }
+.md-teams-tag::before, .md-teams-tag::after { content: ''; flex: 1; height: 1px; background: rgba(255, 255, 255, .12); }
+.md-teams-zeile { display: flex; align-items: flex-start; gap: 24px; }
+.md-teams-person { position: relative; flex: none; }
+.md-teams .md-avatar { background: #C9B8F5; color: #2B1A55; }
+.md-teams-status { position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; border-radius: 50%; background: var(--md-anwesend); box-shadow: 0 0 0 5px var(--md-chat-grund); }
+.md-teams-inhalt { position: relative; flex: 1; min-width: 0; }
+.md-teams-nachricht, .md-teams-tippt { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.md-teams-nachricht.ist-wartend { visibility: hidden; }
+.md-teams-tippt { position: absolute; top: 0; left: 0; }
+.md-teams-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 18px; font-size: 30px; line-height: 1.25; color: var(--md-chat-leise); }
+.md-teams-meta b { font-weight: 700; color: var(--md-chat-text); }
+.md-teams-blase { padding: calc(24px * var(--fit)) 34px; border-radius: 8px; background: var(--md-chat-blase); font-size: max(32px, calc(46px * var(--fit))); line-height: 1.36; color: var(--md-chat-text); }
+.md-teams-punkte { align-self: flex-start; display: inline-flex; align-items: center; gap: 12px; padding: 30px 34px; }
+.md-teams-punkte i { width: 16px; height: 16px; border-radius: 50%; background: var(--md-chat-leise); }
+.md-teams-schreibt { font-size: 28px; color: var(--md-chat-leise); }
+.md-teams-eingabe { flex: none; margin: 0 44px 32px; padding: 20px 28px; border-radius: 8px; background: rgba(255, 255, 255, .06); box-shadow: inset 0 -3px 0 var(--md-chat-akzent); font-size: 28px; color: var(--md-chat-leise); }
+/* Kompakt neben den Zitaten der Einblendung */
+.md-teams.ist-kompakt { width: 100%; }
+.md-teams.ist-kompakt .md-teams-kopf { padding: 14px 24px; }
+.md-teams.ist-kompakt .md-teams-chatbild { width: 52px; height: 52px; }
+.md-teams.ist-kompakt .md-teams-chatname { font-size: 30px; }
+.md-teams.ist-kompakt .md-teams-verlauf { min-height: 0; padding: 24px 28px 28px; }
+.md-teams.ist-kompakt .md-avatar { width: 64px; height: 64px; font-size: 28px; }
+.md-teams.ist-kompakt .md-teams-status { width: 20px; height: 20px; box-shadow: 0 0 0 4px var(--md-chat-grund); }
+.md-teams.ist-kompakt .md-teams-zeile { gap: 18px; }
+.md-teams.ist-kompakt .md-teams-meta { font-size: 28px; }
+.md-teams.ist-kompakt .md-teams-blase { padding: 18px 24px; font-size: max(30px, calc(36px * var(--fit))); }
+
+/* ---------- news ---------- */
+.md-mitte > .md-news { flex: 0 1 auto; }
+.md-news { width: 1560px; max-width: 100%; max-height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 8px; background: var(--md-papier); color: var(--md-tinte); }
+.md-browser { flex: none; display: flex; align-items: center; gap: 24px; padding: 12px 22px; background: #DEE1E6; }
+.md-browser-punkte { display: flex; gap: 10px; }
+.md-browser-punkte i { width: 16px; height: 16px; border-radius: 50%; background: #B9BDC3; }
+.md-browser-adresse { flex: 1; padding: 4px 24px; border-radius: 999px; background: var(--md-papier); font-size: 28px; line-height: 1.35; color: #3C4043; }
+.md-news-seite { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 56px 28px; }
+.md-news-kopf { flex: none; display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 32px; padding: 20px 0 12px; border-bottom: 3px solid var(--md-tinte); }
+.md-news-name { font-family: var(--md-serif); font-size: 64px; font-weight: 700; line-height: 1; letter-spacing: -.01em; color: var(--md-tinte); }
+.md-news-ausgabe { display: flex; gap: 18px; font-size: 28px; line-height: 1.3; color: var(--md-tinte-2); }
+.md-news-ausgabe span + span::before { content: '·'; margin-right: 18px; }
+.md-news-kopf.ist-klein { padding: 4px 0 10px; border-bottom-width: 2px; }
+.md-news-kopf.ist-klein .md-news-name { font-size: 44px; }
+.md-news-nav { flex: none; display: flex; gap: 40px; padding: 10px 0; border-bottom: 1px solid var(--md-papier-linie); font-size: 28px; font-weight: 600; line-height: 1.3; color: var(--md-tinte-2); }
+.md-news-nav .ist-aktiv { color: var(--md-tinte); box-shadow: inset 0 -3px 0 var(--md-eilrot); }
+.md-news-inhalt { --fit: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 26px; }
+.md-news-raster { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) 480px; gap: 56px; align-items: start; }
+.md-news-artikel { min-width: 0; display: flex; flex-direction: column; gap: calc(16px * var(--fit)); }
+.md-news-rubrik { font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: var(--md-eilrot); }
+.md-news-schlagzeile { font-family: var(--md-serif); font-size: max(44px, calc(68px * var(--fit))); font-weight: 700; line-height: 1.1; letter-spacing: -.005em; color: var(--md-tinte); }
+.md-news-unterzeile { font-size: max(28px, calc(36px * var(--fit))); font-weight: 600; line-height: 1.4; color: var(--md-tinte-2); }
+.md-news-schluss { margin-top: calc(4px * var(--fit)); padding-top: calc(16px * var(--fit)); border-top: 1px solid var(--md-papier-linie); font-family: var(--md-serif); font-size: max(28px, calc(34px * var(--fit))); line-height: 1.45; color: var(--md-tinte); }
+.md-news-bild { display: flex; flex-direction: column; gap: 10px; }
+.md-news-bild figcaption { font-size: 28px; line-height: 1.3; color: var(--md-tinte-2); }
+.md-news-chat { display: flex; flex-direction: column; gap: 18px; padding: 18px 22px 26px; border-radius: 8px; background: #F1F3F6; box-shadow: inset 0 0 0 1px var(--md-papier-linie); }
+.md-news-chat-kopf { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--md-papier-linie); font-size: 28px; font-weight: 700; color: #3C4043; }
+.md-news-chat-kopf i { width: 14px; height: 14px; border-radius: 50%; background: var(--md-annehmen); }
+.md-news-chat-frage { align-self: flex-end; width: 76%; display: flex; flex-direction: column; gap: 10px; padding: 20px 22px; border-radius: 18px 18px 4px 18px; background: #1F5FD6; }
+.md-news-chat-frage i { height: 18px; border-radius: 9px; background: rgba(255, 255, 255, .55); }
+.md-news-chat-frage i:last-child { width: 58%; }
+.md-news-chat-bot { align-self: flex-start; max-width: 92%; padding: 18px 26px; border-radius: 18px 18px 18px 4px; background: var(--md-papier); box-shadow: inset 0 0 0 1px #D6D9DE; font-size: 38px; font-weight: 600; line-height: 1.3; color: var(--md-tinte); }
+
+/* ---------- call ---------- */
+.md-anruf { display: grid; grid-template-columns: minmax(0, 1fr) 600px; grid-template-rows: minmax(0, 1fr); gap: 80px; }
+.md-anruf-text { --fit: 1; min-height: 0; display: flex; flex-direction: column; }
+.md-anruf-text-innen { flex: none; margin: auto 0; display: flex; flex-direction: column; gap: calc(20px * var(--fit)); padding: 8px 0 8px 48px; border-left: 4px solid var(--hervorhebung); }
+.md-anruf-vorab { font-size: max(36px, calc(60px * var(--fit))); line-height: 1.3; color: var(--text); }
+.md-anruf-vorab.ist-leiser { font-size: max(30px, calc(44px * var(--fit))); color: var(--text3); }
+.md-anruf-label { font-size: 30px; font-weight: 600; line-height: 1.3; color: var(--beschriftung); }
+.md-anruf-mitschrift { font-size: max(30px, calc(46px * var(--fit))); }
+.md-anruf-danach { font-size: max(36px, calc(64px * var(--fit))); font-weight: 600; line-height: 1.25; color: var(--text); }
+
+.md-mitschrift { line-height: 1.42; color: var(--text); }
+.md-satz { opacity: .64; transition: opacity 500ms var(--ease-blende); }
+.md-satz.ist-neu { opacity: 1; }
+.md-satz.ist-spaeter { opacity: 0; }
+
+.md-telefon {
+  align-self: center; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 40px 44px; border-radius: 8px;
+  background: var(--flaeche-2); box-shadow: inset 0 0 0 1px var(--linie-fein); text-align: center;
+  opacity: 0; transform: translateY(24px); transition: opacity var(--ux-ein) var(--ease-weich), transform var(--ux-ein) var(--ease-weich);
+}
+.md-telefon.ist-da { opacity: 1; transform: none; }
+.md-telefon-zustand { font-size: 32px; font-weight: 600; line-height: 1.3; color: var(--beschriftung); }
+.md-telefon-bild { position: relative; width: 260px; height: 260px; display: grid; place-items: center; margin: 12px 0; }
+.md-telefon-avatar { position: relative; z-index: 1; width: 200px; height: 200px; font-size: 76px; }
+.md-ring { position: absolute; inset: 30px; border-radius: 50%; border: 3px solid var(--hervorhebung); opacity: 0; }
+.md-telefon.ist-laeuft .md-ring-1 { opacity: .45; transform: scale(1.12); }
+.md-telefon-name { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 64px; line-height: 1.05; color: var(--text); }
+.md-telefon-rolle { font-size: 38px; line-height: 1.25; color: var(--text2); }
+.md-telefon-fuss { min-height: 120px; margin-top: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.md-telefon-knoepfe { display: flex; gap: 140px; }
+.md-telefon-knoepfe i { width: 96px; height: 96px; display: grid; place-items: center; border-radius: 50%; color: var(--weiss); }
+.md-telefon-knoepfe svg { width: 48px; height: 48px; }
+.md-telefon-knoepfe .ist-ab { background: var(--md-eilrot); }
+.md-telefon-knoepfe .ist-ab svg { transform: rotate(135deg); }
+.md-telefon-knoepfe .ist-an { background: var(--md-annehmen); }
+.md-telefon-zeit { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-variant-numeric: tabular-nums; font-size: 60px; font-weight: 700; line-height: 1; color: var(--text); }
+.md-telefon-zeit.ist-ende { color: var(--text3); }
+.md-telefon.ist-beendet .md-telefon-avatar { opacity: .55; }
+.md-telefon.ist-beendet .md-telefon-zustand { color: var(--text3); }
+.md-pegel { display: flex; align-items: center; gap: 8px; height: 56px; }
+.md-pegel i { width: 10px; height: 100%; border-radius: 5px; background: var(--hervorhebung); transform: scaleY(.3); }
+
+/* ---------- video ---------- */
+.md-standbild {
+  position: relative; height: 100%; max-width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px;
+  background: var(--md-karte); box-shadow: inset 0 0 0 1px var(--linie-fein);
+}
+.md-standbild-bild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.md-standbild-karte { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.md-standbild-avatar { width: 200px; height: 200px; margin-bottom: 16px; background: rgba(255, 255, 255, .14); font-size: 76px; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .5); }
+.md-standbild-name { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 76px; line-height: 1.05; }
+.md-standbild-rolle { font-size: 40px; line-height: 1.25; color: var(--text2); }
+.md-standbild-marke {
+  position: absolute; top: 32px; left: 32px; display: inline-flex; align-items: center; gap: 12px; padding: 8px 22px 8px 16px;
+  border-radius: var(--r-s); background: rgba(12, 35, 60, .78); font-size: 30px; font-weight: 600; line-height: 1.3; color: var(--text);
+}
+
+.md-standbild-marke.ist-rechts { left: auto; right: 32px; }
+
+/* Vollbild über der ganzen Leinwand (in .shell-screen eingehängt). Unsichtbar lädt das Video schon vor. */
+.md-vollbild { position: absolute; inset: 0; z-index: 30; background: #000; opacity: 0; visibility: hidden; pointer-events: none; }
+.md-vollbild.ist-an { opacity: 1; visibility: visible; pointer-events: auto; }
+.md-vollbild-video { display: block; width: 100%; height: 100%; object-fit: cover; background: #000; }
+.md-vollbild.ist-karte { display: flex; flex-direction: column; padding: 96px 96px 0; background: var(--stage); }
+.md-vollbild.ist-karte > * { flex: 1; min-height: 0; }
+.md-bauchbinde { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 32px; }
+.md-bauchbinde > .md-eil { align-self: stretch; }
+
+/* Rote Eilmeldungs-Laufleiste */
+.md-eil { flex: none; display: flex; align-items: stretch; height: 96px; overflow: hidden; background: var(--md-eilrot); color: var(--weiss); }
+.md-eil-marke { flex: none; display: flex; align-items: center; padding: 0 36px; background: var(--weiss); color: var(--md-eilrot); font-size: 40px; font-weight: 700; letter-spacing: .05em; line-height: 1; }
+.md-eil-band { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; }
+.md-eil-lauf { flex: none; display: flex; white-space: nowrap; }
+.md-eil-text { padding: 0 140px 0 40px; font-size: 46px; font-weight: 700; line-height: 1.2; }
+
+/* Ohne Datei beim Abspielen: Person links, Untertitel rechts, Laufleiste unten über die ganze Breite */
+.md-videokarte { flex: 1; min-height: 0; display: grid; grid-template-columns: 440px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; column-gap: 72px; row-gap: 32px; }
+.md-videokarte-person { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px 32px 52px; border-radius: 8px; background: var(--md-karte); text-align: center; }
+.md-videokarte-avatar { width: 200px; height: 200px; margin-bottom: 16px; background: rgba(255, 255, 255, .14); font-size: 76px; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .5); }
+.md-videokarte-name { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 60px; line-height: 1.05; }
+.md-videokarte-rolle { font-size: 36px; line-height: 1.25; color: var(--text2); }
+.md-videokarte-text { --fit: 1; min-height: 0; display: flex; flex-direction: column; }
+.md-videokarte-text-innen { flex: none; margin: auto 0; padding: 8px 0 8px 48px; border-left: 4px solid var(--hervorhebung); }
+.md-untertitel { font-size: max(32px, calc(50px * var(--fit))); }
+.md-videokarte > .md-eil { grid-column: 1 / -1; }
+.md-vollbild.ist-karte .md-videokarte { row-gap: 64px; }
+.md-vollbild.ist-karte .md-videokarte > .md-eil { margin: 0 -96px; }
+
+/* ---------- board ---------- */
+.md-board-innen { flex: none; margin: auto 0; display: flex; flex-direction: column; gap: calc(36px * var(--fit)); }
+.md-board-kopf { display: flex; align-items: center; justify-content: space-between; gap: 56px; padding-bottom: calc(28px * var(--fit)); border-bottom: 1px solid var(--linie-fein); }
+.md-board-titel { max-width: 17em; font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: max(40px, calc(64px * var(--fit))); line-height: 1.08; }
+.md-board-zahlen { flex: none; display: flex; gap: 64px; }
+.md-board-zahl { display: flex; flex-direction: column-reverse; gap: 4px; }
+.md-board-zahl dt { font-size: max(28px, calc(34px * var(--fit))); font-weight: 600; line-height: 1.25; color: var(--beschriftung); }
+.md-board-zahl dd { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-variant-numeric: tabular-nums; font-size: max(64px, calc(120px * var(--fit))); font-weight: 700; line-height: 1; color: var(--hervorhebung); }
+.md-board-raster { display: grid; grid-template-columns: minmax(0, 1fr) 640px; gap: 56px; align-items: start; }
+.md-board-raster.ohne-nachricht { grid-template-columns: minmax(0, 1fr); }
+.md-board-zitate { display: flex; flex-direction: column; gap: calc(18px * var(--fit)); }
+.md-board-zitate-titel { font-size: max(28px, calc(32px * var(--fit))); font-weight: 600; line-height: 1.3; color: var(--beschriftung); }
+.md-board-zitate ul { list-style: none; display: flex; flex-direction: column; gap: calc(26px * var(--fit)); }
+.md-zitat {
+  position: relative; align-self: flex-start; max-width: 100%; padding: calc(20px * var(--fit)) 32px; border-radius: 8px 8px 8px 0;
+  background: var(--flaeche-2); box-shadow: inset 0 0 0 1px var(--linie-fein);
+  font-size: max(30px, calc(40px * var(--fit))); line-height: 1.32; color: var(--text);
+}
+.md-zitat:nth-child(even) { margin-left: 72px; }
+/* Spitze der Sprechblase unten links */
+.md-zitat::after { content: ''; position: absolute; left: 0; bottom: -18px; border-left: 22px solid rgba(255, 255, 255, .08); border-bottom: 18px solid transparent; }
+
+/* ---------- Bewegung ---------- */
+@keyframes md-tippen { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-8px); } }
+@keyframes md-ein { from { opacity: 0; transform: translateY(16px); } }
+@keyframes md-ring { 0% { opacity: .75; transform: scale(1); } 100% { opacity: 0; transform: scale(1.55); } }
+@keyframes md-knopf { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes md-pegel { from { transform: scaleY(.18); } to { transform: scaleY(1); } }
+@keyframes md-laufband { to { transform: translateX(-25%); } }
+@keyframes md-hoch { from { opacity: 0; transform: translateY(40px); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .md-teams-punkte i { animation: md-tippen 1.2s ease-in-out infinite; }
+  .md-teams-punkte i:nth-child(2) { animation-delay: .15s; }
+  .md-teams-punkte i:nth-child(3) { animation-delay: .3s; }
+  .md-teams-nachricht:not(.ist-wartend), .md-teams-tippt { animation: md-ein 520ms var(--ease-weich) both; }
+  .md-news, .md-board-innen { animation: ux-block var(--ux-ein) var(--ease-weich) both; }
+  .md-zitat { animation: md-ein var(--ux-ein) var(--ease-weich) both; animation-delay: calc(var(--i, 0) * 300ms + 200ms); }
+  .md-anruf-danach { animation: md-ein var(--ux-ein) var(--ease-weich) both; }
+  .md-telefon.ist-klingelt .md-ring { animation: md-ring 2s var(--ease-weich) infinite; }
+  .md-telefon.ist-klingelt .md-ring-2 { animation-delay: 1s; }
+  .md-telefon.ist-klingelt .ist-an { animation: md-knopf 1s ease-in-out infinite; }
+  .md-pegel i { animation: md-pegel 640ms ease-in-out infinite alternate; }
+  .md-pegel i:nth-child(3n + 1) { animation-duration: 520ms; }
+  .md-pegel i:nth-child(3n + 2) { animation-duration: 760ms; animation-delay: -200ms; }
+  .md-pegel i:nth-child(4n) { animation-duration: 430ms; animation-delay: -330ms; }
+  .md-pegel i:nth-child(5) { animation-duration: 580ms; animation-delay: -120ms; }
+  .md-vollbild.ist-an { animation: ux-blende 420ms var(--ease-blende) both; }
+  .md-bauchbinde > * { animation: md-hoch 700ms var(--ease-weich) both; animation-delay: 600ms; }
+  .md-bauchbinde > .md-eil { animation-delay: 900ms; }
+  .md-eil-lauf { animation: md-laufband 28s linear infinite; }
+  .md-ton-gesperrt { animation: md-ein 400ms var(--ease-weich) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-telefon, .md-satz { transition: none; }
+  /* Ohne Laufband: der Text steht einmal da und bricht bei Bedarf um */
+  .md-eil { height: auto; min-height: 96px; }
+  .md-eil-lauf { flex: 1; white-space: normal; }
+  .md-eil-text { padding: 16px 40px; }
+  .md-eil-text:not(:first-child) { display: none; }
+}

@@ -19,6 +19,7 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       proxy: {
         '/api': target,
+        '/media': target,
         '/socket.io': { target, ws: true },
       },
     },

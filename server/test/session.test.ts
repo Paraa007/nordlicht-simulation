@@ -1,393 +1,552 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
-import { parseScenario, type OptionKey, type Scenario } from '@nordlicht/shared';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { parseScenario, type OptionKey, type Phase, type Scenario } from '@nordlicht/shared';
+import { legacyRaw } from '../../shared/test/legacy.js';
 import { ARCHIVE_MAX, ParticipantArchive } from '../src/archive.js';
-import { CODE_ALPHABET, MAX_DEVICES, Session } from '../src/session.js';
+import { CODE_ALPHABET, GAME_MSGS_PER_SEC, MAX_DEVICES, Session } from '../src/session.js';
+
+// Ablauf der Mission (content/scenario.json, R5 abgeschaltet):
+// 0 Probe (media, voting, revealed) · 1 R1 · 2 R2 · 3 Spiel 1 (tap) · 4 R3 (Hinweise) · 5 Spiel 2 (phishing) · 6 R4 · 7 R6 (Hinweise)
 
 const scenarioPath = fileURLToPath(new URL('../../content/scenario.json', import.meta.url));
 const raw = () => JSON.parse(readFileSync(scenarioPath, 'utf8'));
-/** Szenario wie in content/scenario.json: Proberunde abgeschaltet (practiceRound: false). */
 const scenario = (): Scenario => parseScenario(raw());
-/** Szenario mit eingeschalteter Proberunde und optional mit Reaktionen. */
-function variant(opts: { practice?: boolean; reactions?: boolean }): Scenario {
+function variant(change: (r: any) => void): Scenario {
   const r = raw();
-  if (opts.practice !== undefined) r.practiceRound = opts.practice;
-  if (opts.reactions !== undefined) r.showReactions = opts.reactions;
+  change(r);
   return parseScenario(r);
 }
+const legacy = (change: (r: any) => void = () => {}): Scenario => {
+  const r = legacyRaw();
+  change(r);
+  return parseScenario(r);
+};
+
+const T0 = 1_800_000_000_000;
+beforeEach(() => {
+  vi.useFakeTimers({ now: T0 });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function act(s: Session, type: 'next' | 'back' | 'skipRound' | 'clearParticipants') {
   const r = s.action({ type });
   expect(r, `${type} in ${s.phase}`).toEqual({ ok: true });
 }
 
-/** Session mit n Geräten d1…dn, bereits in der Lobby beigetreten. */
+/** Weiter, bis die Phase erreicht ist (höchstens 10 Schritte). */
+function nextUntil(s: Session, phase: Phase) {
+  for (let i = 0; i < 10 && s.phase !== phase; i++) act(s, 'next');
+  expect(s.phase).toBe(phase);
+}
+
 function withPlayers(n: number, sc = scenario()): Session {
   const s = new Session(sc);
   for (let i = 1; i <= n; i++) expect(s.join(`d${i}`, `Name${i}`).ok).toBe(true);
   return s;
 }
 
-/** Stimmen in der laufenden Abstimmung abgeben: votes[i] gilt für Gerät d(i+1). */
 function castVotes(s: Session, votes: OptionKey[]) {
   votes.forEach((o, i) => expect(s.vote(`d${i + 1}`, o)).toEqual({ ok: true }));
 }
 
-/** Stimmen als Liste: { A: 7, B: 3 } → ['A' × 7, 'B' × 3]. */
-const spread = (plan: Partial<Record<OptionKey, number>>): OptionKey[] =>
-  (Object.entries(plan) as [OptionKey, number][]).flatMap(([k, n]) => Array<OptionKey>(n).fill(k));
-
-/** Eine Runde vom intro bis zum Verlassen spielen. */
-function playRound(s: Session, votes: OptionKey[]) {
-  expect(s.phase).toBe('intro');
-  act(s, 'next'); // voting
+/** Eine Abstimmungsrunde ab ihrer ersten Phase spielen und verlassen. */
+function playVote(s: Session, votes: OptionKey[]) {
+  const index = s.publicState().round!.index;
+  nextUntil(s, 'voting');
   castVotes(s, votes);
-  act(s, 'next'); // Schließen führt immer direkt in den Verlauf
+  act(s, 'next');
   expect(s.phase).toBe('revealed');
-  act(s, 'next'); // reaction (nur mit showReactions: true) oder nächste Runde
-  if (s.phase === 'reaction') act(s, 'next');
+  while (s.publicState().round?.index === index) act(s, 'next');
 }
 
 const kpis = (s: Session) => Object.fromEntries(s.publicState().kpis.map((k) => [k.key, k.value]));
 const labels = (s: Session) => s.publicState().history.map((h) => h.label);
 
-describe('Session', () => {
-  it('spielt einstimmig B·C·B·B·B ohne Proberunde komplett bis zur Bilanz', () => {
+/** Spiel 1 ab game_intro starten, jedes Gerät meldet `each` Taps nach 5 s, dann auswerten. */
+function playTap(s: Session, n: number, each: number) {
+  expect(s.phase).toBe('game_intro');
+  act(s, 'next');
+  const g = s.publicState().game!;
+  vi.setSystemTime(g.startsAt! + 5000);
+  for (let i = 1; i <= n; i++) s.taps(`d${i}`, { taps: each });
+  act(s, 'next');
+  expect(s.phase).toBe('game_result');
+}
+
+/** Gültiger, vollständiger Lauf: closed rote zu, Rest durchgekommen, 500 ms je geschlossenem Fenster. */
+const run = (closed: number, extraMs = 0) => ({ totalMs: closed * 500 + (10 - closed) * 3000 + extraMs, closed, leaked: 10 - closed, greenTapped: 0 });
+
+describe('Ablauf der Mission', () => {
+  it('spielt alle Phasen mit B überall und beiden Spielen erfolgreich bis zur Bilanz', () => {
     const s = withPlayers(3);
     expect(s.code).toMatch(new RegExp(`^[${CODE_ALPHABET}]{4}$`));
-    expect(s.controlState().nextLabel).toBe('Spiel starten');
-    expect(s.publicState()).toMatchObject({ phase: 'lobby', round: null, votes: null, playerCount: 3, hasPractice: false });
+    const c0 = s.controlState();
+    expect(c0).toMatchObject({ nextLabel: 'Nachricht zeigen', nextHint: null, stepIndex: -1, canSkip: false, canBack: false });
+    expect(c0.steps.map((st) => st.label)).toEqual(['Probe', 'Runde 1', 'Runde 2', 'Spiel 1', 'Runde 3', 'Spiel 2', 'Runde 4', 'Runde 5']);
+    expect(s.publicState()).toMatchObject({ phase: 'lobby', round: null, game: null, media: null, votes: null, playerCount: 3, hasPractice: true, mediaPlay: { playing: false, token: 0 } });
 
-    act(s, 'next'); // nach der Lobby direkt Runde 1
-    expect(s.publicState().round).toMatchObject({ index: 1, number: 1, practice: false, total: 5 });
-    expect(s.controlState().nextLabel).toBe('Frage zeigen'); // intro zeigt nur das Szenario
+    // Proberunde: media → voting → revealed (ohne situation kein intro)
     act(s, 'next');
+    expect(s.publicState()).toMatchObject({ phase: 'media', round: { index: 0, number: null, practice: true, hasMedia: true, situation: null }, media: { kind: 'teams' }, votes: null });
+    expect(s.controlState()).toMatchObject({ nextLabel: 'Frage zeigen', nextHint: 'öffnet zugleich die Abstimmung', stepIndex: 0, media: { kind: 'teams', label: 'Nachricht', src: null, canPlay: true } });
+    playVote(s, ['A', 'A', 'A']);
+    expect(labels(s)).toEqual(['Start', 'Probe']);
+    expect(kpis(s)).toEqual({ U: 50, P: 50, Z: 50 }); // Probe zählt nicht
+
+    // R1: media (Video) → intro → voting → revealed → resolution
+    expect(s.publicState()).toMatchObject({ phase: 'media', media: { kind: 'video' }, round: { number: 1, total: 5 } });
+    expect(s.controlState().nextLabel).toBe('Szenario zeigen');
+    act(s, 'next');
+    expect(s.publicState()).toMatchObject({ phase: 'intro', media: null, votes: null });
+    expect(s.controlState().media).toMatchObject({ kind: 'video', canPlay: false });
+    act(s, 'next');
+    castVotes(s, ['B', 'B', 'B']);
     expect(s.controlState().nextLabel).toBe('Abstimmung schließen');
-    expect(s.publicState().votes).toEqual({ total: 0, counts: { A: 0, B: 0, C: 0 } });
-    castVotes(s, ['B', 'B', 'B']);
     act(s, 'next');
-    expect(s.phase).toBe('revealed');
-    expect(s.publicState().reveal).toMatchObject({ effects: { U: 5, P: 0, Z: 10 }, after: { U: 55, P: 50, Z: 60 } });
-    expect(s.controlState()).toMatchObject({ canNext: true, nextLabel: 'Nächste Runde' });
-    expect(s.controlState()).not.toHaveProperty('canOverride');
+    expect(s.publicState()).toMatchObject({ phase: 'revealed', resolution: null, reveal: { effects: { U: 5, P: 0, Z: 10 } } });
+    expect(s.controlState().nextLabel).toBe('Auflösung zeigen');
     act(s, 'next');
+    const res = s.publicState();
+    expect(res.phase).toBe('resolution');
+    expect(res.resolution?.text).toBeTruthy();
+    expect(res.reveal).not.toBeNull();
+    expect(res.votes?.total).toBe(3);
+    expect(kpis(s)).toEqual({ U: 55, P: 50, Z: 60 });
+    expect(s.meState('d1').vote).toBe('B');
 
-    for (const option of ['C', 'B', 'B'] as OptionKey[]) playRound(s, [option, option, option]);
+    // R2: Auflösung nur mit Ständen
     act(s, 'next');
-    castVotes(s, ['B', 'B', 'B']);
-    act(s, 'next');
-    expect(s.controlState().nextLabel).toBe('Bilanz zeigen');
-    act(s, 'next');
+    playVote(s, ['B', 'B', 'B']);
+    expect(kpis(s)).toEqual({ U: 60, P: 55, Z: 65 });
 
-    const st = s.publicState();
-    expect(st.phase).toBe('final');
-    expect([st.round, st.votes, st.reveal]).toEqual([null, null, null]);
-    expect(st.final).toMatchObject({ values: { U: 75, P: 65, Z: 100 }, average: 80 });
-    expect(st.final?.ending.title).toContain('Mittelständler');
-    expect(st.final?.rounds.map((r) => [r.number, r.skipped, r.shares.find((x) => x.percent === 100)?.key])).toEqual([
-      [1, false, 'B'],
-      [2, false, 'C'],
-      [3, false, 'B'],
-      [4, false, 'B'],
-      [5, false, 'B'],
-    ]);
-    expect(st.final).not.toHaveProperty('path');
-    expect(st.final).not.toHaveProperty('decisions');
-    expect(st.kpis.map((k) => [k.key, k.value, k.delta])).toEqual([['U', 75, 25], ['P', 65, 15], ['Z', 100, 50]]);
-    expect(labels(s)).toEqual(['Start', 'Runde 1', 'Runde 2', 'Runde 3', 'Runde 4', 'Runde 5']);
-    expect(s.controlState()).toMatchObject({ canNext: false, canBack: true, canSkip: false });
+    // Spiel 1
+    expect(s.publicState()).toMatchObject({ phase: 'game_intro', round: null, game: { number: 1, total: 2, kind: 'tap', participants: 3, target: 90, startsAt: null, result: null } });
+    expect(s.publicState().game!.texts.intro).not.toContain('[Ziel]');
+    expect(s.controlState()).toMatchObject({ nextLabel: 'Spiel starten', stepIndex: 3, game: { participants: 3, target: 90, value: 0 } });
+    expect(s.meState('d1').game).toBeNull();
+    playTap(s, 3, 30);
+    const tap = s.publicState().game!.result!;
+    expect(tap).toMatchObject({ success: true, value: 90, target: 90, effects: { U: 0, P: 0, Z: 5 } });
+    expect(tap.top.map((t) => t.number)).toEqual([1, 2, 3]);
+    expect(labels(s)).toEqual(['Start', 'Probe', 'Runde 1', 'Runde 2', 'Spiel 1']);
+    expect(kpis(s)).toEqual({ U: 60, P: 55, Z: 70 });
+    expect(s.meState('d2').game).toEqual({ kind: 'tap', playing: true, taps: 30, rank: 2 });
+
+    // R3 mit Rollenhinweisen
+    act(s, 'next');
+    expect(s.publicState().round).toMatchObject({ hasHints: true, month: 'Mai' });
+    const me = s.meState('d1');
+    expect(me.hint).not.toBeNull();
+    playVote(s, ['B', 'B', 'B']);
+    expect(kpis(s)).toEqual({ U: 65, P: 60, Z: 75 });
+
+    // Spiel 2: alle drei schließen alle roten Fenster
+    expect(s.publicState().game).toMatchObject({ kind: 'phishing', participants: 3, target: 24, redTotal: 30 });
+    act(s, 'next');
+    const g = s.publicState().game!;
+    vi.setSystemTime(g.startsAt! + 10_000);
+    for (let i = 1; i <= 3; i++) expect(s.phishDone(`d${i}`, run(10, i * 100), Date.now()).ack).toEqual({ ok: true });
+    expect(s.gameAllDone()).toBe(true);
+    expect(s.finishGame()).toBe(true);
+    const ph = s.publicState().game!.result!;
+    expect(ph).toMatchObject({ success: true, value: 30, missed: 0, redTotal: 30, target: 24, effects: { P: 5, Z: 5 } });
+    expect(ph.top.map((t) => t.number)).toEqual([1, 2, 3]);
+    expect(s.meState('d3').game).toMatchObject({ kind: 'phishing', done: true, ranked: true, rank: 3, totalMs: 5300 });
+    expect(kpis(s)).toEqual({ U: 65, P: 65, Z: 80 });
+
+    // R4 und R6
+    act(s, 'next');
+    playVote(s, ['B', 'B', 'B']);
+    expect(s.publicState()).toMatchObject({ phase: 'media', media: { kind: 'video' }, round: { number: 5, hasHints: true } });
+    playVote(s, ['B', 'B', 'B']);
+
+    const fin = s.publicState();
+    expect(fin.phase).toBe('final');
+    expect(fin.media).toMatchObject({ kind: 'video' });
+    expect(fin.final).toMatchObject({ values: { U: 70, P: 80, Z: 90 }, ending: null, headline: { kpi: 'Z' } });
+    expect(fin.final!.rounds.map((r) => r.number)).toEqual([1, 2, 3, 4, 5]);
+    expect(fin.final!.games.map((x) => [x.number, x.skipped, x.winner?.number])).toEqual([[1, false, 1], [2, false, 1]]);
+    expect(labels(s)).toEqual(['Start', 'Probe', 'Runde 1', 'Runde 2', 'Spiel 1', 'Runde 3', 'Spiel 2', 'Runde 4', 'Runde 5']);
+    expect(s.controlState()).toMatchObject({ canNext: false, stepIndex: 8, media: { canPlay: true } });
     expect(s.action({ type: 'next' }).ok).toBe(false);
   });
 
-  it('practiceRound: false: kein Probe-Punkt, Zurück aus Runde 1 führt in die Lobby', () => {
-    const s = withPlayers(1);
-    act(s, 'next');
-    expect(s.publicState()).toMatchObject({ phase: 'intro', hasPractice: false, round: { index: 1, number: 1 } });
+  it('back und skipRound in allen Phasen nach der Tabelle', () => {
+    const s = withPlayers(2);
+    act(s, 'next'); // Probe media
     act(s, 'back');
-    expect(s.publicState()).toMatchObject({ phase: 'lobby', round: null });
-    act(s, 'next');
-    playRound(s, ['A']);
-    expect(labels(s)).toEqual(['Start', 'Runde 1']);
-    expect(s.publicState().history.some((h) => h.practice)).toBe(false);
-  });
-
-  it('practiceRound: true: Proberunde anteilig, zählt nicht, danach wieder Startwerte', () => {
-    const s = withPlayers(12, variant({ practice: true }));
-    expect(s.publicState().hasPractice).toBe(true);
-    act(s, 'next');
-    expect(s.publicState().round).toMatchObject({ index: 0, number: null, practice: true, total: 5 });
-    act(s, 'next');
-    castVotes(s, spread({ A: 7, B: 3, C: 2 }));
-    expect(kpis(s)).toEqual({ U: 50, P: 50, Z: 50 }); // Abstimmung läuft noch
-    act(s, 'next');
-    // Probe: A Z+5, B U+5, C P+5 → Z 2,92; U 1,25; P 0,83
-    expect(kpis(s)).toEqual({ U: 51, P: 51, Z: 53 });
-    expect(s.publicState().reveal?.shares.map((x) => x.percent)).toEqual([58, 25, 17]);
-    expect(s.publicState().history.map((h) => [h.label, h.practice])).toEqual([['Start', false], ['Probe', true]]);
-    act(s, 'next');
-    expect(s.publicState()).toMatchObject({ phase: 'intro', round: { number: 1 }, reveal: null });
-    expect(kpis(s)).toEqual({ U: 50, P: 50, Z: 50 });
-    act(s, 'back'); // zurück in den Verlauf der Proberunde
-    expect(s.publicState()).toMatchObject({ phase: 'revealed', round: { practice: true } });
-    act(s, 'back');
-    act(s, 'back');
-    act(s, 'back'); // intro der Proberunde → Lobby
     expect(s.phase).toBe('lobby');
-  });
-
-  it('6 zu 6 geteilt: Rundung 0,5 weg von null', () => {
-    const s = withPlayers(12);
+    expect(s.action({ type: 'back' })).toEqual({ ok: false, error: 'Weiter zurück geht es nicht' });
+    expect(s.action({ type: 'skipRound' }).ok).toBe(false);
     act(s, 'next');
-    act(s, 'next');
-    castVotes(s, spread({ A: 6, C: 6 }));
-    act(s, 'next');
-    const st = s.publicState();
-    expect(st.reveal).toMatchObject({ effects: { U: 13, P: 3, Z: -3 }, before: { U: 50, P: 50, Z: 50 }, after: { U: 63, P: 53, Z: 47 } });
-    expect(st.reveal?.shares.map((x) => [x.key, x.percent])).toEqual([['A', 50], ['B', 0], ['C', 50]]);
-    expect(st.votes).toEqual({ total: 12, counts: { A: 6, B: 0, C: 6 } });
-  });
-
-  it('1/1/1 zu dritt', () => {
-    const s = withPlayers(3);
-    act(s, 'next');
-    act(s, 'next');
-    castVotes(s, ['A', 'B', 'C']);
-    act(s, 'next');
-    expect(s.publicState().reveal).toMatchObject({ effects: { U: 10, P: 2, Z: 2 }, after: { U: 60, P: 52, Z: 52 } });
-    expect(s.publicState().reveal?.shares.map((x) => x.percent)).toEqual([34, 33, 33]);
-  });
-
-  it('keine Stimme: Schließen führt direkt in den Verlauf, Wirkung 0, kein Stillstand', () => {
-    const s = withPlayers(2);
-    act(s, 'next');
-    act(s, 'next');
-    act(s, 'next');
-    expect(s.phase).toBe('revealed');
-    expect(s.publicState()).toMatchObject({ votes: { total: 0 }, reveal: { effects: { U: 0, P: 0, Z: 0 } } });
-    expect(s.publicState().reveal?.shares.map((x) => x.percent)).toEqual([0, 0, 0]);
-    expect(kpis(s)).toEqual({ U: 50, P: 50, Z: 50 });
-    expect(labels(s)).toEqual(['Start', 'Runde 1']);
-    expect(s.controlState()).toMatchObject({ canNext: true, nextLabel: 'Nächste Runde' });
-    act(s, 'next');
-    expect(s.publicState()).toMatchObject({ phase: 'intro', round: { number: 2 } });
-  });
-
-  it('Spätfolge wirkt mit dem Anteil der auslösenden Option', () => {
-    const s = withPlayers(12);
-    act(s, 'next');
-    playRound(s, spread({ A: 7, B: 3, C: 2 })); // Runde 1: 60/53/54, Spätfolge 1A in Runde 3
-    playRound(s, spread({ B: 12 })); // Runde 2: U −5
-    act(s, 'next');
-    castVotes(s, spread({ B: 4, C: 3 }));
-    act(s, 'next');
-    const reveal = s.publicState().reveal!;
-    expect(reveal.delayed).toEqual([
-      { fromRoundTitle: 'Angebot', fromOption: 'A', fromLabel: 'Lösung in 2 Wochen versprechen', text: 'Zeitdruck: Der KI-Fehler trifft härter', effects: { Z: -6 }, percent: 58 },
-    ]);
-    expect(reveal).toMatchObject({ effects: { U: -2, P: 0, Z: -4 }, before: { U: 55, P: 53, Z: 54 }, after: { U: 53, P: 53, Z: 50 } });
-  });
-
-  it('Zurück aus dem Verlauf öffnet die Abstimmung wieder, Stimmen bleiben, die Wirkung wird zurückgenommen', () => {
-    const s = withPlayers(3);
-    act(s, 'next');
-    act(s, 'next');
-    castVotes(s, ['A', 'A', 'B']);
-    act(s, 'next');
-    // U (20+5)/3 = 8,33; P 10/3 = 3,33; Z (10+10)/3 = 6,67
-    expect(kpis(s)).toEqual({ U: 58, P: 53, Z: 57 });
+    playVote(s, ['A', 'C']); // Probe
+    // R1 media → back → Probe in revealed (Verlassens-Phase)
     act(s, 'back');
-    const st = s.publicState();
-    expect(st.phase).toBe('voting');
-    expect(st.votes).toEqual({ total: 3, counts: { A: 2, B: 1, C: 0 } });
-    expect(st.reveal).toBeNull();
-    expect(labels(s)).toEqual(['Start']);
-    expect(kpis(s)).toEqual({ U: 50, P: 50, Z: 50 });
-    expect(s.meState('d1').vote).toBe('A');
-    expect(s.controlState().nextLabel).toBe('Abstimmung schließen');
-    // Stimme ändern und neu schließen
-    expect(s.vote('d1', 'C').ok).toBe(true);
+    expect(s.publicState()).toMatchObject({ phase: 'revealed', round: { index: 0 } });
     act(s, 'next');
-    // A, B, C je 1 → 60/52/52
-    expect(kpis(s)).toEqual({ U: 60, P: 52, Z: 52 });
-    expect(labels(s)).toEqual(['Start', 'Runde 1']);
-  });
-
-  it('Runde überspringen: ändert nichts, Spätfolgen auf sie verfallen, Bilanz zeigt skipped', () => {
-    const s = withPlayers(1);
-    act(s, 'next');
-    playRound(s, ['A']); // Runde 1 A, Spätfolge auf Runde 3
-    act(s, 'next');
-    castVotes(s, ['B']);
-    act(s, 'skipRound'); // Runde 2 in voting überspringen
-    expect(s.publicState().round?.number).toBe(3);
-    expect(labels(s)).toEqual(['Start', 'Runde 1']);
-    act(s, 'skipRound'); // Runde 3: Ziel der Spätfolge
-    playRound(s, ['B']);
-    act(s, 'next');
-    castVotes(s, ['B']);
-    act(s, 'skipRound'); // letzte Runde → final
-    const f = s.publicState().final!;
-    expect(s.phase).toBe('final');
-    expect(f.rounds.map((r) => [r.number, r.skipped, r.shares.length])).toEqual([
-      [1, false, 3],
-      [2, true, 0],
-      [3, true, 0],
-      [4, false, 3],
-      [5, true, 0],
-    ]);
-    expect(f.values).toEqual({ U: 60, P: 65, Z: 65 });
-    // Zurück aus final macht das Überspringen der letzten Runde rückgängig
-    act(s, 'back');
-    expect(s.publicState()).toMatchObject({ phase: 'voting', round: { number: 5 }, votes: { total: 1 } });
-  });
-
-  it('Zurück in mehreren Phasen', () => {
-    const s = withPlayers(2);
-    expect(s.controlState().canBack).toBe(false);
-    expect(s.action({ type: 'back' }).ok).toBe(false);
-    act(s, 'next');
-    playRound(s, ['A', 'B']); // Runde 1 bis zum Verlauf, dann intro Runde 2
-    expect(s.publicState().round?.number).toBe(2);
-    act(s, 'back'); // zurück in den Verlauf von Runde 1
-    expect(s.phase).toBe('revealed');
-    expect(labels(s)).toEqual(['Start', 'Runde 1']);
-    act(s, 'back'); // Abstimmung wieder offen, Stimmen bleiben
-    expect(s.phase).toBe('voting');
-    expect(labels(s)).toEqual(['Start']);
-    expect(s.publicState().votes?.total).toBe(2);
+    nextUntil(s, 'voting');
+    castVotes(s, ['A', 'A']);
     act(s, 'back');
     expect(s.phase).toBe('intro');
-    expect(s.vote('d2', 'B').ok).toBe(false);
-    act(s, 'next');
-    act(s, 'skipRound');
-    expect(s.publicState().round?.number).toBe(2);
-    act(s, 'back'); // Überspringen rückgängig
-    expect(s.publicState()).toMatchObject({ phase: 'voting', round: { number: 1 }, votes: { total: 2 } });
-    act(s, 'next');
-    act(s, 'next');
-    for (let i = 0; i < 3; i++) playRound(s, ['B', 'B']);
-    act(s, 'next');
-    castVotes(s, ['B', 'B']);
-    act(s, 'next');
-    act(s, 'next');
-    expect(s.phase).toBe('final');
     act(s, 'back');
-    expect(s.publicState()).toMatchObject({ phase: 'revealed', round: { number: 5 } });
-    expect(labels(s)).toHaveLength(6);
-    act(s, 'next');
-    expect(s.phase).toBe('final');
-  });
-
-  it('override gibt es nicht mehr: unbekannte Aktion wird sauber abgelehnt', () => {
-    const s = withPlayers(2);
-    act(s, 'next');
-    act(s, 'next');
-    castVotes(s, ['A', 'B']);
-    expect(s.action({ type: 'override', option: 'A' } as never)).toEqual({ ok: false, error: 'Unbekannte Aktion' });
-    expect(s.action({ type: 'runoff' } as never)).toEqual({ ok: false, error: 'Unbekannte Aktion' });
-    expect(s.action(undefined as never)).toEqual({ ok: false, error: 'Unbekannte Aktion' });
+    expect(s.phase).toBe('media');
+    nextUntil(s, 'revealed');
+    expect(kpis(s)).toEqual({ U: 60, P: 60, Z: 45 });
+    act(s, 'back'); // revealed → voting, Wirkung verschwindet, Stimmen bleiben
     expect(s.phase).toBe('voting');
+    expect(kpis(s)).toEqual({ U: 50, P: 50, Z: 50 });
     expect(s.publicState().votes?.total).toBe(2);
-  });
-
-  it('ohne Schalter showReactions: nach dem Verlauf kommt die nächste Runde, nie eine Reaktion', () => {
-    const s = withPlayers(1);
-    expect(s.scenario.showReactions).toBe(false);
-    act(s, 'next');
-    const phases: string[] = [];
-    while (s.phase !== 'final') {
-      expect(s.phase).toBe('intro');
-      act(s, 'next');
-      castVotes(s, ['A']);
-      act(s, 'next');
-      phases.push(s.phase);
-      expect(s.publicState().reaction).toBeNull();
-      act(s, 'next');
-    }
-    expect(phases).toEqual(Array(5).fill('revealed'));
-    act(s, 'back');
-    expect(s.publicState()).toMatchObject({ phase: 'revealed', round: { number: 5 }, reaction: null });
-  });
-
-  it('mit showReactions: true zeigt die Reaktion der Option mit den meisten Stimmen, ohne Stimme keine', () => {
-    const s = withPlayers(3, variant({ reactions: true }));
-    act(s, 'next');
-    act(s, 'next');
-    castVotes(s, ['C', 'C', 'A']);
-    act(s, 'next');
-    expect(s.controlState().nextLabel).toBe('Reaktion zeigen');
-    act(s, 'next');
-    expect(s.publicState()).toMatchObject({ phase: 'reaction', reaction: { title: 'Alles neu im Kundenservice?' } });
+    nextUntil(s, 'resolution');
     act(s, 'back');
     expect(s.phase).toBe('revealed');
+    act(s, 'skipRound'); // aus revealed: Wirkung verschwindet
+    expect(s.publicState().round?.index).toBe(2);
+    expect(kpis(s)).toEqual({ U: 50, P: 50, Z: 50 });
+    act(s, 'back'); // Überspringen rückgängig: zurück in revealed mit Wirkung
+    expect(s.phase).toBe('revealed');
+    expect(kpis(s)).toEqual({ U: 60, P: 60, Z: 45 });
+    act(s, 'skipRound');
+    act(s, 'skipRound'); // R2 aus media
+    expect(s.phase).toBe('game_intro');
+    // Spiel überspringen aus game_live
     act(s, 'next');
-    act(s, 'next');
-    // Runde 2: gleich viele für A und C → die frühere Option A
-    act(s, 'next');
-    castVotes(s, ['C', 'A']);
-    act(s, 'next');
-    act(s, 'next');
-    expect(s.publicState().reaction?.text).toContain('Daten vorher geprüft');
-    act(s, 'next');
-    // Runde 3 ohne Stimme: keine Reaktion, direkt weiter
-    act(s, 'next');
-    act(s, 'next');
-    expect(s.controlState().nextLabel).toBe('Nächste Runde');
-    act(s, 'next');
-    expect(s.publicState()).toMatchObject({ phase: 'intro', round: { number: 4 } });
+    act(s, 'skipRound');
+    expect(s.publicState().round?.index).toBe(4);
+    act(s, 'back'); // zurück in die Spielrunde: ohne Ergebnis wieder game_intro
+    expect(s.phase).toBe('game_intro');
+    expect(s.publicState().game?.startsAt).toBeNull();
+    nextUntil(s, 'game_result');
+    act(s, 'next'); // R3 media
+    act(s, 'back'); // zurück: game_result, Ergebnis bleibt
+    expect(s.phase).toBe('game_result');
+    expect(s.publicState().game?.result).not.toBeNull();
+    act(s, 'skipRound'); // aus game_result: Wirkung weg, Spieldaten weg
+    act(s, 'back');
+    expect(s.phase).toBe('game_intro');
+    // bis zum Ende überspringen, final → back
+    for (let i = 0; i < 5; i++) act(s, 'skipRound');
+    expect(s.phase).toBe('final');
+    const fin = s.publicState().final!;
+    expect(fin.games.map((x) => x.skipped)).toEqual([true, true]);
+    expect(fin.rounds.map((x) => x.skipped)).toEqual([true, true, true, true, true]);
+    act(s, 'back');
+    expect(s.publicState().round?.index).toBe(7);
+    expect(s.phase).toBe('media'); // dort übersprungen
   });
 
-  it('Reset mit neuem Code wirft alle Geräte hinaus', () => {
-    const s = withPlayers(3);
+  it('Spiel 1: Ziel, Plausibilität, Countdown, back aus game_result, Misserfolg', () => {
+    const s = withPlayers(12);
     act(s, 'next');
+    act(s, 'skipRound');
+    act(s, 'skipRound');
+    act(s, 'skipRound');
+    expect(s.publicState().game).toMatchObject({ target: 360, participants: 12 });
     act(s, 'next');
-    castVotes(s, ['A', 'B', 'C']);
-    const old = s.code;
-    expect(s.action({ type: 'reset', newCode: true })).toEqual({ ok: true });
-    expect(s.code).not.toBe(old);
-    expect(s.publicState()).toMatchObject({ phase: 'lobby', playerCount: 0, votes: null, round: null });
-    expect(s.meState('d1')).toEqual({ joined: false, name: null, number: null, vote: null });
-    expect(s.controlState().players).toEqual([]);
-    const r = raw();
-    r.meta.title = 'Neu';
-    r.practiceRound = true;
-    s.reset(true, parseScenario(r));
-    expect(s.publicState()).toMatchObject({ title: 'Neu', hasPractice: true });
-    expect(s.join('x', 'Neu').ok).toBe(true);
-    expect(s.meState('x').number).toBe(1);
-    expect(s.action({ type: 'reset' } as never).ok).toBe(false); // newCode fehlt
+    const g = s.publicState().game!;
+    expect(g.startsAt).toBe(T0 + 3000);
+    expect(g.endsAt).toBe(T0 + 23000);
+    expect(s.controlState()).toMatchObject({ nextLabel: 'Spiel beenden', nextHint: 'beendet das Spiel vorzeitig und wertet aus' });
+    expect(s.gameDeadline()).toBe(T0 + 24000);
+    // im Countdown zählt nichts
+    expect(s.taps('d1', { taps: 5 })).toBe(false);
+    vi.setSystemTime(T0 + 4000); // 1 s Spielzeit: höchstens 25
+    expect(s.taps('d1', { taps: 100 })).toBe(true);
+    expect(s.gameLive()!.value).toBe(25);
+    // unplausible und kaputte Werte
+    for (const bad of [{ taps: -1 }, { taps: 1.5 }, { taps: '30' }, null, 7, { taps: 1e12 }, {}]) expect(s.taps('d2', bad)).toBe(false);
+    expect(s.taps('fremd', { taps: 3 })).toBe(false);
+    expect(s.taps('d1', { taps: 10 })).toBe(false); // sinkt nie
+    // mehr als 10 Meldungen pro Sekunde werden ignoriert
+    vi.setSystemTime(T0 + 13000);
+    let accepted = 0;
+    for (let i = 1; i <= 15; i++) if (s.taps('d3', { taps: i })) accepted++;
+    expect(accepted).toBe(GAME_MSGS_PER_SEC);
+    // Beitritt während des Spiels: spielt nicht mit
+    expect(s.join('spaet', 'Spät').ok).toBe(true);
+    expect(s.meState('spaet').game).toEqual({ kind: 'tap', playing: false, taps: 0, rank: null });
+    expect(s.taps('spaet', { taps: 5 })).toBe(false);
+    expect(s.gameLive()).toMatchObject({ participants: 12, target: 360 });
+    expect(s.meState('d1')).toMatchObject({ group: expect.any(Number), game: { kind: 'tap', playing: true, taps: 25, rank: null } });
+    act(s, 'next');
+    const r = s.publicState().game!.result!;
+    expect(r).toMatchObject({ success: false, value: 35, target: 360, effects: { U: -5, P: 0, Z: 0 } });
+    expect(r.message).toContain('35');
+    expect(r.message).toContain('360');
+    expect(kpis(s).U).toBe(45);
+    expect(s.meState('d1').game).toMatchObject({ rank: 1 });
+    // back aus game_result: alles weg, neuer Start mit neuer Teilnehmerzahl
+    act(s, 'back');
+    expect(s.publicState()).toMatchObject({ phase: 'game_intro', game: { participants: 13, target: 390, result: null } });
+    expect(kpis(s).U).toBe(50);
+    expect(labels(s)).not.toContain('Spiel 1');
+    act(s, 'next');
+    act(s, 'next'); // next im Countdown: sofort ausgewertet mit Stand 0
+    expect(s.publicState().game!.result).toMatchObject({ success: false, value: 0, participants: 13 });
+    // back aus game_live verwirft das Spiel
+    act(s, 'back');
+    act(s, 'next');
+    act(s, 'back');
+    expect(s.publicState().game).toMatchObject({ startsAt: null, result: null });
   });
 
-  it('Reset ohne neuen Code behält Code und Geräte, Stimmen und Ergebnisse sind weg', () => {
+  it('0 Teilnehmende: Spiel 1 verfehlt mit Ziel 30, Spiel 2 bricht mit redTotal 0', () => {
+    const s = new Session(scenario());
+    act(s, 'next');
+    for (let i = 0; i < 3; i++) act(s, 'skipRound');
+    act(s, 'next');
+    expect(s.publicState().game).toMatchObject({ participants: 0, target: 30 });
+    act(s, 'next');
+    expect(s.publicState().game!.result).toMatchObject({ success: false, value: 0, target: 30, top: [], effects: { U: -5 } });
+    act(s, 'next');
+    act(s, 'skipRound');
+    act(s, 'next');
+    expect(s.gameAllDone()).toBe(false); // ohne Teilnehmende nie "alle fertig"
+    act(s, 'next');
+    const r = s.publicState().game!.result!;
+    expect(r).toMatchObject({ success: false, redTotal: 0, value: 0, missed: 0, effects: { P: -5, Z: -5 } });
+    expect(r.target === 0).toBe(true); // shieldTotals liefert hier -0, in JSON wird daraus 0
+  });
+
+  it('Spiel 2: Zwischenstände, Läufe, Rangliste nur vollständig und plausibel, Fehler nach Spielende', () => {
+    const s = withPlayers(4);
+    act(s, 'next');
+    for (let i = 0; i < 5; i++) act(s, 'skipRound');
+    expect(s.publicState().game?.kind).toBe('phishing');
+    expect(s.phishDone('d1', run(10)).ack).toEqual({ ok: false, error: 'Gerade läuft keine Phishing-Welle' });
+    act(s, 'next');
+    const start = s.publicState().game!.startsAt!;
+    vi.setSystemTime(start + 2000); // höchstens 5 Fenster gesehen
+    expect(s.phish('d1', { closed: 4, leaked: 1 })).toBe(true);
+    expect(s.phish('d1', { closed: 6, leaked: 0 })).toBe(false); // mehr als möglich
+    expect(s.phish('d1', { closed: 3, leaked: 0 })).toBe(false); // sinkt nie
+    expect(s.phish('d2', { closed: -1, leaked: 0 })).toBe(false);
+    expect(s.phish('d2', 'x')).toBe(false);
+    expect(s.gameLive()).toMatchObject({ value: 4, leaked: 1, done: 0 });
+    vi.setSystemTime(start + 12_000);
+    // d1 vollständig und plausibel, d2 unvollständig, d3 zu schnell, d4 ungültig
+    expect(s.phishDone('d1', run(9)).ack).toEqual({ ok: true });
+    expect(s.phishDone('d1', run(10)).ack).toEqual({ ok: true }); // zweites Senden ändert nichts
+    expect(s.phishDone('d2', { totalMs: 3000, closed: 6, leaked: 0, greenTapped: 0 }).ack).toEqual({ ok: true });
+    expect(s.phishDone('d3', { totalMs: 500, closed: 10, leaked: 0, greenTapped: 0 }).ack).toEqual({ ok: true });
+    expect(s.phishDone('d4', { totalMs: 10, closed: 0, leaked: 10, greenTapped: 0 }).ack).toEqual({ ok: false, error: 'Ungültiges Ergebnis' });
+    expect(s.phishDone('d4', 'kaputt').ack).toEqual({ ok: false, error: 'Ungültiges Ergebnis' });
+    expect(s.phishDone('fremd', run(10)).ack).toMatchObject({ ok: false });
+    expect(s.gameLive()).toMatchObject({ value: 9 + 6 + 10, done: 3 });
+    expect(s.meState('d3').game).toMatchObject({ done: true, ranked: false, rank: null });
+    expect(s.controlState().game!.top.map((t) => t.number)).toEqual([1]);
+    expect(s.gameAllDone()).toBe(false);
+    act(s, 'next');
+    const r = s.publicState().game!.result!;
+    expect(r).toMatchObject({ value: 25, redTotal: 40, target: 32, missed: 15, success: false });
+    expect(r.top.map((t) => t.number)).toEqual([1]);
+    expect(r.message).toContain('15');
+    expect(s.meState('d1').game).toMatchObject({ ranked: true, rank: 1, closed: 9, leaked: 1 });
+    expect(s.meState('d2').game).toMatchObject({ ranked: false, rank: null });
+    expect(s.phishDone('d4', run(10)).ack).toEqual({ ok: false, error: 'Das Spiel ist schon ausgewertet' });
+    act(s, 'next');
+    expect(s.phishDone('d4', run(10)).ack).toEqual({ ok: false, error: 'Das Spiel ist schon ausgewertet' });
+  });
+
+  it('Spiel 2 endet, wenn alle fertig sind; Meldungen nach endsAt + graceMs zählen nicht', () => {
+    const s = withPlayers(2);
+    act(s, 'next');
+    for (let i = 0; i < 5; i++) act(s, 'skipRound');
+    act(s, 'next');
+    const { startsAt, endsAt } = s.publicState().game!;
+    vi.setSystemTime(startsAt! + 9000);
+    s.phishDone('d1', run(10));
+    expect(s.gameAllDone()).toBe(false);
+    vi.setSystemTime(endsAt! + 1001);
+    expect(s.phishDone('d2', run(10)).ack).toEqual({ ok: false, error: 'Das Spiel ist schon ausgewertet' });
+    expect(s.phish('d2', { closed: 1, leaked: 0 })).toBe(false);
+    vi.setSystemTime(startsAt! + 9500);
+    expect(s.phishDone('d2', run(10)).allDone).toBe(true);
+  });
+
+  it('Medien: play und stop nur in media und final, Phasenwechsel hält an, token zählt weiter', () => {
+    const s = withPlayers(1);
+    expect(s.action({ type: 'media', cmd: 'play' })).toEqual({ ok: false, error: 'Gerade gibt es kein Medium zum Abspielen' });
+    act(s, 'next');
+    expect(s.action({ type: 'media', cmd: 'play' })).toEqual({ ok: true });
+    expect(s.publicState().mediaPlay).toEqual({ playing: true, token: 1 });
+    expect(s.controlState().media?.playing).toBe(true);
+    expect(s.action({ type: 'media', cmd: 'play' }).ok).toBe(true);
+    expect(s.publicState().mediaPlay).toEqual({ playing: true, token: 2 });
+    expect(s.action({ type: 'media', cmd: 'stop' }).ok).toBe(true);
+    expect(s.publicState().mediaPlay).toEqual({ playing: false, token: 2 });
+    expect(s.action({ type: 'media', cmd: 'laut' } as never).ok).toBe(false);
+    s.action({ type: 'media', cmd: 'play' });
+    act(s, 'next'); // voting
+    expect(s.publicState().mediaPlay).toEqual({ playing: false, token: 3 });
+    expect(s.action({ type: 'media', cmd: 'play' }).ok).toBe(false);
+    act(s, 'back');
+    s.action({ type: 'media', cmd: 'play' });
+    s.reset(false);
+    expect(s.publicState().mediaPlay).toEqual({ playing: false, token: 4 });
+  });
+
+  it('Rollengruppen: gleich verteilt, stabil bei Namensänderung und Reset ohne neuen Code, Hinweise nur in media, intro, voting', () => {
+    const s = withPlayers(10);
+    expect(s.controlState().groups.slice().sort()).toEqual([3, 3, 4]);
+    const g1 = s.meState('d1').group;
+    s.join('d1', 'Anders');
+    expect(s.meState('d1').group).toBe(g1);
+    s.reset(false);
+    expect(s.meState('d1').group).toBe(g1);
+    expect(s.controlState().players.find((p) => p.number === 1)?.group).toBe(g1);
+    // R3 hat Hinweise
+    act(s, 'next');
+    for (let i = 0; i < 4; i++) act(s, 'skipRound');
+    expect(s.publicState().round?.hasHints).toBe(true);
+    const seen = new Set<string>();
+    for (const phase of ['media', 'intro', 'voting'] as const) {
+      expect(s.phase).toBe(phase);
+      for (let i = 1; i <= 10; i++) {
+        const me = s.meState(`d${i}`);
+        expect(me.hint).not.toBeNull();
+        seen.add(`${me.group}:${me.hint!.label}`);
+      }
+      act(s, 'next');
+    }
+    expect(new Set([...seen].map((x) => x.split(':')[0])).size).toBe(3);
+    expect(s.meState('d1').hint).toBeNull(); // revealed
+    expect(JSON.stringify(s.publicState())).not.toContain(s.meState('d1').group !== null ? 'hints' : '');
+    s.reset(true);
+    expect(s.meState('d1')).toMatchObject({ joined: false, group: null, hint: null, game: null });
+  });
+
+  it('Speichern und Laden: Gruppen, Spielstand in game_live, Ergebnis; alte Stände ohne Gruppe', () => {
+    const sc = scenario();
+    const s = withPlayers(3, sc);
+    act(s, 'next');
+    for (let i = 0; i < 3; i++) act(s, 'skipRound');
+    act(s, 'next');
+    vi.setSystemTime(s.publicState().game!.startsAt! + 2000);
+    s.taps('d1', { taps: 20 });
+    const saved = JSON.parse(JSON.stringify(s));
+    expect(saved.v).toBe(2);
+    expect(saved.rounds[3].game).toMatchObject({ participants: ['d1', 'd2', 'd3'], taps: { d1: 20, d2: 0, d3: 0 }, result: null });
+    const copy = Session.fromJSON(sc, saved, ParticipantArchive.fromJSON(JSON.parse(JSON.stringify(s.archive))));
+    expect(copy.publicState()).toEqual(s.publicState());
+    expect(copy.controlState()).toEqual(s.controlState());
+    expect(copy.meState('d1')).toEqual(s.meState('d1'));
+    expect(copy.gameDeadline()).toBe(s.gameDeadline());
+    expect(copy.finishGame()).toBe(true);
+    expect(copy.publicState().game!.result).toMatchObject({ value: 20 });
+    // game_result ohne Ergebnis wird beim Laden ausgewertet, game_live ohne Spiel wird game_intro
+    const noResult = JSON.parse(JSON.stringify(copy));
+    noResult.rounds[3].game.result = null;
+    expect(Session.fromJSON(sc, noResult).publicState().game!.result).toMatchObject({ value: 20 });
+    const noGame = JSON.parse(JSON.stringify(s));
+    noGame.rounds[3].game = null;
+    expect(Session.fromJSON(sc, noGame).phase).toBe('game_intro');
+    // ältere Stände ohne Gruppe bekommen eine
+    const older = JSON.parse(JSON.stringify(s));
+    for (const p of older.players) delete p.group;
+    older.v = 1;
+    expect(Session.fromJSON(sc, older).controlState().groups.slice().sort()).toEqual([1, 1, 1]);
+    // unpassende Stände
+    expect(() => Session.fromJSON(sc, { v: 1 })).toThrow();
+    const broken = JSON.parse(JSON.stringify(s));
+    broken.rounds.pop();
+    expect(() => Session.fromJSON(sc, broken)).toThrow(/Runden/);
+    const wrongPhase = { ...JSON.parse(JSON.stringify(s)), phase: 'voting' };
+    expect(() => Session.fromJSON(sc, wrongPhase)).toThrow(/Phase/);
+    const before = { ...JSON.parse(JSON.stringify(s)), rounds: saved.rounds.slice(0, 6) };
+    expect(() => Session.fromJSON(sc, before)).toThrow(/Runden/); // Stand vor dem Umbau
+  });
+
+  it('Reset im Spiel räumt die Spieldaten weg', () => {
+    const s = withPlayers(2);
+    act(s, 'next');
+    for (let i = 0; i < 3; i++) act(s, 'skipRound');
+    act(s, 'next');
+    expect(s.action({ type: 'reset', newCode: false }).ok).toBe(true);
+    expect(s.phase).toBe('lobby');
+    expect(s.gameDeadline()).toBeNull();
+    expect(JSON.parse(JSON.stringify(s)).rounds.every((r: { game: unknown }) => r.game === null)).toBe(true);
+  });
+});
+
+describe('Mechanik mit festen Testdaten (Spätfolgen, Reaktionen, Proberunde aus)', () => {
+  it('Spätfolge wirkt mit dem Anteil der auslösenden Option, Reaktion nur mit showReactions', () => {
+    const s = withPlayers(2, legacy((r) => (r.showReactions = true)));
+    act(s, 'next');
+    expect(s.publicState().round?.number).toBe(1); // Proberunde aus
+    nextUntil(s, 'voting');
+    castVotes(s, ['A', 'B']);
+    act(s, 'next');
+    // Runde 1 der Testdaten hat keine Reaktionstexte: nach dem Verlauf geht es direkt weiter
+    act(s, 'next');
+    expect(s.publicState().round?.index).toBe(2);
+    while (s.publicState().round?.index !== 3) act(s, 'next');
+    nextUntil(s, 'revealed');
+    const delayed = s.publicState().reveal!.delayed;
+    expect(delayed.map((d) => [d.fromOption, d.percent])).toEqual([['A', 50]]);
+    expect(delayed[0]!.effects).toEqual({ Z: -5 });
+  });
+
+  it('Proberunde abgeschaltet: Zurück aus Runde 1 führt in die Lobby, gespeicherter Stand in der Proberunde wird abgelehnt', () => {
+    const on = variant((r) => (r.practiceRound = true));
+    const off = variant((r) => (r.practiceRound = false));
+    const s = withPlayers(1, off);
+    act(s, 'next');
+    expect(s.publicState()).toMatchObject({ hasPractice: false, round: { index: 1 } });
+    expect(s.controlState().steps[0]!.label).toBe('Runde 1');
+    act(s, 'back');
+    expect(s.phase).toBe('lobby');
+    const t = withPlayers(1, on);
+    act(t, 'next');
+    const saved = JSON.parse(JSON.stringify(t));
+    expect(Session.fromJSON(on, saved).phase).toBe('media');
+    expect(() => Session.fromJSON(off, saved)).toThrow(/Proberunde/);
+  });
+});
+
+describe('Teilnehmende und Namensarchiv', () => {
+  it('Stimmen nur in voting, nur beigetreten, nur erlaubte Optionen, änderbar', () => {
+    const s = withPlayers(1);
+    expect(s.vote('d1', 'A').ok).toBe(false); // lobby
+    act(s, 'next');
+    expect(s.vote('d1', 'A').ok).toBe(false); // media
+    act(s, 'next');
+    expect(s.vote('fremd', 'A').ok).toBe(false);
+    expect(s.vote('d1', 'D').ok).toBe(false);
+    expect(s.vote('d1', { x: 1 }).ok).toBe(false);
+    expect(s.vote('d1', 'A').ok).toBe(true);
+    expect(s.vote('d1', 'C').ok).toBe(true);
+    expect(s.meState('d1').vote).toBe('C');
+    expect(s.publicState().votes).toMatchObject({ total: 1, counts: { A: 0, C: 1 } });
+    act(s, 'next');
+    expect(s.vote('d1', 'A').ok).toBe(false);
+    expect(s.action({ type: 'unsinn' } as never).ok).toBe(false);
+    expect(s.action(null as never).ok).toBe(false);
+    expect(s.action({ type: 'override' } as never)).toEqual({ ok: false, error: 'Unbekannte Aktion' });
+  });
+
+  it('Reset mit neuem Code wirft alle Geräte hinaus, ohne neuen Code bleiben sie', () => {
     const s = withPlayers(3);
-    act(s, 'next');
-    playRound(s, ['A', 'A', 'A']);
-    act(s, 'next');
-    castVotes(s, ['A', 'B', 'B']);
-    act(s, 'next');
     const code = s.code;
-    expect(s.action({ type: 'reset', newCode: false })).toEqual({ ok: true });
+    act(s, 'next');
+    s.reset(false);
     expect(s.code).toBe(code);
-    expect(s.publicState()).toMatchObject({ phase: 'lobby', playerCount: 3, round: null, votes: null, reveal: null, final: null });
-    expect(labels(s)).toEqual(['Start']);
-    expect(s.meState('d2')).toEqual({ joined: true, name: 'Name2', number: 2, vote: null });
-    act(s, 'next');
-    act(s, 'next');
-    expect(s.publicState().votes).toEqual({ total: 0, counts: { A: 0, B: 0, C: 0 } });
-    expect(s.vote('d3', 'C').ok).toBe(true);
-    expect(s.join('d4', 'Neu').ok).toBe(true);
-    expect(s.meState('d4').number).toBe(4);
-    expect(s.controlState().participants.filter((p) => p.code === code)).toHaveLength(4);
+    expect(s.meState('d2')).toMatchObject({ joined: true, number: 2 });
+    s.reset(true);
+    expect(s.code).not.toBe(code);
+    expect(s.meState('d2').joined).toBe(false);
+    expect(s.publicState().playerCount).toBe(0);
   });
 
   it('Namensarchiv: zwei Codes, Namensänderung, Löschen bis auf den laufenden Durchgang', () => {
     const s = withPlayers(2);
     const first = s.code;
-    expect(s.join('d1', 'Anne').ok).toBe(true); // Namensänderung aktualisiert den Eintrag
+    expect(s.join('d1', 'Anne').ok).toBe(true);
     expect(s.action({ type: 'reset', newCode: true }).ok).toBe(true);
     const second = s.code;
-    expect(s.join('d1', 'Anna').ok).toBe(true); // dasselbe Gerät im neuen Durchgang: eigener Eintrag
+    expect(s.join('d1', 'Anna').ok).toBe(true);
     expect(s.join('z', 'Zoe').ok).toBe(true);
     const list = s.controlState().participants;
     expect(list.map((p) => [p.code, p.number, p.name])).toEqual([
@@ -396,16 +555,10 @@ describe('Session', () => {
       [first, 2, 'Name2'],
       [first, 1, 'Anne'],
     ]);
-    for (const p of list) expect(Object.keys(p).sort()).toEqual(['code', 'joinedAt', 'name', 'number']);
-    expect(s.controlState().players).toHaveLength(2);
-    // Reset ohne neuen Code ändert das Archiv nicht
     expect(s.action({ type: 'reset', newCode: false }).ok).toBe(true);
     expect(s.controlState().participants).toHaveLength(4);
     act(s, 'clearParticipants');
     expect(s.controlState().participants.map((p) => [p.code, p.name])).toEqual([[second, 'Zoe'], [second, 'Anna']]);
-    expect(s.controlState().players).toHaveLength(2);
-    // neuer Code nie aus dem Archiv
-    expect(s.archive.codes().has(second)).toBe(true);
     expect(s.archive.codes().has(first)).toBe(false);
   });
 
@@ -414,148 +567,37 @@ describe('Session', () => {
     for (let i = 0; i < ARCHIVE_MAX + 5; i++) a.record(`C${Math.floor(i / 100)}`, `g${i}`, (i % 100) + 1, `N${i}`, new Date(i).toISOString());
     expect(a.size).toBe(ARCHIVE_MAX);
     expect(a.list()[0]!.name).toBe(`N${ARCHIVE_MAX + 4}`);
-    expect(a.list().at(-1)!.name).toBe('N5');
     const copy = ParticipantArchive.fromJSON(JSON.parse(JSON.stringify(a)));
     expect(copy.list()).toEqual(a.list());
   });
 
-  it('Namensregeln und Nummern', () => {
+  it('Namensregeln, Nummern, Geräte-Kennung', () => {
     const s = new Session(scenario());
     expect(s.join('a', '  Anna  ').ok).toBe(true);
     expect(s.meState('a')).toMatchObject({ joined: true, name: 'Anna', number: 1 });
     expect(s.join('b', 'Bo\u0000b\n').ok).toBe(true);
     expect(s.meState('b')).toMatchObject({ name: 'Bob', number: 2 });
     expect(s.join('c', '   ').ok).toBe(false);
-    expect(s.join('c', '\u0007').ok).toBe(false);
     expect(s.join('c', 'x'.repeat(21)).ok).toBe(false);
-    expect(s.join('c', 'Ä'.repeat(20)).ok).toBe(true);
-    expect(s.join('d', 42 as unknown as string).ok).toBe(false);
-    expect(s.join('a', 'Anne').ok).toBe(true); // Namensänderung behält die Nummer
-    expect(s.meState('a')).toMatchObject({ name: 'Anne', number: 1 });
-    expect(s.controlState().players).toEqual([
-      { number: 1, name: 'Anne' },
-      { number: 2, name: 'Bob' },
-      { number: 3, name: 'Ä'.repeat(20) },
-    ]);
-    for (let i = 4; i <= MAX_DEVICES; i++) expect(s.join(`p${i}`, `P${i}`).ok).toBe(true);
+    expect(s.join('d', 42).ok).toBe(false);
+    expect(s.join('__proto__', 'Hack').ok).toBe(false);
+    expect(s.join('a', 'Anne').ok).toBe(true);
+    expect(s.controlState().players.map((p) => [p.number, p.name])).toEqual([[1, 'Anne'], [2, 'Bob']]);
+    for (let i = 3; i <= MAX_DEVICES; i++) expect(s.join(`p${i}`, `P${i}`).ok).toBe(true);
     expect(s.join('zuviel', 'Zoe').ok).toBe(false);
-    expect(s.join('a', 'Anna').ok).toBe(true); // Bekannte Geräte dürfen weiter umbenennen
     expect(s.publicState().playerCount).toBe(MAX_DEVICES);
   });
 
-  it('Stimmen nur in voting, nur beigetreten, nur erlaubte Optionen, änderbar', () => {
-    const s = withPlayers(1);
-    expect(s.vote('d1', 'A').ok).toBe(false); // lobby
-    act(s, 'next');
-    expect(s.vote('d1', 'A').ok).toBe(false); // intro
-    act(s, 'next');
-    expect(s.vote('fremd', 'A').ok).toBe(false);
-    expect(s.vote('d1', 'D').ok).toBe(false); // Runde 1 hat nur A bis C
-    expect(s.vote('d1', 'A').ok).toBe(true);
-    expect(s.vote('d1', 'C').ok).toBe(true);
-    expect(s.meState('d1').vote).toBe('C');
-    expect(s.publicState().votes).toMatchObject({ total: 1, counts: { A: 0, C: 1 } });
-    act(s, 'next');
-    expect(s.vote('d1', 'A').ok).toBe(false); // geschlossen, Verlauf läuft
-    expect(s.action({ type: 'unsinn' } as never).ok).toBe(false);
-  });
-
-  it('Speichern und Laden mitten im Spiel', () => {
+  it('roster und lastExport überstehen Speichern und Laden', () => {
     const sc = scenario();
     const s = withPlayers(3, sc);
-    act(s, 'next');
-    playRound(s, ['A', 'A', 'A']); // Runde 1
-    act(s, 'next');
-    castVotes(s, ['C', 'C', 'B']);
-    const saved = JSON.parse(JSON.stringify(s));
-    expect(saved.rounds[0]).toEqual({ votes: {}, skipped: false, left: null });
-    const copy = Session.fromJSON(sc, saved, ParticipantArchive.fromJSON(JSON.parse(JSON.stringify(s.archive))));
-    expect(copy.publicState()).toEqual(s.publicState());
-    expect(copy.controlState()).toEqual(s.controlState());
-    expect(copy.meState('d2')).toEqual(s.meState('d2'));
-    act(copy, 'next');
-    act(s, 'next');
-    expect(copy.publicState()).toEqual(s.publicState());
-    expect(copy.join('d4', 'Neu').ok).toBe(true);
-    expect(copy.meState('d4').number).toBe(4);
-
-    // älterer Stand mit Feldern der früheren Stichwahl lädt weiter
-    const older = JSON.parse(JSON.stringify(s));
-    for (const r of older.rounds) Object.assign(r, { allowed: ['A', 'B'], runoff: true });
-    expect(Session.fromJSON(sc, older).publicState()).toEqual(s.publicState());
-
-    expect(() => Session.fromJSON(sc, { v: 1 })).toThrow();
-    const broken = JSON.parse(JSON.stringify(s));
-    broken.rounds.pop();
-    expect(() => Session.fromJSON(sc, broken)).toThrow(/Runden/);
-  });
-
-  it('lädt einen alten Stand mit Phase closed als voting, alte Felder werden ignoriert, Stimmen bleiben', () => {
-    const sc = scenario();
-    const oldRound = { votes: {}, winner: null, tie: null, overridden: false, skipped: false, left: null };
-    const old = {
-      v: 1,
-      code: 'K7Q2',
-      phase: 'closed',
-      round: 2,
-      players: [
-        { device: 'd1', number: 1, name: 'Anna', joinedAt: '2026-12-10T10:00:00.000Z' },
-        { device: 'd2', number: 2, name: 'Ben', joinedAt: '2026-12-10T10:00:01.000Z' },
-      ],
-      rounds: [
-        { ...oldRound },
-        { ...oldRound, votes: { d1: 'B', d2: 'B' }, winner: 'B', left: 'revealed' },
-        { ...oldRound, votes: { d1: 'A', d2: 'C' }, tie: ['A', 'C'] },
-        { ...oldRound },
-        { ...oldRound },
-        { ...oldRound },
-      ],
-    };
-    const s = Session.fromJSON(sc, old);
-    expect(s.phase).toBe('voting');
-    expect(s.publicState()).toMatchObject({ phase: 'voting', round: { number: 2 }, votes: { total: 2, counts: { A: 1, B: 0, C: 1 } }, reveal: null });
-    expect(s.publicState().votes).not.toHaveProperty('tie');
-    expect(kpis(s)).toEqual({ U: 55, P: 50, Z: 60 }); // Runde 1: B einstimmig
-    expect(s.meState('d2').vote).toBe('C');
-    // Spiel läuft weiter: Schließen führt in den Verlauf, 1/1 für A und C
-    act(s, 'next');
-    expect(s.publicState().reveal).toMatchObject({ effects: { U: 8, P: 0, Z: 8 } });
-    // Neu gespeichert ohne die alten Felder
-    expect(JSON.parse(JSON.stringify(s)).rounds[2]).toEqual({ votes: { d1: 'A', d2: 'C' }, skipped: false, left: null });
-
-    // Eine Runde, die in closed verlassen wurde, kehrt beim Zurück nach voting zurück
-    const left = { ...old, phase: 'intro', round: 3, rounds: old.rounds.map((r, i) => (i === 2 ? { ...r, left: 'closed' } : r)) as unknown[] };
-    const t = Session.fromJSON(sc, left);
-    act(t, 'back');
-    expect(t.phase).toBe('voting');
-  });
-
-  it('roster nennt die Beigetretenen nach Nummer, lastExport steht im ControlState und übersteht Speichern und Laden', () => {
-    const sc = scenario();
-    const s = withPlayers(3, sc);
-    expect(s.join('d2', 'Neuer Name').ok).toBe(true);
-    expect(s.roster().map((p) => [p.code, p.number, p.name])).toEqual([[s.code, 1, 'Name1'], [s.code, 2, 'Neuer Name'], [s.code, 3, 'Name3']]);
-    expect(typeof s.roster()[0]!.joinedAt).toBe('string');
-    expect(s.controlState().lastExport).toBeNull();
+    expect(s.roster().map((p) => p.number)).toEqual([1, 2, 3]);
     s.lastExport = { file: `nordlicht-namen-${s.code}-2026-12-11_101500.csv`, count: 3 };
-    expect(s.controlState().lastExport).toEqual({ file: `nordlicht-namen-${s.code}-2026-12-11_101500.csv`, count: 3 });
     s.reset(true);
-    expect(s.roster()).toEqual([]);
-    expect(s.controlState().lastExport).toMatchObject({ count: 3 }); // Reset ändert lastExport nicht, das macht der Server
+    expect(s.controlState().lastExport).toMatchObject({ count: 3 });
     const copy = Session.fromJSON(sc, JSON.parse(JSON.stringify(s)));
     expect(copy.controlState().lastExport).toEqual(s.controlState().lastExport);
-    // ältere Stände ohne lastExport laden mit null
     const { lastExport: _drop, ...older } = JSON.parse(JSON.stringify(s));
     expect(Session.fromJSON(sc, older).controlState().lastExport).toBeNull();
-  });
-
-  it('gespeicherter Stand in der abgeschalteten Proberunde wird abgelehnt (der Server startet dann frisch)', () => {
-    const on = variant({ practice: true });
-    const s = withPlayers(1, on);
-    act(s, 'next');
-    act(s, 'next');
-    const saved = JSON.parse(JSON.stringify(s));
-    expect(Session.fromJSON(on, saved).phase).toBe('voting');
-    expect(() => Session.fromJSON(scenario(), saved)).toThrow(/Proberunde/);
   });
 });

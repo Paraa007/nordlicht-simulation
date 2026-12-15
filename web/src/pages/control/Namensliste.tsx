@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { ConfirmRow } from './ConfirmRow';
 import { downloadCsv, groupParticipants, joinTime, personCount, type Participant } from './namen';
+import { groupName } from './text';
 
 export interface NamenslisteProps {
   participants: Participant[];
@@ -15,6 +16,8 @@ export interface NamenslisteProps {
   locked: boolean;
   /** Nur für die Vorschau: Liste beim Start aufgeklappt */
   initialOpen?: boolean;
+  /** Rollengruppe (0 bis 2) je Spielernummer im laufenden Durchgang; steht dezent vor dem Namen */
+  groupOf?: ReadonlyMap<number, number>;
 }
 
 /** Aufklappbare Namensliste aller Durchgänge mit CSV-Download und "Namensliste leeren" */
@@ -27,6 +30,7 @@ export function Namensliste({
   onClear,
   locked,
   initialOpen = false,
+  groupOf,
 }: NamenslisteProps) {
   const [open, setOpen] = useState(initialOpen);
   const listId = useId();
@@ -83,16 +87,24 @@ export function Namensliste({
                       {g.current && ' · läuft gerade'}
                     </th>
                   </tr>
-                  {g.entries.map((p, i) => (
+                  {g.entries.map((p, i) => {
+                    const gruppe = g.current ? groupOf?.get(p.number) : undefined;
+                    return (
                     <tr key={`${p.number}-${i}`}>
                       <td className="ctl-namen-code num">{p.code}</td>
                       <td className="ctl-namen-nr num">{p.number}</td>
-                      <td className="ctl-namen-name" title={p.name}>
+                      <td className="ctl-namen-name" title={gruppe === undefined ? p.name : `${p.name}, ${groupName(gruppe)}`}>
+                        {gruppe !== undefined && (
+                          <span className="ctl-namen-gruppe-marke num" aria-label={`${groupName(gruppe)}:`}>
+                            G{gruppe + 1}
+                          </span>
+                        )}
                         {p.name}
                       </td>
                       <td className="ctl-namen-zeit num">{joinTime(p.joinedAt)}</td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               ))}
             </table>

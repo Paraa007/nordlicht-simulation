@@ -1,41 +1,177 @@
 import { z } from 'zod';
+import { HINT_GROUPS, type GameConfig, type GameTexts, type MediaView } from './protocol.js';
 
-// Schema der Inhaltsdatei content/scenario.json (Spezifikation, Abschnitt 4).
+// Schema der Inhaltsdatei content/scenario.json (Spezifikation, Abschnitte 4 und 11).
 // Unbekannte Felder werden abgelehnt, damit Tippfehler in der Datei auffallen.
 
 const optionKey = z.enum(['A', 'B', 'C', 'D']);
 const effects = z.record(z.string(), z.number());
+const text = z.string().min(1);
+const posInt = z.number().int().min(1);
+const nonNegInt = z.number().int().min(0);
+// Nur ein Dateiname in content/media/, kein Pfad
+const fileName = z
+  .string()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, { error: 'nur ein Dateiname ohne Pfad (Buchstaben, Ziffern, Punkt, Strich, Unterstrich)' });
 
 const reactionSchema = z.strictObject({
   type: z.enum(['social_post', 'call', 'reel', 'newsbreak', 'headline']),
-  source: z.string().min(1).optional(),
-  title: z.string().min(1),
-  text: z.string().min(1),
+  source: text.optional(),
+  title: text,
+  text,
 });
 
 const delayedSchema = z.strictObject({
   round: z.number().int(),
   effects,
-  text: z.string().min(1),
+  text,
 });
 
 const optionSchema = z.strictObject({
   key: optionKey,
-  label: z.string().min(1),
-  description: z.string().min(1).optional(),
+  label: text,
+  description: text.optional(),
   effects: effects.default({}),
   delayed: z.array(delayedSchema).optional(),
   reaction: reactionSchema.optional(),
 });
 
-const roundSchema = z.strictObject({
-  id: z.number().int(),
-  practice: z.boolean().optional(),
-  title: z.string().min(1),
-  situation: z.string().min(1),
-  question: z.string().min(1),
-  options: z.array(optionSchema).min(2).max(4),
+// ---- Medien ----
+
+const teamsMedia = z.strictObject({ kind: z.literal('teams'), chat: text, sender: text, role: text.optional(), text });
+const newsMedia = z.strictObject({
+  kind: z.literal('news'),
+  paper: text,
+  edition: text.optional(),
+  section: text,
+  headline: text,
+  subline: text,
+  botReply: text,
+  closing: text,
 });
+const callMedia = z.strictObject({
+  kind: z.literal('call'),
+  before: text,
+  caller: text,
+  script: text,
+  scene: text.optional(),
+  src: fileName.optional(),
+  ring: fileName.optional(),
+  after: text.optional(),
+  durationSec: z.number().positive().optional(),
+});
+const videoMedia = z.strictObject({
+  kind: z.literal('video'),
+  title: text.optional(),
+  person: text,
+  role: text.optional(),
+  scene: text.optional(),
+  script: text,
+  src: fileName.optional(),
+  banner: text.optional(),
+  durationSec: z.number().positive().optional(),
+});
+const boardMedia = z.strictObject({
+  kind: z.literal('board'),
+  headline: text,
+  figures: z.array(z.strictObject({ label: text, value: text })).min(1),
+  quotesTitle: text.optional(),
+  quotes: z.array(text).default([]),
+  message: z.strictObject({ chat: text.optional(), sender: text, role: text.optional(), text }).optional(),
+});
+const mediaSchema = z.discriminatedUnion('kind', [teamsMedia, newsMedia, callMedia, videoMedia, boardMedia]);
+
+// ---- Hinweise und Auflösung ----
+
+const hintSchema = z.strictObject({ label: text, text });
+const hintsSchema = z
+  .array(hintSchema)
+  .length(HINT_GROUPS, { error: `genau ${HINT_GROUPS} Hinweise nötig, einer je Gruppe` });
+
+const resolutionSchema = z.strictObject({
+  text: text.optional(),
+  pointsTitle: text.optional(),
+  points: z.array(text).optional(),
+  stands: z.array(text).default([]),
+  note: text.optional(), // nur für die Moderation
+});
+
+// ---- Spiele ----
+
+const gameEffects = z.strictObject({ success: effects, failure: effects });
+
+const tapConfig = z.strictObject({
+  kind: z.literal('tap'),
+  countdownSec: nonNegInt,
+  durationSec: posInt,
+  tapsPerPlayer: posInt,
+  minTarget: posInt,
+  maxTapsPerSec: posInt,
+  sendIntervalMs: posInt,
+  graceMs: nonNegInt,
+  effects: gameEffects,
+});
+const phishingConfig = z.strictObject({
+  kind: z.literal('phishing'),
+  countdownSec: nonNegInt,
+  red: z.array(text).min(1),
+  green: z.array(text),
+  pauseMinMs: nonNegInt,
+  pauseMaxMs: nonNegInt,
+  redTimeoutMs: posInt,
+  greenVisibleMs: posInt,
+  greenPenaltyMs: nonNegInt,
+  maxDurationSec: posInt,
+  shieldShare: z.number().gt(0, { error: 'muss größer als 0 sein' }).max(1),
+  minAvgReactionMs: nonNegInt,
+  sendIntervalMs: posInt,
+  graceMs: nonNegInt,
+  effects: gameEffects,
+});
+const gameConfig = z.discriminatedUnion('kind', [tapConfig, phishingConfig]);
+
+const gameTexts = z.strictObject({
+  headline: text.optional(),
+  intro: text,
+  rule: text.optional(),
+  success: text,
+  failure: text,
+  pointe: text.optional(),
+});
+
+// ---- Runden ----
+
+const voteRoundSchema = z.strictObject({
+  id: z.number().int(),
+  type: z.literal('vote'),
+  // false: Die Runde bleibt als Inhalt in der Datei, wird beim Laden aber ausgelassen.
+  enabled: z.boolean().default(true),
+  practice: z.boolean().optional(),
+  title: text,
+  month: text.optional(),
+  // Fehlt situation, entfällt die Phase intro.
+  situation: text.optional(),
+  question: text,
+  options: z.array(optionSchema).min(2).max(4),
+  media: mediaSchema.optional(),
+  hints: hintsSchema.optional(),
+  resolution: resolutionSchema.optional(),
+});
+
+const gameRoundSchema = z.strictObject({
+  id: z.number().int(),
+  type: z.literal('game'),
+  enabled: z.boolean().default(true),
+  title: text,
+  month: text.optional(),
+  game: gameConfig,
+  texts: gameTexts,
+  stands: z.array(text).default([]),
+  note: text.optional(), // nur für die Moderation
+});
+
+// "type" darf fehlen und gilt dann als "vote" (parseScenario setzt es vor der Prüfung ein).
+const roundSchema = z.discriminatedUnion('type', [voteRoundSchema, gameRoundSchema]);
 
 const choiceSchema = z.strictObject({ round: z.number().int(), option: optionKey });
 
@@ -53,37 +189,56 @@ const endingSchema = z.strictObject({
       notChose: z.array(choiceSchema).optional(),
     })
     .optional(),
-  title: z.string().min(1),
-  text: z.string().min(1),
+  title: text,
+  text,
 });
 
 export const scenarioSchema = z.strictObject({
-  meta: z.strictObject({ title: z.string().min(1), client: z.string().min(1) }),
+  meta: z.strictObject({
+    title: text,
+    client: text,
+    // Platzhalter für Texte: {{name}} in jedem Text der Datei wird beim Laden ersetzt.
+    placeholders: z.record(z.string().regex(/^[A-Za-z0-9_]+$/), text).default({}),
+  }),
   // Nur bei true gibt es nach dem Verlauf jeder Runde den Schritt "Reaktion zeigen".
-  // Die Texte unter options[].reaction bleiben so oder so in der Datei.
   showReactions: z.boolean().default(false),
-  // Bei false fällt die Proberunde (practice: true) vollständig weg: Nach der Lobby kommt direkt Runde 1.
-  // Die Proberunde bleibt als Inhalt in der Datei stehen. Standard true.
+  // Bei false fällt die Proberunde (practice: true) vollständig weg. Standard true.
   practiceRound: z.boolean().default(true),
   kpis: z
     .array(
       z.strictObject({
-        key: z.string().min(1),
-        label: z.string().min(1),
+        key: text,
+        label: text,
         start: z.number().min(0).max(100),
       }),
     )
     .min(1),
   rounds: z.array(roundSchema).min(1),
   final: z.strictObject({
-    endings: z.array(endingSchema).min(1),
+    endings: z.array(endingSchema).default([]),
+    // Schlagzeile der Bilanz nach stärkster Kennzahl: titles hat genau einen Text je KPI-Schlüssel.
+    headlines: z.strictObject({ source: text, titles: z.record(z.string(), text) }).optional(),
+    media: mediaSchema.optional(), // Abschluss-Video
   }),
 });
 
 export type Scenario = z.output<typeof scenarioSchema>;
 export type ScenarioRound = Scenario['rounds'][number];
-export type ScenarioOption = ScenarioRound['options'][number];
+export type ScenarioVoteRound = Extract<ScenarioRound, { type: 'vote' }>;
+export type ScenarioGameRound = Extract<ScenarioRound, { type: 'game' }>;
+export type ScenarioOption = ScenarioVoteRound['options'][number];
 export type ScenarioEnding = Scenario['final']['endings'][number];
+export type ScenarioMedia = z.output<typeof mediaSchema>;
+export type ScenarioResolution = z.output<typeof resolutionSchema>;
+
+// Die Typen aus protocol.ts müssen die Inhalte der Datei unverändert aufnehmen können.
+type Assignable<T extends U, U> = T;
+export type _MediaPasst = Assignable<ScenarioMedia, MediaView>;
+export type _GamePasst = Assignable<ScenarioGameRound['game'], GameConfig>;
+export type _TextePassen = Assignable<ScenarioGameRound['texts'], GameTexts>;
+
+/** Platzhalter, die der Server in Spieltexten einsetzt. */
+export const GAME_PLACEHOLDERS = ['Ziel', 'Anzahl'] as const;
 
 // Deutsche Texte für die Fehlerarten von zod.
 function germanMessage(issue: z.core.$ZodRawIssue): string | undefined {
@@ -93,15 +248,33 @@ function germanMessage(issue: z.core.$ZodRawIssue): string | undefined {
       return `falscher Typ, erwartet ${typeName(issue.expected)}`;
     case 'invalid_value':
       return `ungültiger Wert ${JSON.stringify(issue.input)}, erlaubt: ${issue.values.join(', ')}`;
+    case 'invalid_union': {
+      const i = issue as unknown as { discriminator?: string; options?: unknown[]; input?: unknown };
+      if (i.discriminator) {
+        const allowed = (i.options ?? []).map(String).join(', ');
+        const value = asRecord(i.input)?.[i.discriminator];
+        if (value === undefined) return `Pflichtfeld fehlt, erlaubt: ${allowed}`;
+        return `unbekannte Art ${JSON.stringify(value)}, erlaubt: ${allowed}`;
+      }
+      return 'passt zu keiner erlaubten Form';
+    }
     case 'too_small':
-      if (issue.origin === 'array') return `zu wenige Einträge (mindestens ${issue.minimum})`;
+      if (issue.origin === 'array') {
+        if (issue.exact) return `genau ${issue.minimum} Einträge nötig`;
+        return `zu wenige Einträge (mindestens ${issue.minimum})`;
+      }
       if (issue.origin === 'string') return 'darf nicht leer sein';
       return `Wert zu klein (mindestens ${issue.minimum})`;
     case 'too_big':
-      if (issue.origin === 'array') return `zu viele Einträge (höchstens ${issue.maximum})`;
+      if (issue.origin === 'array') {
+        if (issue.exact) return `genau ${issue.maximum} Einträge nötig`;
+        return `zu viele Einträge (höchstens ${issue.maximum})`;
+      }
       return `Wert zu groß (höchstens ${issue.maximum})`;
     case 'unrecognized_keys':
       return `unbekanntes Feld ${issue.keys.map((k) => `„${k}“`).join(', ')}`;
+    case 'invalid_format':
+      return 'ungültiges Format';
     default:
       return undefined;
   }
@@ -128,8 +301,9 @@ function roundName(round: unknown, index: number): string {
   const r = asRecord(round);
   const title = typeof r?.title === 'string' ? ` „${r.title}“` : '';
   if (r?.practice === true) return `Proberunde${title}`;
-  if (typeof r?.id === 'number') return `Runde ${r.id}${title}`;
-  return `Runde an Position ${index + 1}${title}`;
+  const word = r?.type === 'game' ? 'Spielrunde' : 'Runde';
+  if (typeof r?.id === 'number') return `${word} ${r.id}${title}`;
+  return `${word} an Position ${index + 1}${title}`;
 }
 
 function optionName(option: unknown, index: number): string {
@@ -177,6 +351,7 @@ function fail(problems: string[]): never {
 }
 
 // Querprüfungen, die das reine Schema nicht abdeckt. Liefert eine Liste deutscher Fehlermeldungen.
+// Geprüft werden alle Runden, auch die mit enabled: false.
 function crossCheck(s: Scenario): string[] {
   const problems: string[] = [];
   const kpiKeys = s.kpis.map((k) => k.key);
@@ -199,11 +374,30 @@ function crossCheck(s: Scenario): string[] {
     const name = roundName(round, i);
     if (idIndex.has(round.id)) problems.push(`${name}: id ${round.id} ist doppelt vergeben`);
     else idIndex.set(round.id, i);
-    if (round.practice && i !== 0) problems.push(`${name}: nur die erste Runde darf eine Proberunde sein (practice: true)`);
+    if (round.type === 'vote' && round.practice && i !== 0) {
+      problems.push(`${name}: nur die erste Runde darf eine Proberunde sein (practice: true)`);
+    }
   });
 
   s.rounds.forEach((round, i) => {
     const name = roundName(round, i);
+    if (round.type === 'game') {
+      const g = round.game;
+      checkEffects(`${name}, Feld game.effects.success`, g.effects.success);
+      checkEffects(`${name}, Feld game.effects.failure`, g.effects.failure);
+      if (g.kind === 'phishing' && g.pauseMinMs > g.pauseMaxMs) {
+        problems.push(`${name}: pauseMinMs darf nicht größer als pauseMaxMs sein`);
+      }
+      for (const [field, value] of Object.entries(round.texts)) {
+        if (typeof value !== 'string') continue;
+        for (const m of value.matchAll(/\[([^\]]+)\]/g)) {
+          if (!(GAME_PLACEHOLDERS as readonly string[]).includes(m[1]!)) {
+            problems.push(`${name}, Feld texts.${field}: unbekannter Platzhalter [${m[1]}] (erlaubt: [Ziel], [Anzahl])`);
+          }
+        }
+      }
+      return;
+    }
     const keys = new Set<string>();
     round.options.forEach((option) => {
       const where = `${name}, Option ${option.key}`;
@@ -218,13 +412,21 @@ function crossCheck(s: Scenario): string[] {
         const target = idIndex.get(d.round);
         if (target === undefined) problems.push(`${where}: verzögerter Effekt zeigt auf Runde ${d.round}, die es nicht gibt`);
         else if (target <= i) problems.push(`${where}: verzögerter Effekt zeigt auf Runde ${d.round}, muss aber auf eine spätere Runde zeigen`);
+        else if (s.rounds[target]!.type !== 'vote') problems.push(`${where}: verzögerter Effekt zeigt auf Runde ${d.round}, das ist eine Spielrunde`);
         checkEffects(`${where}, verzögerter Effekt`, d.effects);
       });
     });
+    const res = round.resolution;
+    if (res && !res.text && !(res.points?.length) && res.stands.length === 0) {
+      problems.push(`${name}, Feld resolution: braucht text, points oder stands`);
+    }
+    if (res?.pointsTitle && !(res.points?.length)) {
+      problems.push(`${name}, Feld resolution: pointsTitle ohne points`);
+    }
   });
 
-  const scored = s.rounds.filter((r) => !r.practice);
-  if (scored.length === 0) problems.push('Es gibt keine gewertete Runde (alle Runden sind Proberunden)');
+  const scored = s.rounds.filter((r) => r.type === 'vote' && !r.practice && r.enabled);
+  if (scored.length === 0) problems.push('Es gibt keine gewertete Abstimmungsrunde (alle sind Proberunden oder abgeschaltet)');
 
   const endings = s.final.endings;
   endings.forEach((ending, i) => {
@@ -237,6 +439,7 @@ function crossCheck(s: Scenario): string[] {
         const idx = idIndex.get(c.round);
         const round = idx === undefined ? undefined : s.rounds[idx];
         if (!round) problems.push(`${name}, ${field}: Runde ${c.round} gibt es nicht`);
+        else if (round.type !== 'vote') problems.push(`${name}, ${field}: Runde ${c.round} ist eine Spielrunde`);
         else if (round.practice) problems.push(`${name}, ${field}: die Proberunde zählt nicht und kann nicht geprüft werden`);
         else if (!round.options.some((o) => o.key === c.option)) {
           problems.push(`${name}, ${field}: Runde ${c.round} hat keine Option ${c.option}`);
@@ -245,16 +448,70 @@ function crossCheck(s: Scenario): string[] {
     }
   });
 
+  const headlines = s.final.headlines;
+  if (headlines) {
+    for (const key of kpiKeys) {
+      if (!headlines.titles[key]) problems.push(`final.headlines: Schlagzeile für Kennzahl „${key}“ fehlt`);
+    }
+    for (const key of Object.keys(headlines.titles)) {
+      if (!kpiSet.has(key)) problems.push(`final.headlines: unbekannte Kennzahl „${key}“ (erlaubt: ${kpiKeys.join(', ')})`);
+    }
+  }
+
   return problems;
 }
 
-/** Prüft den Inhalt von content/scenario.json. Wirft eine Error mit deutscher Meldung, wenn etwas nicht stimmt. */
+// Setzt "type": "vote" bei Runden ohne type ein. Arbeitet auf einer Kopie.
+function withRoundTypes(input: unknown): unknown {
+  const data = asRecord(input);
+  if (!data || !Array.isArray(data.rounds)) return input;
+  const copy = structuredClone(data);
+  copy.rounds = (copy.rounds as unknown[]).map((r) => {
+    const round = asRecord(r);
+    return round && !('type' in round) ? { ...round, type: 'vote' } : r;
+  });
+  return copy;
+}
+
+// Ersetzt {{name}} in allen Texten durch meta.placeholders[name]. Unbekannte Namen sind Fehler.
+function fillScenarioPlaceholders(s: Scenario, problems: string[]): Scenario {
+  const values = s.meta.placeholders;
+  const unknown = new Set<string>();
+  const walk = (node: unknown): unknown => {
+    if (typeof node === 'string') {
+      return node.replace(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g, (all, name: string) => {
+        if (values[name] !== undefined) return values[name]!;
+        unknown.add(name);
+        return all;
+      });
+    }
+    if (Array.isArray(node)) return node.map(walk);
+    if (node !== null && typeof node === 'object') {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(node)) out[k] = walk(v);
+      return out;
+    }
+    return node;
+  };
+  const filled = { ...s, rounds: walk(s.rounds), final: walk(s.final), meta: s.meta } as Scenario;
+  for (const name of unknown) {
+    problems.push(`Platzhalter {{${name}}} steht in einem Text, fehlt aber in meta.placeholders`);
+  }
+  return filled;
+}
+
+/**
+ * Prüft den Inhalt von content/scenario.json. Wirft eine Error mit deutscher Meldung, wenn etwas nicht stimmt.
+ * Danach: Platzhalter {{…}} ersetzt, Runden mit enabled: false entfernt.
+ */
 export function parseScenario(input: unknown): Scenario {
-  const result = scenarioSchema.safeParse(input, { error: germanMessage });
+  const prepared = withRoundTypes(input);
+  const result = scenarioSchema.safeParse(prepared, { error: germanMessage });
   if (!result.success) {
-    fail(result.error.issues.map((issue) => `${describePath(input, issue.path)}: ${issue.message}`));
+    fail(result.error.issues.map((issue) => `${describePath(prepared, issue.path)}: ${issue.message}`));
   }
   const problems = crossCheck(result.data);
+  const filled = fillScenarioPlaceholders(result.data, problems);
   if (problems.length > 0) fail(problems);
-  return result.data;
+  return { ...filled, rounds: filled.rounds.filter((r) => r.enabled) };
 }

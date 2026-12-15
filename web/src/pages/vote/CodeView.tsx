@@ -33,7 +33,7 @@ export function CodeView({ stale = false, error = null, busy = false, initialCod
     <form className="vt-phase vt-beitritt vt-code" onSubmit={submit} noValidate>
       {stale && (
         <p className="alert note vt-code-alt" role="status">
-          Dieser Durchgang ist vorbei. Gib den neuen Code von der Leinwand ein.
+          Dieser Durchgang ist vorbei. Geben Sie den neuen Code von der Leinwand ein.
         </p>
       )}
       <div className="stack">

@@ -35,9 +35,13 @@ function NotFound() {
 const path = window.location.pathname.replace(/\/+$/, '') || '/screen';
 const Page = pages[path] ?? NotFound;
 
+// Solange der Seitencode lädt: nur die Hintergrundfläche der Seite, ohne Inhalt. Auf dem Handy ist das der
+// Farbverlauf der Handy-Ansicht, sonst bliebe kurz das Navy des body stehen und die Fläche spränge danach um.
+const fallback = path === '/vote' ? <div className="shell shell-phone" aria-busy="true" /> : null;
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Suspense fallback={null}>
+    <Suspense fallback={fallback}>
       <Page />
     </Suspense>
   </StrictMode>,

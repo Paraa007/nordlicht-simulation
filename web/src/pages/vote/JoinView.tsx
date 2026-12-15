@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { Ack } from '@nordlicht/shared';
 import { CodeView } from './CodeView';
-import { NAME_MAX, isStaleError, joinErrorText } from './text';
+import { NAME_MAX, isStaleError, joinErrorText, nameHint } from './text';
 
 export interface JoinViewProps {
   title: string;
@@ -28,7 +28,7 @@ export function JoinView({ title, stale, connected, onJoin, onCode, initialName 
     e.preventDefault();
     if (sending) return;
     if (!valid) {
-      setError(`Gib einen Vornamen mit 1 bis ${NAME_MAX} Zeichen ein.`);
+      setError(nameHint());
       return;
     }
     setSending(true);
@@ -48,8 +48,8 @@ export function JoinView({ title, stale, connected, onJoin, onCode, initialName 
     <form className="vt-phase vt-beitritt" onSubmit={submit} noValidate>
       <div className="stack">
         <span className="cap cy">{title}</span>
-        <h1 className="h1">Wie heißt du?</h1>
-        <p className="lead">Gib deinen Vornamen ein, dann bist du dabei.</p>
+        <h1 className="h1">Wie heißen Sie?</h1>
+        <p className="lead">Geben Sie Ihren Vornamen ein, dann sind Sie dabei.</p>
       </div>
       <div className="field">
         <label htmlFor="vt-name">Vorname</label>

@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Ack, MeState, OptionKey, RoundView } from '@nordlicht/shared';
+import type { Ack, HintView, MeState, OptionKey, RoundView } from '@nordlicht/shared';
 import { Check, OptionList } from './OptionList';
 import { Uebergang } from '../../components/Uebergang';
-import { roundLabel, voteErrorText } from './text';
+import { voteErrorText } from './text';
+import { RolleKarte } from './RolleKarte';
+import { RundenZeile, hintKey } from './Phases';
 
 export interface VotingViewProps {
   round: RoundView;
   me: MeState;
+  /** Eigener Rollenhinweis, steht über der Frage */
+  hint?: HintView | null;
   connected: boolean;
   onVote: (option: OptionKey) => Promise<Ack>;
   initialSelected?: OptionKey | null;
@@ -15,12 +19,14 @@ export interface VotingViewProps {
 }
 
 /** Abstimmung: auswählen, absenden, bis zum Schließen ändern. Neu mounten pro Runde (key). */
-export function VotingView({ round, me, connected, onVote, initialSelected, initialError, initialSending = false }: VotingViewProps) {
+export function VotingView({ round, me, hint = null, connected, onVote, initialSelected, initialError, initialSending = false }: VotingViewProps) {
   const [selected, setSelected] = useState<OptionKey | null>(initialSelected !== undefined ? initialSelected : me.vote);
   const [sending, setSending] = useState(initialSending);
   const [error, setError] = useState<string | null>(initialError ? voteErrorText(initialError) : null);
   // Bestätigt, aber das neue `me` ist noch nicht da
   const [acked, setAcked] = useState<OptionKey | null>(null);
+  // Kleiner Bildschirm mit Rollenhinweis: Rundenzeile weglassen, damit Antworten und Knopf ins Bild passen
+  const [eng, setEng] = useState(false);
 
   // Neue Stimme vom Server (auch wenn `me` erst nach dem Laden kommt) übernimmt die Auswahl
   const lastVote = useRef(me.vote);
@@ -51,11 +57,11 @@ export function VotingView({ round, me, connected, onVote, initialSelected, init
   };
 
   return (
-    <div className="vt-phase vt-abstimmung">
+    <div className={`vt-phase vt-abstimmung${eng ? ' ist-eng' : ''}`}>
+      {!eng && <RundenZeile round={round} />}
+      {/* Eigener Rollenhinweis über der Frage; drängt er die Antworten aus dem Bild, klappt er zu */}
+      {hint && <RolleKarte hint={hint} merk={hintKey(round, hint)} klappbar onEng={() => setEng(true)} />}
       <div className="vt-frage">
-        <p className="vt-runde">
-          <span className="cap cy">{roundLabel(round)}</span>
-        </p>
         <h1 className="h2" id="vt-frage">
           {round.question}
         </h1>
@@ -88,18 +94,18 @@ export function VotingView({ round, me, connected, onVote, initialSelected, init
               <div className="vt-abgegeben">
                 <Check />
                 <div>
-                  <p className="vt-abgegeben-titel">Deine Stimme: {w.voted}</p>
-                  <p className="sm">Bis die Abstimmung schließt, kannst du sie noch ändern.</p>
+                  <p className="vt-abgegeben-titel">Ihre Stimme: {w.voted}</p>
+                  <p className="sm">Bis die Abstimmung schließt, können Sie sie noch ändern.</p>
                 </div>
               </div>
             ) : (
               <>
                 {w.error ? null : w.voted ? (
                   <p className="sm vt-hinweis">
-                    Deine Stimme ist noch <b>{w.voted}</b>. Neue Wahl: <b>{w.selected}</b>.
+                    Ihre Stimme ist noch <b>{w.voted}</b>. Neue Wahl: <b>{w.selected}</b>.
                   </p>
                 ) : (
-                  <p className="sm vt-hinweis">{!w.selected ? 'Tippe eine Option an.' : w.sending ? `Gewählt: ${w.selected}.` : `Gewählt: ${w.selected}. Jetzt absenden.`}</p>
+                  <p className="sm vt-hinweis">{!w.selected ? 'Tippen Sie eine Antwort an.' : w.sending ? `Gewählt: ${w.selected}.` : `Gewählt: ${w.selected}. Jetzt absenden.`}</p>
                 )}
                 <button
                   className="btn"

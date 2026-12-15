@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import type { ControlAction, ControlState, PublicState } from '@nordlicht/shared';
+import type { ControlAction, ControlState, GameLive, PublicState } from '@nordlicht/shared';
 import { ShareRows } from '../components/ShareRows';
 import { Shell } from '../components/Shell';
 import { downloadCsv, resetCsvFileName, sessionParticipants } from './control/namen';
@@ -7,7 +7,7 @@ import { PasswordGate } from '../components/PasswordGate';
 import { VoteBars } from '../components/VoteBars';
 import { useGame, type GameStatus } from '../lib/useGame';
 import { getControlPin } from '../lib/auth';
-import { formatDelta, formatValue } from '../lib/format';
+import { formatDelta } from '../lib/format';
 import { ConfirmRow, CONFIRM_MS } from './control/ConfirmRow';
 import { ControlChart } from './control/ControlChart';
 import { Namensliste } from './control/Namensliste';
@@ -17,7 +17,20 @@ import { useSchliessen } from '../components/Uebergang';
 import { Wechseltext } from '../components/Wechseltext';
 import { RoundProgress } from './control/RoundProgress';
 import { useSchmal } from './control/useSchmal';
-import { ackMessage, castLabel, castVotes, phaseLabel, pinMessage, roundLabel } from './control/text';
+import { GameBlock, GameRanking, Podium } from './control/GameBlock';
+import { MediaBlock } from './control/MediaBlock';
+import {
+  ackMessage,
+  beamerLine,
+  castLabel,
+  castVotes,
+  groupsLine,
+  monthLabel,
+  phaseLabel,
+  pinMessage,
+  roundLabel,
+  successLabel,
+} from './control/text';
 import '../styles/control.css';
 
 /** Wie lange eine Fehlerzeile stehen bleibt */
@@ -28,6 +41,8 @@ const AUTO_AUTH_MS = 3000;
 const STEP_LOCK_MS = 500;
 /** Weiter ohne Zeiger (Tastatur): Lichtwelle aus der Mitte, wenn so lange kein Zeiger gedrückt hat */
 const POINTER_RECENT_MS = 400;
+/** Feste Hilfe in der Abstimmung: Fragen an den Raum */
+const IMPULSE = ['Wer hat C gewählt, und warum?', 'Hat jemand nach dem Gespräch umgeschwenkt?'];
 
 export type ConfirmKey = 'reset' | 'skip' | 'clear';
 
@@ -88,6 +103,10 @@ export interface ControlViewProps {
   error: string | null;
   /** Verbindungsstand für Kopfzeile und Sperre */
   connection?: GameStatus;
+  /** Live-Stand des laufenden Spiels (Kanal `game`), sonst null */
+  live?: GameLive | null;
+  /** Uhrversatz zum Server in ms (Serverzeit ≈ Date.now() + serverOffset) */
+  serverOffset?: number;
   /** Nur für die Vorschau: Rückfrage, die beim Start offen ist */
   initialConfirm?: ConfirmKey | null;
   /** Nur für die Vorschau: Namensliste beim Start aufgeklappt */
@@ -109,6 +128,8 @@ export function ControlView({
   busy,
   error,
   connection = 'connected',
+  live = null,
+  serverOffset = 0,
   initialConfirm = null,
   initialNamesOpen = false,
   initialInterveneOpen = false,
@@ -169,9 +190,11 @@ export function ControlView({
   };
 
   // Tastatur: Pfeil rechts oder Leertaste = Weiter, Pfeil links = Zurück, Escape schließt die Rückfrage
+  // Während das Spiel läuft, beendet Weiter es: dann nur per Klick, eine verirrte Leertaste bricht nichts ab
+  const gameRunning = state?.phase === 'game_live';
   const keys = useRef({ canNext: false, canBack: false, confirmOpen: false, step, close: () => setConfirm(null) });
   keys.current = {
-    canNext: control.canNext && !locked,
+    canNext: control.canNext && !locked && !gameRunning,
     canBack: control.canBack && !locked,
     confirmOpen: confirm !== null,
     step,
@@ -208,6 +231,10 @@ export function ControlView({
   }
 
   const hint = state.phase === 'final' ? 'Das Spiel ist zu Ende. Für den nächsten Durchgang setzt ihr unter „Session“ zurück.' : null;
+  const beamer = beamerLine(state, control);
+  const month = monthLabel(state);
+  // Rollenhinweise liegen in media, intro und voting einer Runde mit Hinweisen auf den Handys
+  const hintsActive = !!state.round?.hasHints && (state.phase === 'media' || state.phase === 'intro' || state.phase === 'voting');
 
   /* ----- Bausteine, auf dem Laptop und auf dem Handy dieselben ----- */
 
@@ -222,14 +249,24 @@ export function ControlView({
       {/* Neuer Text gleitet: alt nach oben hinaus, neu von unten (Wechseltext.tsx) */}
       <div className="ctl-wo-zeile">
         <Wechseltext className="ctl-runde" text={roundLabel(state)} />
-        <Wechseltext className="ctl-phase" text={phaseLabel(state)} />
+        <Wechseltext className="ctl-phase" text={phaseLabel(state, control.media)} />
+        {month && <span className="ctl-monat">{month}</span>}
       </div>
-      <RoundProgress state={state} />
+      <p className="ctl-frage" title={`${beamer.title ? `${beamer.title} ` : ''}${beamer.text}`}>
+        <span className="ctl-frage-marke">Beamer</span> {beamer.title && <b>{beamer.title}</b>} {beamer.text}
+      </p>
+      {hintsActive && (
+        <p className="ctl-rollen">
+          <span className="ctl-rollen-marke">Rollenhinweise</span> Jede Gruppe sieht einen eigenen Hinweis auf dem Handy.{' '}
+          <span className="num">{groupsLine(control.groups)}</span>
+        </p>
+      )}
+      <RoundProgress state={state} control={control} />
     </section>
   );
 
-  // Im intro zeigt Weiter die Frage und öffnet damit zugleich die Abstimmung
-  const opensVoting = state.phase === 'intro' && control.canNext;
+  // Kleine Zeile unter Weiter, z. B. "öffnet zugleich die Abstimmung"
+  const nextHint = control.canNext ? control.nextHint : null;
   const buttons = (
     <div className="ctl-knopfzeile">
       <button
@@ -243,7 +280,7 @@ export function ControlView({
       </button>
       <button
         type="button"
-        className="btn ctl-weiter"
+        className={`btn ctl-weiter${gameRunning ? ' ist-zurueckhaltend' : ''}`}
         onPointerDown={(e) => {
           // Lichtwelle vom Druckpunkt aus; in Knopf-Pixeln, ohne die Skalierung des Eindrückens
           const r = e.currentTarget.getBoundingClientRect();
@@ -253,7 +290,7 @@ export function ControlView({
         }}
         onClick={() => step('next')}
         disabled={locked || !control.canNext}
-        aria-keyshortcuts="ArrowRight Space"
+        aria-keyshortcuts={gameRunning ? undefined : 'ArrowRight Space'}
       >
         {welle && (
           <span
@@ -267,35 +304,102 @@ export function ControlView({
         <Wechseltext className="ctl-weiter-text" text={control.nextLabel || 'Weiter'} />
         {offline ? (
           <span className="ctl-weiter-sperre">Gesperrt, keine Verbindung</span>
+        ) : gameRunning ? (
+          <span className="ctl-taste" aria-hidden="true">
+            Nur per Klick, die Tasten sind im Spiel aus
+          </span>
         ) : (
           <span className="ctl-taste" aria-hidden="true">
             Pfeil rechts oder Leertaste
           </span>
         )}
       </button>
-      {opensVoting && <p className="ctl-weiter-folge">öffnet zugleich die Abstimmung</p>}
+      {nextHint && <p className="ctl-weiter-folge">{nextHint}</p>}
     </div>
+  );
+
+  // Hinweis nur für die Moderation (z. B. eine Überleitung), gut lesbar direkt unter Weiter
+  const noteBlock = control.note && (
+    <section key={`notiz-${control.note}`} className="ctl-moderation" aria-label="Für die Moderation">
+      <div className="ctl-notizkarte">
+        <p className="ctl-notizkarte-marke">Für die Moderation</p>
+        <p className="ctl-notizkarte-text">{control.note}</p>
+      </div>
+    </section>
+  );
+  // In der Abstimmung als feste kleine Hilfe unter den Stimmen: Fragen an den Raum
+  const impulseBlock = state.phase === 'voting' && (
+    <section key="impulse" className="ctl-moderation" aria-label="Fragen an den Raum">
+      <div className="ctl-impulse">
+        <p className="ctl-impulse-marke">Fragen an den Raum</p>
+        <ul>
+          {IMPULSE.map((q) => (
+            <li key={q}>{q}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+
+  const mediaAction = (cmd: 'play' | 'stop') => act({ type: 'media', cmd });
+  const showMedia = !!control.media && (state.phase === 'media' || state.phase === 'final');
+  const mediaBlock = showMedia && control.media && (
+    <MediaBlock
+      key={`medium-${state.phase}-${state.round?.index ?? 'bilanz'}`}
+      media={control.media}
+      view={state.media}
+      final={state.phase === 'final'}
+      locked={locked}
+      onPlay={() => mediaAction('play')}
+      onStop={() => mediaAction('stop')}
+    />
   );
 
   const errorLine = <div aria-live="assertive">{error && <p className="alert err ctl-fehler">{error}</p>}</div>;
 
   // Eigener key je Phase: der Block blendet beim Phasenwechsel gestaffelt ein (--ctl-block, --ctl-staffel),
   // ohne auf den alten Inhalt zu warten. Innerhalb der Phase ändert er sich an Ort und Stelle (Balken und Zahlen gleiten)
+  // Verlauf, Reaktion und Auflösung zeigen dieselben Stimmen: ein key, damit nichts neu einblendet
+  const votesKey = state.phase === 'reaction' || state.phase === 'resolution' ? 'revealed' : state.phase;
   const middle =
     state.phase === 'lobby' ? (
       <LobbyBlock key="lobby" state={state} />
     ) : state.phase === 'final' ? (
-      <FinalBlock key="final" state={state} />
+      <>
+        {mediaBlock}
+        {schmal && <WinnersBlock key="sieger" state={state} />}
+        <FinalBlock key="final" state={state} />
+      </>
+    ) : state.phase === 'media' ? (
+      mediaBlock
+    ) : control.game ? (
+      <GameBlock
+        key={`spiel-${control.game.index}-${state.phase}`}
+        state={state}
+        game={control.game}
+        live={live}
+        serverOffset={serverOffset}
+        showRanking={schmal}
+      />
     ) : (
-      <VotesBlock key={`stimmen-${state.round?.index}-${state.phase === 'reaction' ? 'revealed' : state.phase}`} state={state} control={control} />
+      <>
+        {state.phase === 'resolution' && <ResolutionBlock key={`aufloesung-${state.round?.index}`} state={state} />}
+        <VotesBlock key={`stimmen-${state.round?.index}-${votesKey}`} state={state} control={control} />
+        {impulseBlock}
+      </>
     );
+  const inRound = !!state.round || !!state.game;
 
   const skip = (
     <div className="ctl-gefahr">
       {confirm === 'skip' ? (
         <ConfirmRow
           question="Runde wirklich überspringen?"
-          detail="Die Stimmen dieser Runde zählen dann nicht, keine Kennzahl ändert sich."
+          detail={
+            state.game
+              ? 'Das Spiel zählt dann nicht, keine Kennzahl ändert sich.'
+              : 'Die Stimmen dieser Runde zählen dann nicht, keine Kennzahl ändert sich.'
+          }
           confirmLabel="Überspringen"
           tone="gefahr"
           disabled={locked || !control.canSkip}
@@ -315,6 +419,7 @@ export function ControlView({
     </div>
   );
 
+  const groupOf = new Map(control.players.map((p) => [p.number, p.group]));
   const sessionData = (
     <>
       {control.lastExport && (
@@ -329,7 +434,13 @@ export function ControlView({
           <dd className="ctl-daten-gross num">{state.playerCount}</dd>
         </div>
       </dl>
+      {control.groups.length > 0 && state.playerCount > 0 && (
+        <p className="ctl-gruppen num">
+          <span className="ctl-gruppen-marke">Rollengruppen</span> {groupsLine(control.groups)}
+        </p>
+      )}
       <Namensliste
+        groupOf={groupOf}
         participants={control.participants}
         currentCode={state.sessionCode}
         clearOpen={confirm === 'clear'}
@@ -381,6 +492,7 @@ export function ControlView({
           {offlineNote}
           {where}
           {phoneHint && <p className="alert note ctl-hinweis">{phoneHint}</p>}
+          {noteBlock}
           {middle}
           <KpiBlock state={state} />
           {state.phase !== 'lobby' && (
@@ -388,7 +500,7 @@ export function ControlView({
               <ControlChart state={state} bare />
             </Section>
           )}
-          {state.round && (
+          {inRound && (
             <Section
               id="ctl-a-eingreifen"
               title="Eingreifen"
@@ -437,6 +549,9 @@ export function ControlView({
             {errorLine}
           </section>
 
+          {/* 2a. Hinweis für die Moderation */}
+          {noteBlock}
+
           {/* 3. Stimmen, in Lobby und Bilanz stattdessen Beitritt und Ergebnis */}
           {middle}
 
@@ -445,8 +560,12 @@ export function ControlView({
         </div>
 
         <div className="ctl-spalte">
-          {/* 4. Eingreifen, nur während einer Runde */}
-          {state.round && (
+          {/* 3b. Rangliste im Spiel bzw. Sieger:innen in der Bilanz, oben rechts gut ablesbar */}
+          {control.game && <GameRanking key={`rang-${control.game.index}-${state.phase}`} state={state} game={control.game} />}
+          {state.phase === 'final' && <WinnersBlock key="sieger" state={state} />}
+
+          {/* 4. Eingreifen, nur während einer Runde oder eines Spiels */}
+          {inRound && (
             <section className="ctl-block" aria-labelledby="ctl-t-eingreifen">
               <div className="ctl-block-kopf">
                 <h2 className="ctl-titel" id="ctl-t-eingreifen">
@@ -568,12 +687,74 @@ function FinalBlock({ state }: { state: PublicState }) {
         </h2>
         <span className="ctl-zaehlung">Durchschnitt {f.average.toLocaleString('de-DE', { maximumFractionDigits: 1 })}</span>
       </div>
-      <p className="ctl-ende">{f.ending.title}</p>
-      <p className="ctl-ende-text">{f.ending.text}</p>
+      {f.headline && (
+        <p className="ctl-ende">
+          <span className="ctl-ende-quelle">{f.headline.source}:</span> {f.headline.title}
+        </p>
+      )}
+      {f.ending && (
+        <>
+          <p className="ctl-ende">{f.ending.title}</p>
+          <p className="ctl-ende-text">{f.ending.text}</p>
+        </>
+      )}
       <h3 className="cap cy ctl-abst-kopf" id="ctl-t-abstimmungen">
-        Eure Abstimmungen
+        Abstimmungen je Runde
       </h3>
       <ShareRows rounds={f.rounds} labelledBy="ctl-t-abstimmungen" />
+    </section>
+  );
+}
+
+/** Sieger:innen beider Spiele für die Preisübergabe in der Bilanz */
+function WinnersBlock({ state }: { state: PublicState }) {
+  const games = state.final?.games ?? [];
+  if (games.length === 0) return null;
+  return (
+    <section className="ctl-block ctl-bilanz ctl-siegerblock" aria-labelledby="ctl-t-sieger">
+      <div className="ctl-block-kopf">
+        <h2 className="ctl-titel" id="ctl-t-sieger">
+          Sieger:innen für die Preisübergabe
+        </h2>
+      </div>
+      <ul className="ctl-siegerliste">
+        {games.map((g) => (
+          <li key={g.index} className="ctl-siegerliste-spiel">
+            <p className="ctl-siegerliste-kopf">
+              <b>
+                Spiel {g.number}: {g.title}
+              </b>
+              <span className="ctl-siegerliste-erfolg">
+                {g.skipped || !g.result ? 'übersprungen' : successLabel(g.kind, g.result.success)}
+              </span>
+            </p>
+            {!g.skipped && g.result && <Podium kind={g.kind} gameNumber={g.number} top={g.result.top} />}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Auflösung der Runde: was der Beamer zeigt, damit die erzählende Person anknüpfen kann */
+function ResolutionBlock({ state }: { state: PublicState }) {
+  const r = state.resolution;
+  if (!r) return null;
+  return (
+    <section className="ctl-block ctl-aufloesung" aria-labelledby="ctl-t-aufloesung">
+      <div className="ctl-block-kopf">
+        <h2 className="ctl-titel" id="ctl-t-aufloesung">
+          Auflösung
+        </h2>
+      </div>
+      {r.text && <p className="ctl-aufloesung-text">{r.text}</p>}
+      {r.points.length > 0 && (
+        <p className="ctl-notiz">
+          {r.pointsTitle ? <b>{r.pointsTitle}: </b> : null}
+          {r.points.join(', ')}
+        </p>
+      )}
+      {r.stands.length > 0 && <p className="ctl-notiz">Passende Stände: {r.stands.join(', ')}</p>}
     </section>
   );
 }
@@ -679,6 +860,8 @@ export default function Control() {
         busy={busy}
         error={error?.text ?? null}
         connection={game.status}
+        live={game.live}
+        serverOffset={game.serverOffset}
       />
     );
   }

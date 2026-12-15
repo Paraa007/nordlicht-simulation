@@ -20,7 +20,7 @@ export function PasswordGate({ onSubmit, wrong = false }: PasswordGateProps) {
     <form className="gate stack-l" onSubmit={submit}>
       <div className="stack">
         <h1 className="h2">Zugang</h1>
-        <p className="lead">Scannt den QR-Code noch einmal oder gebt das Passwort ein.</p>
+        <p className="lead">Scannen Sie den QR-Code noch einmal oder geben Sie das Passwort ein.</p>
       </div>
       <div className="field">
         <label htmlFor="gate-pw">Passwort</label>

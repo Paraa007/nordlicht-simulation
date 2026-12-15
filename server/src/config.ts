@@ -10,9 +10,13 @@ export interface Config {
   controlPin: string;
   appPassword: string;
   devTools: boolean;
+  /** Datenordner (session.json, Namensarchiv, Namenslisten); null: nordlicht/data */
+  dataDir: string | null;
+  /** Ordner der gebauten Oberfläche; null: nordlicht/web/dist (für Tests und Vorschauen) */
+  webDist: string | null;
 }
 
-const KEYS = ['PORT', 'PUBLIC_BASE_URL', 'CONTROL_PIN', 'APP_PASSWORD', 'DEV_TOOLS'] as const;
+const KEYS = ['PORT', 'PUBLIC_BASE_URL', 'CONTROL_PIN', 'APP_PASSWORD', 'DEV_TOOLS', 'DATA_DIR', 'WEB_DIST'] as const;
 
 /** Einfacher .env-Parser: KEY=VALUE pro Zeile, Kommentare nur auf eigener Zeile, Anführungszeichen optional. */
 export function parseEnv(text: string): Record<string, string> {
@@ -62,5 +66,13 @@ export function loadConfig(envPath: string | null, env: NodeJS.ProcessEnv = proc
     const where = envPath ? ` (Datei ${envPath} oder Umgebungsvariablen)` : '';
     throw new Error(`Konfiguration unvollständig${where}:\n- ${problems.join('\n- ')}`);
   }
-  return { port, publicBaseUrl: base || null, controlPin: pin, appPassword: password, devTools: dev === '1' };
+  return {
+    port,
+    publicBaseUrl: base || null,
+    controlPin: pin,
+    appPassword: password,
+    devTools: dev === '1',
+    dataDir: get('DATA_DIR') || null,
+    webDist: get('WEB_DIST') || null,
+  };
 }

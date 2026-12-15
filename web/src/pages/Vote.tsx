@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Ack, MeState, OptionKey, PublicState } from '@nordlicht/shared';
+import type { Ack, GameLive, MeState, OptionKey, PhishRun, PublicState } from '@nordlicht/shared';
 import { Shell } from '../components/Shell';
 import { InitialBadge } from '../components/InitialBadge';
 import { Uebergang } from '../components/Uebergang';
@@ -8,7 +8,17 @@ import { getSessionCode } from '../lib/auth';
 import { CodeView } from './vote/CodeView';
 import { JoinView } from './vote/JoinView';
 import { VotingView } from './vote/VotingView';
-import { AfterVoteView, FinalPhase, IntroView, LobbyView, WaitingView } from './vote/Phases';
+import { GamePlay } from './vote/games/GamePlay';
+import {
+  AfterVoteView,
+  FinalPhase,
+  IntroView,
+  LobbyView,
+  MediaPhase,
+  NachVornView,
+  ResolutionPhase,
+  WaitingView,
+} from './vote/Phases';
 import { normalizeCode, type CodeError } from './vote/text';
 import '../styles/vote.css';
 
@@ -43,20 +53,39 @@ export interface VoteViewProps {
   joinCode?: string;
   /** Gesetzt: Code-Eingabe zeigen statt des Spiels */
   codeEntry?: CodeEntry | null;
+  /** Live-Stand des laufenden Spiels (Kanal `game`), null außerhalb von game_live */
+  live: GameLive | null;
+  /** Spielmeldungen, unverändert aus useGame an GamePlay durchgereicht */
+  sendTaps: (taps: number) => void;
+  sendPhish: (closed: number, leaked: number) => void;
+  sendPhishDone: (run: PhishRun) => Promise<Ack>;
   preset?: VotePreset;
 }
+
+/** Phasen einer Spielrunde: dort zeigt das Handy GamePlay */
+const GAME_PHASES = new Set<PublicState['phase']>(['game_intro', 'game_live', 'game_result']);
 
 function ConnectionBanner({ status }: { status: GameStatus }) {
   if (status !== 'offline' && status !== 'connecting') return null;
   return (
     <p className={`vt-verbindung${status === 'offline' ? ' ist-offline' : ''}`} role="status">
       <span className="vt-punkt" aria-hidden="true" />
-      {status === 'offline' ? 'Keine Verbindung. Verbinde neu …' : 'Verbindung wird aufgebaut …'}
+      {/* Bricht nur zwischen den Satzteilen um, nie mitten in "Wird neu verbunden …" */}
+      <span>
+        {status === 'offline' ? (
+          <>
+            Keine Verbindung. <span className="vt-nowrap">Wird neu verbunden …</span>
+          </>
+        ) : (
+          <span className="vt-nowrap">Verbindung wird aufgebaut …</span>
+        )}
+      </span>
     </p>
   );
 }
 
-function Body({ state, me, status, onJoin, onVote, onCode, joinCode, codeEntry, preset }: VoteViewProps): ReactNode {
+function Body(props: VoteViewProps): ReactNode {
+  const { state, me, status, onJoin, onVote, onCode, joinCode, codeEntry, preset } = props;
   if (codeEntry) {
     return (
       <CodeView
@@ -89,15 +118,37 @@ function Body({ state, me, status, onJoin, onVote, onCode, joinCode, codeEntry, 
   }
 
   const { phase, round, votes } = state;
-  if (phase === 'final' && state.final) return <FinalPhase final={state.final} kpis={state.kpis} />;
-  if (!round || phase === 'lobby') return <LobbyView me={me} />;
-  if (phase === 'intro') return <IntroView round={round} />;
+  if (phase === 'final' && state.final) return <FinalPhase final={state.final} kpis={state.kpis} me={me} />;
+  if (GAME_PHASES.has(phase)) {
+    // Spielrunde: Ankündigung, Spiel und eigenes Ergebnis kommen aus GamePlay (vote/games/)
+    if (!state.game) return <NachVornView />;
+    return (
+      <GamePlay
+        state={state}
+        me={me}
+        live={props.live}
+        sendTaps={props.sendTaps}
+        sendPhish={props.sendPhish}
+        sendPhishDone={props.sendPhishDone}
+      />
+    );
+  }
+  if (phase === 'lobby') return <LobbyView me={me} />;
+  // Abstimmungsrunde ohne Rundendaten (sollte nicht vorkommen): ruhig nach vorn verweisen statt hängen zu bleiben
+  if (!round) return <NachVornView />;
+  // Rollenhinweis nur in media, intro und voting einer Runde mit Hinweisen (der Server setzt me.hint sonst auf null).
+  // hasHints schützt davor, dass kurz der Hinweis der vorigen Runde stehen bleibt, falls `me` nach `state` kommt.
+  const hint = round.hasHints ? me.hint : null;
+  if (phase === 'media') return <MediaPhase round={round} hint={hint} />;
+  if (phase === 'intro') return <IntroView round={round} hint={hint} />;
+  if (phase === 'resolution') return <ResolutionPhase round={round} me={me} resolution={state.resolution} />;
   if (phase === 'voting' && votes) {
     return (
       <VotingView
         key={round.index}
         round={round}
         me={me}
+        hint={hint}
         connected={connected}
         onVote={onVote}
         initialSelected={preset?.selected}
@@ -107,7 +158,8 @@ function Body({ state, me, status, onJoin, onVote, onCode, joinCode, codeEntry, 
     );
   }
   // revealed und reaction: nur die eigene Stimme, der Verlauf steht auf der Leinwand
-  return <AfterVoteView round={round} me={me} />;
+  if (phase === 'revealed' || phase === 'reaction') return <AfterVoteView round={round} me={me} />;
+  return <NachVornView />;
 }
 
 /** Handy-Ansicht ohne Verbindung: bekommt Zustand und Aktionen von außen. */
@@ -121,9 +173,10 @@ export function VoteView(props: VoteViewProps) {
     </>
   ) : null;
   // Neuer Schlüssel: der alte Zustand blendet aus, dann der neue ein (Uebergang.tsx);
-  // revealed und reaction sehen auf dem Handy gleich aus
+  // revealed und reaction sehen auf dem Handy gleich aus. Spielrunden haben kein round, nur game.
   const phase = state?.phase === 'revealed' || state?.phase === 'reaction' ? 'danach' : state?.phase;
-  const viewKey = codeEntry ? 'code' : !joined ? 'join' : `${phase}-${state?.round?.index ?? ''}`;
+  const index = state?.round?.index ?? state?.game?.index ?? '';
+  const viewKey = codeEntry ? 'code' : !joined ? 'join' : !state || !me ? 'warten' : `${phase}-${index}`;
 
   return (
     <Shell variant="phone" right={right} className="vt">
@@ -185,6 +238,10 @@ export default function Vote() {
       onCode={onCode}
       joinCode={code}
       codeEntry={codeEntry}
+      live={game.live}
+      sendTaps={game.sendTaps}
+      sendPhish={game.sendPhish}
+      sendPhishDone={game.sendPhishDone}
     />
   );
 }

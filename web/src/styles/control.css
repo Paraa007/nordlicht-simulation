@@ -42,8 +42,13 @@
 .ctl-wo-zeile { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s1) var(--s4); }
 .ctl-runde { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 44px; line-height: 1.05; }
 .ctl-phase { font-size: var(--t-xl); font-weight: 700; line-height: 1.2; color: var(--hervorhebung); }
-.ctl-frage { font-size: var(--t-m); line-height: 1.45; color: var(--text2); }
+.ctl-monat { align-self: center; padding: 2px 8px; border: 1px solid var(--linie-mittel); border-radius: var(--r-s); font-size: var(--t-xs); font-weight: 600; color: var(--beschriftung); }
+/* Was gerade auf dem Beamer steht: höchstens zwei Zeilen */
+.ctl-frage { font-size: var(--t-m); line-height: 1.45; color: var(--text2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .ctl-frage b { font-weight: 700; color: var(--text); }
+.ctl-frage-marke, .ctl-rollen-marke, .ctl-gruppen-marke { margin-right: var(--s1); font-size: var(--t-xs); font-weight: 700; color: var(--beschriftung); }
+.ctl-rollen { font-size: var(--t-s); line-height: 1.45; color: var(--text2); }
+.ctl-rollen .num { white-space: nowrap; color: var(--text3); }
 
 .ctl-schritte { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-top: var(--s2); }
 .ctl-schritte li { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -55,6 +60,17 @@
 .ctl-schritte .ist-fertig i { background: var(--linie-stark); }
 .ctl-schritte .ist-jetzt i { background: var(--linie-mittel); }
 .ctl-schritte .ist-jetzt span { font-weight: 700; color: var(--text); }
+/* Spiele als eigene Marke: Raute vor dem Namen, Hellblau */
+.ctl-schritte .ist-spiel span { color: var(--beschriftung); }
+.ctl-schritte .ist-spiel span::before { content: "◆"; margin-right: 3px; font-size: .8em; }
+.ctl-schritte .ist-spiel.ist-jetzt span { color: var(--text); }
+.ctl-schritte .ist-spiel b { background: var(--beschriftung); }
+/* Teilschritte der laufenden Runde */
+.ctl-teilschritte { list-style: none; display: flex; flex-wrap: wrap; gap: 2px var(--s2); margin-top: var(--s1); font-size: var(--t-xs); line-height: 1.4; color: var(--text3); }
+.ctl-teilschritte li { display: inline-flex; align-items: center; gap: var(--s2); }
+.ctl-teilschritte li + li::before { content: ""; width: 10px; height: 1px; background: var(--linie-mittel); }
+.ctl-teilschritte .ist-fertig span::after { content: "✓"; margin-left: 3px; color: var(--richtig); }
+.ctl-teilschritte .ist-jetzt span { padding: 1px 6px; border-radius: var(--r-s); background: var(--hervorhebung); color: var(--navy); font-weight: 700; }
 
 /* ---------- 2. Weiter und Zurück ---------- */
 .ctl-steuerung { display: flex; flex-direction: column; gap: var(--s3); }
@@ -67,7 +83,12 @@
 .ctl-taste { display: none; }
 @media (hover: hover) and (pointer: fine) { .ctl-taste { display: block; } }
 .ctl-hinweis, .ctl-fehler { font-size: var(--t-m); }
-/* Unter Weiter im intro: was der Schritt zusätzlich auslöst */
+/* Während das Spiel läuft: Weiter ist zurückgenommen, damit niemand das Spiel versehentlich beendet */
+.ctl-weiter.btn.ist-zurueckhaltend { min-height: 72px; background: transparent; border-color: var(--linie-stark); color: var(--text2); box-shadow: none; }
+.ctl-weiter.btn.ist-zurueckhaltend:hover { border-color: var(--weiss); }
+.ctl-weiter.ist-zurueckhaltend .ctl-weiter-text { font-size: var(--t-xl); }
+.ctl-weiter.ist-zurueckhaltend .ctl-taste { color: var(--text3); }
+/* Unter Weiter: was der Schritt zusätzlich auslöst */
 .ctl-weiter-folge { grid-column: 2; margin-top: calc(var(--s2) * -1); text-align: center; font-size: var(--t-xs); font-weight: 600; line-height: 1.3; color: var(--beschriftung); }
 .ctl-fehler { animation: fade var(--dauer) var(--ease); }
 
@@ -79,8 +100,69 @@
 .ctl-ergebnis { margin-top: var(--s4); font-size: var(--t-m); font-weight: 600; line-height: 1.4; color: var(--text2); }
 .ctl-gross { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 88px; line-height: 1; }
 
+/* Hinweis für die Moderation und Impulsfragen */
+.ctl-moderation { display: flex; flex-direction: column; gap: var(--s3); }
+.ctl-notizkarte { padding: var(--s3) var(--s4); border-left: 3px solid var(--beschriftung); border-radius: 0 var(--r-s) var(--r-s) 0; background: var(--gold-bg); }
+.ctl-notizkarte-marke, .ctl-impulse-marke { font-size: var(--t-xs); font-weight: 700; color: var(--beschriftung); }
+.ctl-notizkarte-text { margin-top: 2px; font-size: var(--t-l); font-weight: 600; line-height: 1.4; }
+.ctl-impulse { padding: var(--s2) var(--s4); border-left: 3px solid var(--linie-mittel); }
+.ctl-impulse ul { list-style: none; margin-top: 2px; display: flex; flex-direction: column; gap: 2px; font-size: var(--t-m); line-height: 1.4; }
+.ctl-impulse li::before { content: "?"; display: inline-block; width: 1.1em; font-weight: 700; color: var(--beschriftung); }
+
+/* Medium */
+.ctl-zustand { padding: 2px 10px; border: 1px solid var(--linie-mittel); border-radius: var(--r-s); font-size: var(--t-s); font-weight: 700; color: var(--text2); }
+.ctl-zustand.ist-an { border-color: var(--richtig); background: var(--ok-bg); color: var(--richtig); }
+.ctl-zustand.ist-an::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--richtig); vertical-align: 1px; }
+.ctl-medium-titel { font-size: var(--t-xl); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.ctl-medium-detail { margin-top: var(--s1); font-size: var(--t-s); line-height: 1.45; color: var(--text2); }
+.ctl-medium-datei { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.ctl-medium-knoepfe { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
+.ctl-medium-knoepfe .btn { width: auto; min-height: 56px; padding: 0 var(--s5); font-size: var(--t-m); }
+.ctl-abspielen.btn { background: var(--flaeche-2); border-color: var(--hervorhebung); color: var(--text); }
+.ctl-abspielen.btn:hover { background: var(--info-bg); }
+.ctl-medium-knoepfe .btn span { font-size: .85em; margin-right: 4px; }
+
+/* Spiel */
+.ctl-spiel-art { font-size: var(--t-s); font-weight: 600; color: var(--text3); }
+.ctl-werte { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s6); margin: var(--s2) 0 var(--s3); }
+.ctl-werte dt { font-size: var(--t-xs); font-weight: 600; color: var(--beschriftung); }
+.ctl-werte dd { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 40px; line-height: 1.05; }
+.ctl-werte dd small, .ctl-spiel-zahl small { font-family: var(--schrift); font-stretch: normal; font-size: var(--t-m); font-weight: 600; color: var(--text2); }
+.ctl-spiel-lage { display: inline-block; padding: 2px 10px; border-radius: var(--r-s); background: var(--ok-bg); border: 1px solid var(--ok-line); font-size: var(--t-m); font-weight: 700; color: var(--richtig); }
+.ctl-spiel-lage.ist-countdown { background: var(--info-bg); border-color: var(--hervorhebung); color: var(--hervorhebung); }
+.ctl-spiel-lage.ist-aus { background: var(--flaeche-2); border-color: var(--linie-mittel); color: var(--text2); }
+.ctl-spiel-stand { margin-top: var(--s3); }
+.ctl-spiel-zahl { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 64px; line-height: 1; }
+.ctl-spiel-zahl-text { margin-top: 2px; font-size: var(--t-s); color: var(--text2); }
+.ctl-spiel-balken { display: block; height: 12px; margin-top: var(--s2); border-radius: 2px; background: var(--linie-fein); overflow: hidden; }
+.ctl-spiel-balken b { display: block; width: 100%; height: 100%; background: var(--hervorhebung); transform-origin: 0 50%; transition: transform 300ms var(--ease-weich); }
+.ctl-spiel-ergebnis { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 40px; line-height: 1.1; }
+.ctl-spiel-ergebnis.ist-gut { color: var(--richtig); }
+.ctl-spiel-ergebnis.ist-schlecht { color: var(--falsch); }
+.ctl-spiel-meldung { margin-top: var(--s1); font-size: var(--t-m); line-height: 1.4; color: var(--text2); }
+.ctl-unter { margin: var(--s4) 0 var(--s2); font-size: var(--t-xs); font-weight: 700; color: var(--beschriftung); }
+/* Sieger:in groß, Platz 2 und 3 kleiner: für die Preisübergabe gut ablesbar */
+.ctl-sieger { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--linie-stark); border-radius: var(--r-s); background: var(--flaeche-2); }
+.ctl-sieger-marke { flex-basis: 100%; font-size: var(--t-xs); font-weight: 700; color: var(--beschriftung); }
+.ctl-sieger-name { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 36px; line-height: 1.15; overflow-wrap: anywhere; }
+.ctl-sieger-wert { margin-left: auto; font-size: var(--t-m); font-weight: 700; color: var(--text2); }
+.ctl-plaetze { list-style: none; margin-top: var(--s2); display: flex; flex-direction: column; gap: 2px; font-size: var(--t-m); line-height: 1.45; }
+.ctl-plaetze li { display: flex; align-items: baseline; gap: var(--s1); padding: 0 var(--s4); }
+.ctl-platz { width: 1.6em; font-weight: 700; color: var(--text3); }
+.ctl-platz-wert { margin-left: auto; font-size: var(--t-s); font-weight: 600; color: var(--text2); }
+
+/* Auflösung */
+.ctl-aufloesung-text { font-size: var(--t-l); font-weight: 600; line-height: 1.35; margin-bottom: var(--s1); }
+.ctl-aufloesung .ctl-notiz + .ctl-notiz { margin-top: 2px; }
+
 /* Bilanz */
 .ctl-ende { font-size: var(--t-l); font-weight: 700; line-height: 1.3; }
+.ctl-ende-quelle { font-weight: 600; color: var(--beschriftung); }
+.ctl-siegerliste { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s4); }
+.ctl-siegerliste-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s2); margin-bottom: var(--s2); font-size: var(--t-m); }
+.ctl-siegerliste-erfolg { font-size: var(--t-xs); font-weight: 600; color: var(--text3); }
+.ctl-siegerliste .ctl-sieger-name { font-size: 30px; }
+.ctl-siegerliste .ctl-plaetze { font-size: var(--t-s); }
 .ctl-ende-text { margin-top: var(--s1); font-size: var(--t-s); line-height: 1.45; color: var(--text2); }
 .ctl-abst-kopf { margin: var(--s5) 0 var(--s2); }
 
@@ -118,6 +200,7 @@
 .ctl-daten { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s7); }
 .ctl-daten dt { font-size: var(--t-xs); font-weight: 600; color: var(--beschriftung); }
 .ctl-daten dd { font-size: var(--t-xl); font-weight: 700; line-height: 1.2; }
+.ctl-gruppen { margin-top: var(--s2); font-size: var(--t-s); color: var(--text2); }
 .ctl-daten dd.ctl-daten-gross { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 56px; line-height: 1; }
 
 /* Namensliste: Schalter, Liste mit fester Höhe, Download und Leeren */
@@ -136,6 +219,7 @@
 .ctl-namen-tabelle .ctl-namen-zeit { width: 5.5em; text-align: right; }
 .ctl-namen-tabelle td { border-bottom: 1px solid var(--linie-fein); color: var(--text2); }
 .ctl-namen-tabelle td.ctl-namen-code, .ctl-namen-tabelle td.ctl-namen-zeit { color: var(--text3); }
+.ctl-namen-gruppe-marke { display: inline-block; min-width: 2.2em; margin-right: 6px; font-size: var(--t-xs); font-weight: 600; color: var(--text3); }
 .ctl-namen-gruppe th { padding-top: var(--s3); font-size: var(--t-xs); font-weight: 700; color: var(--text3); border-bottom: 1px solid var(--linie-fein); }
 .ist-laufend .ctl-namen-gruppe th { color: var(--hervorhebung); }
 .ist-laufend td { color: var(--text); }
@@ -212,8 +296,27 @@
 .ctl-handy .ctl-runde { font-size: 24px; }
 .ctl-handy .ctl-phase { font-size: var(--t-m); }
 .ctl-handy .ctl-frage { font-size: var(--t-s); line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.ctl-handy .ctl-schritte { margin-top: var(--s1); grid-auto-columns: minmax(min-content, 1fr); }   /* Wörter ungekürzt, Zahlen schmal */
+.ctl-handy .ctl-schritte { margin-top: var(--s1); gap: 3px; }
+.ctl-handy .ctl-schritte span { font-size: 12px; text-overflow: clip; }
+.ctl-handy .ctl-teilschritte { gap: 2px 6px; }
+.ctl-handy .ctl-teilschritte li { gap: 6px; }
+.ctl-handy .ctl-teilschritte li + li::before { width: 6px; }
+.ctl-handy .ctl-schritte .ist-spiel span::before { margin-right: 1px; }
 .ctl-handy .ctl-hinweis { font-size: var(--t-s); }
+.ctl-handy .ctl-rollen { font-size: var(--t-xs); }
+.ctl-handy .ctl-notizkarte-text { font-size: var(--t-m); }
+.ctl-handy .ctl-impulse ul { font-size: var(--t-s); }
+.ctl-handy .ctl-medium-titel { font-size: var(--t-l); }
+.ctl-handy .ctl-medium-knoepfe { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s2); }
+.ctl-handy .ctl-medium-knoepfe .btn { padding: 0 var(--s3); }
+.ctl-handy .ctl-werte { gap: var(--s2) var(--s5); }
+.ctl-handy .ctl-werte dd { font-size: 30px; }
+.ctl-handy .ctl-spiel-zahl { font-size: 48px; }
+.ctl-handy .ctl-spiel-ergebnis { font-size: 30px; }
+.ctl-handy .ctl-sieger-name, .ctl-handy .ctl-siegerliste .ctl-sieger-name { font-size: 26px; }
+.ctl-handy .ctl-sieger, .ctl-handy .ctl-plaetze li { padding-left: var(--s3); padding-right: var(--s3); }
+.ctl-handy .ctl-plaetze { font-size: var(--t-s); }
+.ctl-handy .ctl-aufloesung-text { font-size: var(--t-m); }
 
 /* 3. Stimmen kompakt */
 .ctl.ctl-handy .vb-phone { --vb-ltr: 28px; --vb-text: var(--t-s); --vb-zahl: var(--t-l); --vb-spur: 8px; --vb-gap: var(--s2); }
@@ -256,6 +359,7 @@
 .ctl-dock .ctl-zurueck.btn span { font-size: var(--t-l); line-height: 1; }
 .ctl-dock .ctl-weiter.btn { min-height: 72px; gap: 2px; padding: var(--s2) var(--s3); }
 .ctl-dock .ctl-weiter-text { font-size: 26px; line-height: 1.1; }
+.ctl-dock .ctl-weiter.ist-zurueckhaltend .ctl-weiter-text { font-size: var(--t-l); }
 .ctl-dock .ctl-weiter-folge { margin-top: calc(var(--s1) * -1); }
 
 /* Reset-Ebene auf kleinen Bildschirmen */
@@ -285,15 +389,16 @@
 @media (prefers-reduced-motion: no-preference) {
   .ctl-welle { animation: ctl-welle var(--welle) var(--ease-weich) both; }
   /* Blöcke beim Phasenwechsel: Kopf, Zeilen, Hinweis nacheinander */
-  .ctl-stimmen > *, .ctl-stimmen .vb-zeile, .ctl-beitritt > *, .ctl-bilanz > * {
+  .ctl-stimmen > *, .ctl-stimmen .vb-zeile, .ctl-beitritt > *, .ctl-bilanz > *,
+  .ctl-medium > *, .ctl-spiel > *, .ctl-aufloesung > *, .ctl-moderation > * {
     animation: ux-ein-klein var(--ctl-block) var(--ease-weich) backwards;
     animation-delay: calc(var(--i, 0) * var(--ctl-staffel));
   }
   .ctl-stimmen > .vb { animation: none; }   /* die Zeilen kommen einzeln */
-  .ctl-stimmen .vb-zeile:nth-child(1), .ctl-beitritt > :nth-child(2), .ctl-bilanz > :nth-child(2) { --i: 1; }
-  .ctl-stimmen .vb-zeile:nth-child(2), .ctl-beitritt > :nth-child(3), .ctl-bilanz > :nth-child(3) { --i: 2; }
-  .ctl-stimmen .vb-zeile:nth-child(3), .ctl-bilanz > :nth-child(4) { --i: 3; }
-  .ctl-stimmen .vb-zeile:nth-child(4), .ctl-bilanz > :nth-child(n + 5) { --i: 4; }
+  .ctl-stimmen .vb-zeile:nth-child(1), .ctl-beitritt > :nth-child(2), :is(.ctl-bilanz, .ctl-medium, .ctl-spiel, .ctl-aufloesung, .ctl-moderation) > :nth-child(2) { --i: 1; }
+  .ctl-stimmen .vb-zeile:nth-child(2), .ctl-beitritt > :nth-child(3), :is(.ctl-bilanz, .ctl-medium, .ctl-spiel, .ctl-aufloesung) > :nth-child(3) { --i: 2; }
+  .ctl-stimmen .vb-zeile:nth-child(3), :is(.ctl-bilanz, .ctl-medium, .ctl-spiel, .ctl-aufloesung) > :nth-child(4) { --i: 3; }
+  .ctl-stimmen .vb-zeile:nth-child(4), :is(.ctl-bilanz, .ctl-medium, .ctl-spiel, .ctl-aufloesung) > :nth-child(n + 5) { --i: 4; }
   .ctl-stimmen > .ctl-ergebnis { --i: 5; }
   /* Gespeicherte Namensliste: Zeile blendet ein, sobald sie da ist */
   .ctl-export { animation: ux-ein-klein var(--ctl-block) var(--ease-weich) backwards; }
@@ -306,6 +411,6 @@
 @keyframes ctl-karte-ein { from { opacity: 0; transform: translateY(16px) scale(.97); } }
 @keyframes ctl-karte-raus { to { opacity: 0; transform: translateY(8px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) {
-  .ctl-schritte i b { transition: none; }
+  .ctl-schritte i b, .ctl-spiel-balken b { transition: none; }
   .ctl-ebene.ist-raus, .ctl-ebene.ist-raus .ctl-dialog { animation: none; }   /* schließt sofort */
 }

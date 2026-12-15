@@ -1,11 +1,23 @@
 /* /vote (Handy). Baut auf public/design/kpmg-spiele.css und app.css auf.
    Farben nur über Variablen, keine Schatten (außer der Innenkontur aus dem Designsystem), Radius 4 px. */
 
+/* ---------- Schriftgrößen fürs Handy ----------
+   Das Designsystem ist auf 16 px Fließtext ausgelegt. Auf dem Handy liest man aus Armlänge, deshalb
+   gelten in /vote größere Stufen: Fließtext 18 px, kleine Hinweise 17 px, Beschriftungen 15 px.
+   Eingabefelder erben 18 px (unter 16 px zoomt iOS beim Antippen). Beamer und Moderation bleiben unberührt. */
+.shell-main.vt {
+  --t-xs: 15px; --t-s: 17px; --t-m: 18px; --t-l: 22px; --t-xl: 30px; --t-xxl: 36px;
+  font-size: var(--t-m);
+}
+
 /* ---------- Rahmen ---------- */
 .shell-phone .shell-main.vt {
   --vt-pt: var(--s5);
   padding: var(--vt-pt) max(var(--s4), env(safe-area-inset-right, 0px)) var(--s4) max(var(--s4), env(safe-area-inset-left, 0px));
 }
+/* Kopf und Fuß liegen außerhalb von .vt: Spielernummer und Fußzeile hier eine Stufe größer als im Designsystem */
+.shell-main.vt + .shell-fuss { font-size: 13px; }
+.shell-main.vt + .shell-fuss .shell-fuss-text { padding-top: var(--s2); }
 .vt-inhalt { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .vt-phase { flex: 1; display: flex; flex-direction: column; gap: var(--s5); }
 .vt-mitte { justify-content: center; padding-bottom: 8vh; }
@@ -14,31 +26,36 @@
 .vt-beitritt .vt-aktion { margin-top: 0; }
 
 /* Kopf: "Spieler 7" neben dem Kreis */
-.vt-nr { font-size: var(--t-xs); font-weight: 600; color: var(--beschriftung); white-space: nowrap; }
+.vt-nr { font-size: 15px; font-weight: 600; color: var(--beschriftung); white-space: nowrap; }
 
-/* ---------- Verbindungshinweis ---------- */
+/* ---------- Verbindungshinweis ----------
+   Eigener Kasten innerhalb des Seitenrands (der Rand hält auch die seitliche Kerbe frei, siehe oben),
+   mit Luft zum Kopf darüber und zum Inhalt darunter */
 .vt-verbindung {
-  flex: none; display: flex; align-items: center; gap: var(--s2);
-  margin: calc(-1 * var(--vt-pt)) calc(-1 * var(--s4)) var(--s4);
-  padding: 6px var(--s4); min-height: 32px;
-  font-size: var(--t-xs); font-weight: 600; line-height: 1.3; color: var(--text);
-  background: var(--info-bg); border-bottom: 1px solid var(--linie-fein);
+  flex: none; display: flex; align-items: center; gap: var(--s3);
+  margin: calc(var(--s3) - var(--vt-pt)) 0 var(--s4);
+  padding: 10px var(--s4); min-height: 48px;
+  font-size: var(--t-s); font-weight: 600; line-height: 1.3; color: var(--text);
+  background: var(--info-bg); border: 1px solid var(--linie-mittel); border-radius: var(--r-s);
 }
-.vt-verbindung.ist-offline { background: var(--err-bg); border-bottom-color: var(--err-line); }
+.vt-verbindung.ist-offline { background: var(--err-bg); border-color: var(--err-line); }
+.vt-nowrap { white-space: nowrap; }
 .vt-verbindung.ist-offline .vt-punkt { background: var(--falsch); animation: none; }
 
 /* Ladepunkt (einzige Endlosbewegung, nur als Warteanzeige) */
-.vt-punkt { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hervorhebung); animation: vt-puls 1.4s ease-in-out infinite; }
+.vt-punkt { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--hervorhebung); animation: vt-puls 1.4s ease-in-out infinite; }
 @keyframes vt-puls { 50% { opacity: .3; } }
 
 /* ---------- Beitritt ---------- */
 .vt-beitritt { justify-content: flex-start; }
-.vt .vt-name { min-height: 56px; font-size: 18px; font-weight: 600; }
+.vt .vt-name { min-height: 60px; font-size: 20px; font-weight: 600; }
 
 /* Code-Eingabe ohne QR-Code: großes Feld, mindestens 16 px (sonst zoomt iOS beim Antippen) */
-.vt .vt-code-feld { min-height: 64px; font-size: 28px; }
-.vt-code .btn { min-height: 56px; }
+.vt .vt-code-feld { min-height: 68px; font-size: 32px; }
 .vt-code-alt { margin: 0; }
+
+/* Hauptknöpfe (Weiter, Mitspielen, Abstimmen) */
+.vt .vt-aktion .btn { min-height: 60px; font-size: 19px; }
 
 /* ---------- Szenario (intro) ---------- */
 .vt-szenario .vt-frage > * + * { margin-top: var(--s3); }
@@ -48,18 +65,18 @@
 .vt-runde { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); min-height: 24px; }
 .vt-runde .cap { font-size: var(--t-s); }
 .vt-frage > * + * { margin-top: var(--s2); }
-.vt-frage .h2 { font-size: 24px; line-height: 1.15; overflow-wrap: anywhere; }
+.vt-frage .h2 { font-size: 30px; line-height: 1.1; overflow-wrap: anywhere; }
 
 /* ---------- Optionen ---------- */
-.vt .opt { min-height: 56px; padding-top: 10px; padding-bottom: 10px; font-size: var(--t-m); line-height: 1.3; }
-.vt .opt .ltr { width: 36px; height: 36px; font-size: var(--t-m); }
+.vt .opt { min-height: 64px; padding-top: 10px; padding-bottom: 10px; font-size: 19px; line-height: 1.25; }
+.vt .opt .ltr { width: 40px; height: 40px; font-size: 19px; }
 .vt .opt-text { overflow-wrap: anywhere; }
 .vt-opt-beschreibung { display: block; margin-top: 2px; font-size: var(--t-s); font-weight: 400; color: var(--text2); }
 .vt-opts-vorschau { list-style: none; }
 .vt-opts-vorschau .opt { cursor: default; background: var(--flaeche); border-color: var(--linie-fein); }
 .vt-opts-vorschau .opt:hover { border-color: var(--linie-fein); }
 .vt-opts-vorschau .opt:active { transform: none; }
-.vt-haken { flex: none; width: 22px; height: 22px; color: var(--hervorhebung); }
+.vt-haken { flex: none; width: 24px; height: 24px; color: var(--hervorhebung); }
 
 /* ---------- Absenden und Stimme ---------- */
 .vt-hinweis { min-height: 1.45em; text-align: center; }
@@ -80,9 +97,61 @@
   display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4) var(--s3) var(--s3);
   background: var(--flaeche-2); border: 1px solid var(--linie-mittel); border-radius: var(--r-s);
 }
-.vt-ltr { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-s); background: var(--hervorhebung); color: var(--navy); font-size: var(--t-l); font-weight: 700; }
+.vt-ltr { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: var(--r-s); background: var(--hervorhebung); color: var(--navy); font-size: var(--t-l); font-weight: 700; }
 .vt-wahl .cap { margin-bottom: 2px; }
 .vt-wahl-text { font-size: var(--t-l); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+/* Auflösung: die eigene Stimme nur zur Erinnerung, die Hauptsache steht vorn */
+.vt-wahl-klein .vt-ltr { width: 40px; height: 40px; font-size: var(--t-m); }
+.vt-wahl-klein .vt-wahl-text { font-size: var(--t-m); font-weight: 600; line-height: 1.35; }
+
+/* ---------- Monat in der Rundenzeile ---------- */
+.vt-monat { display: inline-flex; align-items: center; gap: var(--s2); font-size: var(--t-s); font-weight: 600; line-height: 1.4; color: var(--text3); }
+.vt-monat::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+
+/* ---------- Rollenhinweis (media, intro, voting) ----------
+   Karte in Pacific: oben "Ihre Rolle: Recht", darunter der Hinweis. In der Abstimmung ein Knopf zum
+   Auf- und Zuklappen; zugeklappt bleiben Rolle und erste Zeile sichtbar. */
+.vt-rolle {
+  position: relative; flex: none;
+  padding: var(--s3) var(--s4);
+  background: var(--info-bg); border: 1px solid var(--hervorhebung); border-left-width: 4px; border-radius: var(--r-s);
+}
+.vt-rolle-kopf { font-size: var(--t-s); font-weight: 600; line-height: 1.3; color: var(--beschriftung); }
+.vt-rolle-name { font-weight: 700; color: var(--weiss); }
+.vt-rolle-text { display: block; margin-top: 4px; font-size: var(--t-m); line-height: 1.4; color: var(--text); overflow-wrap: anywhere; }
+.vt-rolle.ist-klappbar { padding: 0; }
+.vt-rolle-knopf {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--s2);
+  width: 100%; min-height: 56px; padding: 10px var(--s3) 10px var(--s4);
+  font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.vt-rolle-knopf:focus-visible { outline: 2px solid var(--fokus); outline-offset: 2px; }
+.vt-rolle-knopf .vt-rolle-text { grid-column: 1 / -1; }
+.vt-rolle-mehr { font-size: var(--t-xs); font-weight: 600; color: var(--beschriftung); }
+.vt-rolle-pfeil { width: 22px; height: 22px; color: var(--beschriftung); transition: transform var(--knopf-farbe) var(--ease-weich); }
+.vt-rolle.ist-offen .vt-rolle-pfeil { transform: rotate(180deg); }
+.vt-rolle.ist-klappbar:not(.ist-offen) .vt-rolle-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Erstes Erscheinen: ein Rahmen leuchtet einmal kurz auf (nur opacity, siehe Bewegung) */
+.vt-rolle::after {
+  content: ''; position: absolute; inset: -5px; border: 2px solid var(--hervorhebung); border-radius: 6px;
+  opacity: 0; pointer-events: none;
+}
+
+/* ---------- Medium (media) ---------- */
+.vt-medium-text > * + * { margin-top: var(--s2); }
+
+/* ---------- Auflösung (resolution) ---------- */
+.vt-ohne-stimme { margin: 0; }
+.vt-aufloesung-hinweis { margin: 0; overflow-wrap: anywhere; }
+.vt-staende-kopf { margin-bottom: var(--s2); }
+.vt-staende-liste { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.vt-stand {
+  display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-height: 44px; padding: 6px var(--s4) 6px var(--s3);
+  font-weight: 600; line-height: 1.3; overflow-wrap: anywhere;
+  background: var(--flaeche-2); border: 1px solid var(--linie-fein); border-radius: var(--r-s);
+}
+.vt-stand::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hervorhebung); }
 
 /* ---------- Kennzahlen ---------- */
 .vt-kpi-kopf { margin-bottom: var(--s2); }
@@ -112,28 +181,52 @@
 .vt-bilanz { gap: var(--s4); }
 .vt-bilanz .vt-kpi { min-height: 48px; padding: 6px 0; }
 
+/* Spiele in der Bilanz: Titel und Ergebnis des Teams, rechts der eigene Platz, falls bekannt */
+.vt-spiele { list-style: none; border-top: 1px solid var(--linie-fein); }
+.vt-spiel {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+  min-height: 48px; padding: 6px 0; border-bottom: 1px solid var(--linie-fein);
+}
+.vt-spiel-name { display: flex; flex-direction: column; min-width: 0; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.vt-spiel-platz { flex: none; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.vt-spiel-rang { font-size: var(--t-l); font-weight: 700; line-height: 1.15; color: var(--hervorhebung); }
+
 /* ---------- Große Handys: mehr Tippfläche ---------- */
 @media (min-height: 780px) {
-  .vt .opt { min-height: 64px; }
+  .vt .opt { min-height: 72px; }
 }
 
-/* ---------- Kleine Höhen (360 × 640 und ähnlich) ---------- */
+/* ---------- Kleine Höhen (360 × 640 und ähnlich): dichter, aber Schrift nicht unter 17 px ---------- */
 @media (max-height: 720px) {
   .shell-phone .shell-main.vt { --vt-pt: var(--s4); padding-bottom: var(--s3); }
   .vt-phase { gap: var(--s4); }
-  .vt-abstimmung { gap: 10px; }
+  .vt-abstimmung { gap: 12px; }
   .vt-aktion { gap: 6px; }
-  .vt .h1 { font-size: 28px; }
-  .vt-frage .h2 { font-size: 21px; }
+  .vt .h1 { font-size: 30px; }
+  .vt-frage .h2 { font-size: 25px; }
   .vt-frage > * + * { margin-top: var(--s1); }
   .vt-szenario .vt-frage > * + * { margin-top: var(--s2); }
-  .vt-szenario-text { font-size: 18px; }
-  .vt .opt { padding-top: 6px; padding-bottom: 6px; gap: 10px; font-size: 15px; line-height: 1.25; }
-  .vt .opt .ltr { width: 32px; height: 32px; }
+  .vt-szenario-text { font-size: 19px; }
+  .vt .opt { min-height: 58px; padding-top: 8px; padding-bottom: 8px; gap: 12px; font-size: 18px; line-height: 1.25; }
+  .vt .opt .ltr { width: 36px; height: 36px; font-size: 18px; }
+  .vt .vt-aktion .btn { min-height: 56px; }
+  .vt-verbindung { min-height: 44px; padding-top: 8px; padding-bottom: 8px; margin-bottom: var(--s3); }
   .vt-fehler { padding-top: var(--s2); padding-bottom: var(--s2); }
   .vt .opts { gap: 6px; }
   .vt-kpi { min-height: 48px; padding: 6px 0; }
   .vt-abgegeben { padding-top: var(--s2); padding-bottom: var(--s2); }
+  .vt-rolle { padding: 10px var(--s3) 10px var(--s4); }
+  .vt-rolle-knopf { min-height: 52px; padding-top: 8px; padding-bottom: 8px; }
+  .vt-rolle-text { margin-top: 2px; line-height: 1.35; }
+  .vt-aufloesung { gap: var(--s4); }
+  .vt-bilanz { gap: var(--s3); }
+  .vt-bilanz .h1 { font-size: 28px; }
+  /* Mit einem Ende (falls die Datei welche hat) wird es eng: der Hinweis unten entfällt, er steht auch vorn */
+  .vt-bilanz:has(.vt-ende) .vt-fuss-hinweis { display: none; }
+  .vt-stand { min-height: 40px; padding-top: 4px; padding-bottom: 4px; }
+  /* Abstimmung mit zugeklapptem Rollenhinweis, die trotzdem nicht passt (VotingView: eng): ohne Rundenzeile, dichter */
+  .vt-abstimmung.ist-eng { gap: 8px; }
+  .vt-abstimmung.ist-eng .vt-rolle-knopf { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }
 }
 
 /* ---------- Bewegung ----------
@@ -159,7 +252,10 @@
   .vt-aktion-inhalt { animation: ux-ein-klein var(--vt-ein) var(--ease-weich) backwards; }
   .vt-aktion-inhalt.ist-raus { animation: ux-raus-klein var(--vt-aus) var(--ease-aus) both; }
   .vt-haken { animation: vt-haken var(--vt-ein) var(--ease-weich) 120ms backwards; }
+  /* Rollenhinweis beim ersten Erscheinen: Rahmen leuchtet nach dem Einblenden zweimal sanft auf */
+  .vt-rolle.ist-neu::after { animation: vt-rolle-glanz 2200ms var(--ease-blende) 450ms both; }
 }
+@keyframes vt-rolle-glanz { 0%, 100% { opacity: 0; } 20% { opacity: 1; } 45% { opacity: .25; } 65% { opacity: .9; } }
 @keyframes vt-haken { from { opacity: 0; transform: scale(.6); } }
 .vt .opt {
   transition:
@@ -175,4 +271,5 @@
   .vt .opts.in .opt { animation: none; }
   .vt button.opt:active { transform: none; }
   .vt-punkt { animation: none; }
+  .vt-rolle-pfeil { transition: none; }
 }

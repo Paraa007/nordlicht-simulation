@@ -2,16 +2,18 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { networkInterfaces } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { Server, type Socket } from 'socket.io';
-import { parseScenario, type Ack, type ClientToServer, type ControlAction, type MeState, type OptionKey, type Scenario, type ServerToClient } from '@nordlicht/shared';
+import { parseScenario, type Ack, type ClientToServer, type ControlAction, type MeState, type Scenario, type ServerToClient } from '@nordlicht/shared';
 import type { Config } from './config.js';
-import { Session } from './session.js';
+import { Hub } from './hub.js';
+import { NOT_JOINED, Session } from './session.js';
 import { Store } from './store.js';
 
-// HTTP-Server (Fastify) und Echtzeit-Kanal (Socket.IO) nach Spezifikation, Abschnitte 7 bis 9.
+// HTTP-Server (Fastify) und Echtzeit-Kanal (Socket.IO) nach Spezifikation, Abschnitte 7 bis 9 und 11.
+// Wann was gesendet und gespeichert wird und wann ein Spiel endet, regelt hub.ts.
 
 interface SocketData {
   device: string | null;
@@ -28,9 +30,9 @@ export interface AppOptions {
   dataDir: string;
   scenarioPath: string;
   webDist?: string; // Standard: nordlicht/web/dist
+  mediaDir?: string; // Standard: Ordner media neben scenario.json (content/media)
 }
 
-const STATE_INTERVAL_MS = 250;
 const PIN_MAX_FAILS = 5;
 const PIN_WINDOW_MS = 60_000;
 /** Abgelehnte Verbindungsversuche je IP-Adresse und Minute, danach Ablehnung mit 'rate' */
@@ -38,7 +40,13 @@ export const CONNECT_MAX_FAILS = 20;
 const CONNECT_WINDOW_MS = 60_000;
 const SPA_ROUTES = ['/vote', '/screen', '/control'];
 const MODERATION_NEEDS_PASSWORD = 'Die Moderation geht nur mit dem App-Passwort';
-const NOT_JOINED: MeState = { joined: false, name: null, number: null, vote: null };
+/** Erlaubte Namen unter /media/ (wie src in scenario.json), dazu nie "..". */
+export const MEDIA_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+/**
+ * Nur Bild-, Ton- und Videodateien. Im Medienordner liegen auch Notizen (LIESMICH.md mit Herkunft und
+ * Kosten), die ohne Passwort nicht abrufbar sein sollen.
+ */
+export const MEDIA_EXT = /\.(mp4|webm|mov|m4v|mp3|m4a|aac|wav|ogg|oga|opus|jpg|jpeg|png|webp|gif|avif)$/i;
 
 /** Liest und prüft content/scenario.json. Wirft eine Error mit deutscher Meldung. */
 export function loadScenario(path: string): Scenario {
@@ -126,11 +134,45 @@ export async function createApp(config: Config, opts: AppOptions) {
     };
   });
 
+  // Mediendateien (Abschnitt 11.4): ohne Passwort, nur Dateinamen nach dem Muster, kein Verzeichnislisting,
+  // Range-Anfragen für Videos. Der Ordner darf fehlen oder leer sein, dann gibt es 404.
+  const mediaDir = opts.mediaDir ?? join(dirname(opts.scenarioPath), 'media');
+  // Pfade mit ".." (auch kodiert) gar nicht erst auflösen, auch wenn sie im Ordner blieben
+  app.addHook('onRequest', async (req, reply) => {
+    const raw = req.raw.url ?? '';
+    if (!raw.startsWith('/media/')) return;
+    let path = raw.split('?')[0]!;
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      return reply.code(404).send({ error: 'not found' });
+    }
+    if (path.includes('..') || path.includes('\\')) return reply.code(404).send({ error: 'not found' });
+  });
+  await app.register(fastifyStatic, {
+    root: mediaDir,
+    prefix: '/media/',
+    decorateReply: false,
+    index: false,
+    list: false,
+    dotfiles: 'deny',
+    acceptRanges: true,
+    suppressWarning: true,
+    allowedPath: (path) => {
+      const name = path.replace(/^\/+/, '');
+      return MEDIA_FILE.test(name) && MEDIA_EXT.test(name) && !name.includes('..');
+    },
+    // Dateien können unter gleichem Namen ersetzt werden: immer nachfragen, ETag spart die Übertragung
+    setHeaders: (res) => res.header('cache-control', 'no-cache'),
+  });
+
   const webDist = opts.webDist ?? resolve(import.meta.dirname, '../../web/dist');
   const spaRoutes = config.devTools ? [...SPA_ROUTES, '/dev'] : SPA_ROUTES;
   if (existsSync(join(webDist, 'index.html'))) {
     await app.register(fastifyStatic, {
       root: webDist,
+      // Der Build legt zu JS, CSS, HTML und SVG fertige .gz-Dateien ab (server/build.mjs)
+      preCompressed: true,
       setHeaders: (res, path) => {
         // Gebaute Dateien unter /assets tragen einen Hash im Namen
         res.header('cache-control', /[\\/]assets[\\/]/.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache');
@@ -145,38 +187,19 @@ export async function createApp(config: Config, opts: AppOptions) {
   app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: 'not found' }));
 
   // ---- Socket.IO ----
-  let lastState = 0;
-  let stateTimer: NodeJS.Timeout | null = null;
-
   const isParticipant = (s: Sock) => !!s.data.device && s.data.code === session.code;
   const meOf = (s: Sock): MeState => (isParticipant(s) ? session.meState(s.data.device!) : NOT_JOINED);
-
-  const emitState = () => {
-    if (stateTimer) {
-      clearTimeout(stateTimer);
-      stateTimer = null;
-    }
-    lastState = Date.now();
-    io.emit('state', session.publicState());
-    io.to('control').emit('control', session.controlState());
-  };
-  // Stimmen und Beitritte: höchstens alle 250 ms
-  const emitStateSoon = () => {
-    if (stateTimer) return;
-    stateTimer = setTimeout(emitState, Math.max(0, lastState + STATE_INTERVAL_MS - Date.now()));
-  };
-  const emitMe = (device: string) => {
-    for (const s of io.of('/').sockets.values()) if (s.data.device === device) s.emit('me', meOf(s));
-  };
-  const emitMeAll = () => {
-    for (const s of io.of('/').sockets.values()) if (s.data.device) s.emit('me', meOf(s));
-  };
-  // Phasenwechsel: sofort speichern und an alle senden
-  const phaseChanged = () => {
-    store.saveNow(session);
-    emitState();
-    emitMeAll();
-  };
+  const hub = new Hub(session, store, {
+    state: (st) => io.emit('state', st),
+    control: (c) => io.to('control').emit('control', c),
+    me: (device) => {
+      for (const s of io.of('/').sockets.values()) if (s.data.device === device) s.emit('me', meOf(s));
+    },
+    meAll: () => {
+      for (const s of io.of('/').sockets.values()) if (s.data.device) s.emit('me', meOf(s));
+    },
+    game: (g) => io.emit('game', g),
+  });
 
   // Zugang: (a) mit App-Passwort wie bisher, (b) ohne Passwort als Teilnehmer-Verbindung, wenn s der Code
   // des laufenden Durchgangs ist und eine Geräte-Kennung mitkommt. Fehler: 'auth' (kein gültiges Passwort und
@@ -207,7 +230,10 @@ export async function createApp(config: Config, opts: AppOptions) {
   io.on('connection', (socket) => {
     socket.emit('state', session.publicState());
     if (socket.data.device) socket.emit('me', meOf(socket));
+    const live = hub.currentLive();
+    if (live) socket.emit('game', live);
 
+    // Jede Eingabe läuft hierüber: Fehler bringen den Server nicht zum Absturz, die Antwort meldet sie.
     const guard = <T extends unknown[]>(fn: (reply: (r: Ack) => void, ...args: T) => void) =>
       (...args: unknown[]) => {
         const ack = args[args.length - 1];
@@ -222,32 +248,38 @@ export async function createApp(config: Config, opts: AppOptions) {
 
     const participantError = (): string | null => {
       if (!socket.data.device) return 'Keine Geräte-Kennung';
-      if (socket.data.code !== session.code) return 'Diese Session ist vorbei. Bitte scannt den aktuellen QR-Code.';
+      if (socket.data.code !== session.code) return 'Diese Session ist vorbei. Bitte scannen Sie den aktuellen QR-Code.';
       return null;
     };
 
-    socket.on('join', guard((reply, p: { name: string }) => {
+    socket.on('join', guard((reply, p: unknown) => {
       const err = participantError();
       if (err) return reply({ ok: false, error: err });
-      const r = session.join(socket.data.device!, p?.name);
-      if (r.ok) {
-        store.saveSoon(session);
-        emitMe(socket.data.device!);
-        emitStateSoon();
-      }
-      reply(r);
+      reply(hub.join(socket.data.device!, (p as { name?: unknown } | null)?.name));
     }));
 
-    socket.on('vote', guard((reply, p: { option: OptionKey }) => {
+    socket.on('vote', guard((reply, p: unknown) => {
       const err = participantError();
       if (err) return reply({ ok: false, error: err });
-      const r = session.vote(socket.data.device!, p?.option);
-      if (r.ok) {
-        store.saveSoon(session);
-        emitMe(socket.data.device!);
-        emitStateSoon();
-      }
-      reply(r);
+      reply(hub.vote(socket.data.device!, (p as { option?: unknown } | null)?.option));
+    }));
+
+    // Spielmeldungen: auch Geräte nur mit Session-Code; ohne Beitritt, außerhalb von game_live oder
+    // von Geräten außerhalb der Teilnehmenden ignoriert die Session sie ohne Antwort.
+    socket.on('game:taps', guard((_reply, p: unknown) => {
+      if (participantError()) return;
+      hub.taps(socket.data.device!, p);
+    }));
+
+    socket.on('game:phish', guard((_reply, p: unknown) => {
+      if (participantError()) return;
+      hub.phish(socket.data.device!, p);
+    }));
+
+    socket.on('game:phishDone', guard((reply, p: unknown) => {
+      const err = participantError();
+      if (err) return reply({ ok: false, error: err });
+      reply(hub.phishDone(socket.data.device!, p));
     }));
 
     socket.on('control:auth', guard((reply, p: { pin: string }) => {
@@ -261,48 +293,45 @@ export async function createApp(config: Config, opts: AppOptions) {
       }
       socket.data.control = true;
       void socket.join('control');
-      socket.emit('control', session.controlState());
+      socket.emit('control', hub.controlNow());
       reply({ ok: true });
     }));
 
     socket.on('control:action', guard((reply, a: ControlAction) => {
       if (!socket.data.full) return reply({ ok: false, error: MODERATION_NEEDS_PASSWORD });
       if (!socket.data.control) return reply({ ok: false, error: 'Nicht angemeldet, bitte PIN eingeben' });
-      let r: Ack;
-      if (a?.type === 'reset') {
-        if (typeof a.newCode !== 'boolean') return reply({ ok: false, error: 'Reset braucht die Angabe newCode' });
-        // Inhalt neu lesen; ist er fehlerhaft, startet die neue Session mit dem bisherigen Szenario
-        let fresh: Scenario | undefined;
-        let problem: string | null = null;
-        try {
-          fresh = loadScenario(opts.scenarioPath);
-        } catch (e) {
-          problem = (e as Error).message;
-        }
-        // Namensliste des endenden Durchgangs sichern; ein Fehler steht im Log und hält den Reset nicht auf
-        const exported = store.exportNames(session.code, session.roster());
-        if (exported) session.lastExport = exported;
-        session.reset(a.newCode, fresh);
-        r = problem
-          ? { ok: false, error: `Neue Session gestartet, aber scenario.json ist fehlerhaft, der bisherige Inhalt bleibt aktiv.\n${problem}` }
-          : { ok: true };
-        phaseChanged();
-      } else {
-        r = session.action(a);
-        if (r.ok) phaseChanged();
+      if (a?.type !== 'reset') return reply(hub.action(a));
+      if (typeof a.newCode !== 'boolean') return reply({ ok: false, error: 'Reset braucht die Angabe newCode' });
+      // Inhalt neu lesen; ist er fehlerhaft, startet die neue Session mit dem bisherigen Szenario
+      let fresh: Scenario | undefined;
+      let problem: string | null = null;
+      try {
+        fresh = loadScenario(opts.scenarioPath);
+      } catch (e) {
+        problem = (e as Error).message;
       }
-      reply(r);
+      // Namensliste des endenden Durchgangs sichern; ein Fehler steht im Log und hält den Reset nicht auf
+      const exported = store.exportNames(session.code, session.roster());
+      if (exported) session.lastExport = exported;
+      hub.reset(a.newCode, fresh);
+      reply(
+        problem
+          ? { ok: false, error: `Neue Session gestartet, aber scenario.json ist fehlerhaft, der bisherige Inhalt bleibt aktiv.\n${problem}` }
+          : { ok: true },
+      );
     }));
   });
 
+  // Gespeichertes Spiel in game_live: weiterlaufen lassen oder sofort auswerten
+  hub.start();
+
   const close = async () => {
-    if (stateTimer) clearTimeout(stateTimer);
-    stateTimer = null;
+    hub.close();
     store.flush(session);
     io.disconnectSockets(true);
     io.engine.close();
     await app.close();
   };
 
-  return { app, io, session, store, close };
+  return { app, io, session, store, hub, close };
 }

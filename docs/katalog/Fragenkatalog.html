@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Mini-Mandat Nordlicht: Fragenkatalog</title>
+<title>Mission Nordlicht: Fragenkatalog</title>
 <style>
 @font-face{font-family:"Open Sans";font-style:normal;font-weight:300 800;font-stretch:75% 100%;
   src:url("../../web/public/design/fonts/open-sans-latin-wdth-normal.woff2") format("woff2");
@@ -23,7 +23,7 @@
 @page{
   size:A4;margin:24mm 15mm 18mm;
   @top-left{content:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2226.34mm%22%20height%3D%2210.58mm%22%20viewBox%3D%220%200%20283.44%20113.84%22%20fill%3D%22%2300338D%22%3E%3Cpath%20d%3D%27M328.14%2C175.54H313.41l2.43-9.74H286.34l-2.43%2C9.74H269.66v-2c.22-1.1.41-2.25.69-3.48%2C2.59-10.5%2C9.49-20.88%2C21.41-20.88%2C4.72%2C0%2C9.41%2C1.8%2C8.77%2C8.33h17.55c.69-3%2C1.85-8.23-1.46-13-3.74-5.18-11.28-7.26-21.05-7.26-7%2C0-17.12%2C1.11-25.91%2C6.85v-53h58.48Zm-34.51%2C14.27a56%2C56%2C0%2C0%2C1-9.83%2C1c-8.43%2C0-14.29-3.92-14.42-13.06h27.24Zm-33.7-48.22%2C0%2C12.1a48.79%2C48.79%2C0%2C0%2C0-7.79%2C16.73%2C33.85%2C33.85%2C0%2C0%2C0-.93%2C5.12h-8.59l7.34-34.85-24.72%2C0-22.13%2C34.88h-1.61V91.13h58.45Zm-32.64%2C34h-8.79L231.8%2C154.6Zm-35.49-34.94H177.16l-10%2C34.94H151.62c7.91-2.92%2C12.72-8.51%2C14.2-16.79%2C1.23-6.44.64-10.68-2-13.85-3.94-4.72-11.83-4.32-18.85-4.32l-11.6%2C0V91.13h58.41Zm-9.36%2C34.94%2C6.16-21.85.22%2C21.85Zm-42.54-8.31h0c-.57%2C0-1.14.08-1.79.08-.85%2C0-1.52%2C0-2.15%2C0l-3.74%2C0%2C1.73-6.4.82-3.18%2C2-7.44c.87%2C0%2C1.72%2C0%2C2.54%2C0h2.9c4.94%2C0%2C8.07.28%2C9.21%2C1.87.87%2C1.19.76%2C3.26-.27%2C6.39-1.76%2C5.41-4%2C8.15-11.19%2C8.7m-16.25-23.53-.92%2C3-8.36%2C27.83-.33%2C1H86.52L84.37%2C171%2C114%2C140.69H95l-23.2%2C25%2C7.52-25H65.23V91.13h58.41ZM267.44%2C88.88v56.81a38.49%2C38.49%2C0%2C0%2C0-5.24%2C5.05V88.88H199.27v51.73h-5.21V88.88H131.12v51.81h-5.21V88.88H63v59L46.92%2C201.47H61l7.09-23.71h2l11.71%2C23.71H99L87.59%2C177.76h25.79l-7.16%2C23.71h15.43l7.06-23.64h3.39v-.07h34.36l-6.81%2C23.64h15.56l6.6-23.64h7L189%2C201.4h13.05l15-23.64h9.81l-5.06%2C23.64H237.1l5-23.64h8.86c-.35%2C7.33%2C1.52%2C14%2C6.38%2C18.47%2C5.94%2C5.46%2C15.05%2C6.5%2C21.8%2C6.5a130.34%2C130.34%2C0%2C0%2C0%2C28.45-3.5l5.31-21.47h17.49V88.88Z%27%20transform%3D%27translate(-46.92%20-88.88)%27%2F%3E%3C%2Fsvg%3E");vertical-align:bottom;padding-bottom:5mm}
-  @bottom-left{content:"Powered by AI Center of Excellence";vertical-align:top;padding-top:5mm;font-family:"Open Sans",Arial,sans-serif;font-size:8pt;color:#666666}
+  @bottom-left{content:"Powered by KPMG AI Center of Excellence";vertical-align:top;padding-top:5mm;font-family:"Open Sans",Arial,sans-serif;font-size:8pt;color:#666666}
   @bottom-right{content:"Seite " counter(page) " von " counter(pages);vertical-align:top;padding-top:5mm;font-family:"Open Sans",Arial,sans-serif;font-size:8pt;color:#666666}
 }
 @page :first{margin-top:15mm;@top-left{content:none}}
@@ -103,13 +103,37 @@ td.null{color:var(--gedaempft);font-weight:400}
 .enden{break-inside:avoid}
 .enden tbody th{width:62mm}
 .enden td:nth-child(2){width:72mm}
+
+/* Medium, Hinweise, Auflösung, Spielregeln: Kästen mit Feldliste */
+.monat{margin-left:2mm;font-size:10pt;font-weight:400;color:var(--gedaempft)}
+.marke.aus{background:var(--minus)}
+.abschalt{margin:0 0 1.5mm;padding:0.5mm 2mm;border-left:3px solid var(--minus);color:var(--minus);font-weight:700}
+.abschalt code{font-weight:700}
+.ist-aus .kasten,.ist-aus .optionen,.ist-aus .situation,.ist-aus .frage{opacity:0.7}
+.kasten{margin:1.5mm 0;break-inside:avoid}
+.kasten-titel{margin:0 0 0.5mm;font-size:9.5pt;font-weight:700}
+.felder{display:grid;grid-template-columns:38mm 1fr;gap:0.6mm 3mm;margin:0;padding:1.6mm 2.5mm;background:var(--zeile);font-size:9.5pt;line-height:1.4}
+.felder dt{font-weight:700}
+.felder dd{margin:0;overflow-wrap:anywhere}
+.felder ul,.felder ol{margin:0;padding-left:4.5mm}
+.platz{font-weight:700;color:var(--purple)}
+.spielart{margin-bottom:1mm}
+.erklaerung{margin:0 0 1.5mm;font-size:9pt;color:var(--gedaempft)}
+.optionen .opt-text{font-size:9pt;color:var(--gedaempft)}
+.uebersicht-ablauf{margin:1.5mm 0 0}
+.schlagzeilen{break-inside:avoid}
+.schlagzeilen tbody th{width:70mm}
+.bilanz{break-inside:avoid}
+.fuss{display:none}
+@media screen{.fuss{display:block;margin:6mm 0 4mm;padding-top:2mm;border-top:1px solid var(--grau);font-size:8pt;color:var(--gedaempft)}}
 </style>
 </head>
 <body>
 <div class="seite">
 <header>
   <img class="logo" src="../../web/public/design/KPMG-Logo-Blau.svg" alt="KPMG">
-  <h1>Mini-Mandat Nordlicht: Fragenkatalog</h1>
+  <h1>Mission Nordlicht: Fragenkatalog</h1>
+  <p class="stand">Mandant: Nordlicht Reisen. Stand: 15.12.2026.</p>
 </header>
 
 <main>
@@ -119,6 +143,8 @@ td.null{color:var(--gedaempft);font-weight:400}
     <li><span class="farbe" style="background:#7213EA" aria-hidden="true"></span><span><b>Publicity</b>, Start 50</span></li>
     <li><span class="farbe" style="background:#0C233C" aria-hidden="true"></span><span><b>Kundenzufriedenheit</b>, Start 50</span></li>
   </ul>
+  <p class="uebersicht-ablauf">Ablauf: Proberunde, Runde 1, Runde 2, Spiel 1, Runde 3, Spiel 2, Runde 4, Runde 5.
+    Gezählt werden 5 Abstimmungsrunden und 2 Spiele, die Proberunde zählt nicht. Abgeschaltet: „Projektende“.</p>
 </section>
 
 
@@ -126,103 +152,278 @@ td.null{color:var(--gedaempft);font-weight:400}
   <h2 id="t-runden">Die Runden im Einzelnen</h2>
 
 <section class="runde" aria-labelledby="runde-0">
-  <h3 id="runde-0">Proberunde: Kick-off <span class="marke">zählt nicht</span></h3>
-  <p class="situation">Die Nordlicht GmbH lädt euch zum Kick-off in ihre Zentrale ein. Das Team des Mandanten wartet schon im Besprechungsraum.</p>
-  <p class="frage">Wie startet ihr?</p>
+  <h3 id="runde-0">Proberunde: Kick-off<span class="marke">zählt nicht</span></h3>
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Medium: Teams-Nachricht</p>
+    <dl class="felder"><dt>Chat</dt><dd>Team Nordlicht</dd><dt>Von</dt><dd>Lena Hartmann (Partnerin)</dd><dt>Nachricht</dt><dd>Guten Morgen zusammen! Morgen um 9 Uhr ist unser Kick-off bei Nordlicht – die ganze Geschäftsführung ist dabei. Wie steigen wir ein?</dd></dl>
+  </div>
+  
+  <p class="frage">Wie starten Sie?</p>
   <table class="optionen">
-    <caption class="sr-only">Optionen der Proberunde und ihre Punkte</caption>
-    <thead><tr><th scope="col">Option</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
+    <caption class="sr-only">Antworten der Proberunde und ihre Punkte</caption>
+    <thead><tr><th scope="col">Antwort</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
     <tbody>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Kaffee &amp; Smalltalk</b></div></th><td class="num null" data-r="0" data-o="A" data-k="U" data-v="0">±0</td><td class="num null" data-r="0" data-o="A" data-k="P" data-v="0">±0</td><td class="num plus" data-r="0" data-o="A" data-k="Z" data-v="5">+5</td></tr>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><b>Direkt ins Thema</b></div></th><td class="num plus" data-r="0" data-o="B" data-k="U" data-v="5">+5</td><td class="num null" data-r="0" data-o="B" data-k="P" data-v="0">±0</td><td class="num null" data-r="0" data-o="B" data-k="Z" data-v="0">±0</td></tr>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>KI-Demo zum Einstieg</b></div></th><td class="num null" data-r="0" data-o="C" data-k="U" data-v="0">±0</td><td class="num plus" data-r="0" data-o="C" data-k="P" data-v="5">+5</td><td class="num null" data-r="0" data-o="C" data-k="Z" data-v="0">±0</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><span><b>Kaffee &amp; Smalltalk</b></span></div></th><td class="num null" data-r="0" data-o="A" data-k="U" data-v="0">±0</td><td class="num null" data-r="0" data-o="A" data-k="P" data-v="0">±0</td><td class="num plus" data-r="0" data-o="A" data-k="Z" data-v="5">+5</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><span><b>Direkt ins Thema</b></span></div></th><td class="num plus" data-r="0" data-o="B" data-k="U" data-v="5">+5</td><td class="num null" data-r="0" data-o="B" data-k="P" data-v="0">±0</td><td class="num null" data-r="0" data-o="B" data-k="Z" data-v="0">±0</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><span><b>KI-Demo zum Einstieg</b></span></div></th><td class="num null" data-r="0" data-o="C" data-k="U" data-v="0">±0</td><td class="num plus" data-r="0" data-o="C" data-k="P" data-v="5">+5</td><td class="num null" data-r="0" data-o="C" data-k="Z" data-v="0">±0</td></tr>
     </tbody>
   </table>
+  
+  
   
 </section>
 
 <section class="runde" aria-labelledby="runde-1">
-  <h3 id="runde-1">Runde 1: Angebot</h3>
-  <p class="situation">Nordlicht will den Kundenservice mit KI modernisieren und erwartet bis Freitag euer Angebot. Die Konkurrenz verspricht schnelle Ergebnisse.</p>
-  <p class="frage">Wie positioniert ihr euch?</p>
+  <h3 id="runde-1">Runde 1: Die Anfrage</h3>
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Medium: Video</p>
+    <dl class="felder"><dt>Person</dt><dd>Freya Lindqvist (CEO)</dd><dt>Gesprochener Text</dt><dd>Guten Tag, liebes Team. Ich mache es kurz: Unsere Konkurrenz redet nur noch über KI. Unsere Kundinnen und Kunden buchen immer öfter online, und mein Vorstand will bis Jahresende sehen, dass Nordlicht mithält. Budget ist da – ein Plan nicht. Und ich möchte nicht in ein Projekt stolpern, das am Ende keiner nutzt. Was empfehlen Sie mir: Womit fangen wir an?</dd><dt>Datei</dt><dd><span class="leer">noch ohne Datei</span></dd><dt>Länge</dt><dd>etwa 28 s</dd><dt>Szene</dt><dd>Freya Lindqvist in ihrem Büro, im Hintergrund ein Polarlicht-Plakat. <span class="leer">(Produktionshinweis, nicht auf dem Beamer)</span></dd></dl>
+  </div>
+  <p class="situation">Nordlicht will mit KI durchstarten und fragt KPMG um Rat.</p>
+  <p class="frage">Was empfehlen Sie Nordlicht?</p>
   <table class="optionen">
-    <caption class="sr-only">Optionen in Runde 1 und ihre Punkte</caption>
-    <thead><tr><th scope="col">Option</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
+    <caption class="sr-only">Antworten in Runde 1 und ihre Punkte</caption>
+    <thead><tr><th scope="col">Antwort</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
     <tbody>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Lösung in 2 Wochen versprechen</b></div></th><td class="num plus" data-r="1" data-o="A" data-k="U" data-v="10">+10</td><td class="num plus" data-r="1" data-o="A" data-k="P" data-v="5">+5</td><td class="num plus" data-r="1" data-o="A" data-k="Z" data-v="5">+5</td></tr>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><b>Ehrlicher Pilot</b></div></th><td class="num plus" data-r="1" data-o="B" data-k="U" data-v="5">+5</td><td class="num null" data-r="1" data-o="B" data-k="P" data-v="0">±0</td><td class="num plus" data-r="1" data-o="B" data-k="Z" data-v="10">+10</td></tr>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>Große Transformation verkaufen</b></div></th><td class="num plus" data-r="1" data-o="C" data-k="U" data-v="15">+15</td><td class="num null" data-r="1" data-o="C" data-k="P" data-v="0">±0</td><td class="num minus" data-r="1" data-o="C" data-k="Z" data-v="-10">−10</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><span><b>Ein Vorzeigeprojekt starten</b></span></div></th><td class="num plus" data-r="1" data-o="A" data-k="U" data-v="10">+10</td><td class="num plus" data-r="1" data-o="A" data-k="P" data-v="10">+10</td><td class="num minus" data-r="1" data-o="A" data-k="Z" data-v="-5">−5</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><span><b>Workshops und Use Cases mit den Mitarbeitenden</b></span></div></th><td class="num plus" data-r="1" data-o="B" data-k="U" data-v="5">+5</td><td class="num null" data-r="1" data-o="B" data-k="P" data-v="0">±0</td><td class="num plus" data-r="1" data-o="B" data-k="Z" data-v="10">+10</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><span><b>Ein fertiges KI-Tool kaufen</b></span></div></th><td class="num plus" data-r="1" data-o="C" data-k="U" data-v="10">+10</td><td class="num plus" data-r="1" data-o="C" data-k="P" data-v="5">+5</td><td class="num minus" data-r="1" data-o="C" data-k="Z" data-v="-10">−10</td></tr>
     </tbody>
   </table>
   
+  
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Auflösung</p>
+    <dl class="felder"><dt>Text</dt><dd>Die CEO war ein KI-Avatar.</dd><dt>Passende Stände am Karrieremarkt</dt><dd>Strategie &amp; Management, Data &amp; AI</dd></dl>
+  </div>
 </section>
 
 <section class="runde" aria-labelledby="runde-2">
-  <h3 id="runde-2">Runde 2: Daten</h3>
-  <p class="situation">Für das Training des Chatbots schickt Nordlicht echte Kundendaten. Die Datensätze sind nicht anonymisiert.</p>
-  <p class="frage">Wie geht ihr mit den Daten um?</p>
+  <h3 id="runde-2">Runde 2: Die Prüfung<span class="monat">März</span></h3>
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Medium: Teams-Nachricht</p>
+    <dl class="felder"><dt>Chat</dt><dd>Team Nordlicht</dd><dt>Von</dt><dd>Lena Hartmann (Partnerin)</dd><dt>Nachricht</dt><dd>Hallo Team, Montag startet die Jahresabschlussprüfung bei Nordlicht. Stand heute: 48.000 Buchungsbelege, zwei Wochen Zeit – und der Finanzvorstand wünscht sich dieses Jahr schneller Ergebnisse. Wie gehen wir vor? Bitte bis heute Abend Rückmeldung 🙏</dd></dl>
+  </div>
+  <p class="situation">Jahresabschlussprüfung bei Nordlicht: Tausende Belege, wenig Zeit.</p>
+  <p class="frage">Wie gehen Sie vor?</p>
   <table class="optionen">
-    <caption class="sr-only">Optionen in Runde 2 und ihre Punkte</caption>
-    <thead><tr><th scope="col">Option</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
+    <caption class="sr-only">Antworten in Runde 2 und ihre Punkte</caption>
+    <thead><tr><th scope="col">Antwort</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
     <tbody>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Trotzdem nutzen, geht schneller</b></div></th><td class="num plus" data-r="2" data-o="A" data-k="U" data-v="5">+5</td><td class="num null" data-r="2" data-o="A" data-k="P" data-v="0">±0</td><td class="num plus" data-r="2" data-o="A" data-k="Z" data-v="5">+5</td></tr>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><b>Erst anonymisieren (+1 Woche)</b></div></th><td class="num minus" data-r="2" data-o="B" data-k="U" data-v="-5">−5</td><td class="num null" data-r="2" data-o="B" data-k="P" data-v="0">±0</td><td class="num null" data-r="2" data-o="B" data-k="Z" data-v="0">±0</td></tr>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>Datenprozess mit Mandant aufbauen</b></div></th><td class="num plus" data-r="2" data-o="C" data-k="U" data-v="10">+10</td><td class="num null" data-r="2" data-o="C" data-k="P" data-v="0">±0</td><td class="num plus" data-r="2" data-o="C" data-k="Z" data-v="10">+10</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><span><b>Stichprobe wie immer</b></span></div></th><td class="num plus" data-r="2" data-o="A" data-k="U" data-v="5">+5</td><td class="num null" data-r="2" data-o="A" data-k="P" data-v="0">±0</td><td class="num null" data-r="2" data-o="A" data-k="Z" data-v="0">±0</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><span><b>KI prüft alle Belege, das Team prüft die Auffälligkeiten</b></span></div></th><td class="num plus" data-r="2" data-o="B" data-k="U" data-v="5">+5</td><td class="num plus" data-r="2" data-o="B" data-k="P" data-v="5">+5</td><td class="num plus" data-r="2" data-o="B" data-k="Z" data-v="5">+5</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><span><b>Überstunden und alles von Hand</b></span></div></th><td class="num minus" data-r="2" data-o="C" data-k="U" data-v="-5">−5</td><td class="num null" data-r="2" data-o="C" data-k="P" data-v="0">±0</td><td class="num plus" data-r="2" data-o="C" data-k="Z" data-v="5">+5</td></tr>
+    </tbody>
+  </table>
+  
+  
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Auflösung</p>
+    <dl class="felder"><dt>Passende Stände am Karrieremarkt</dt><dd>Wirtschaftsprüfung, Accounting &amp; Controlling</dd></dl>
+  </div>
+</section>
+
+<section class="runde ist-spiel" aria-labelledby="runde-101">
+  <h3 id="runde-101">Spiel 1: Belege-Marathon</h3>
+  <p class="spielart">Art: Belege-Marathon (Tippspiel)</p>
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Texte</p>
+    <dl class="felder"><dt>Ankündigung</dt><dd>BELEGE-MARATHON: 48.000 Belege warten! Tippen Sie 20 Sekunden lang so schnell Sie können – gemeinsam schaffen wir <span class="platz">[Ziel]</span> Haken.</dd><dt>Bei Erfolg</dt><dd>Geschafft: <span class="platz">[Anzahl]</span> Haken!</dd><dt>Bei Misserfolg</dt><dd>Knapp verfehlt: <span class="platz">[Anzahl]</span> von <span class="platz">[Ziel]</span> Haken.</dd><dt>Pointe</dt><dd>Die KI-gestützte Analyse hat in derselben Zeit alle 48.000 Belege durchgesehen und 37 Auffälligkeiten markiert. Diese Fälle prüft jetzt Ihr Team.</dd></dl>
+  </div>
+  <p class="erklaerung">[Ziel] und [Anzahl] setzt der Server während des Spiels mit den echten Zahlen ein.</p>
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Regeln</p>
+    <dl class="felder"><dt>Ablauf</dt><dd>Countdown 3 s, danach 20 s lang auf dem Handy tippen.</dd><dt>Ziel</dt><dd>Teilnehmende × 30 Haken, mindestens 30. Beispiel: 360 bei 12, 1.500 bei 50 Teilnehmenden.</dd><dt>Erfolg</dt><dd>Die Summe aller Haken erreicht das Ziel.</dd><dt>Obergrenze</dt><dd>Je Handy zählen höchstens 25 Tipps pro Sekunde, der Rest wird verworfen.</dd></dl>
+  </div>
+  <table class="optionen">
+    <caption class="sr-only">Wirkung von Spiel 1 auf die Kennzahlen</caption>
+    <thead><tr><th scope="col">Wirkung</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
+    <tbody>
+<tr><th scope="row"><b>Erfolg</b></th><td class="num null" data-r="101" data-o="Erfolg" data-k="U" data-v="0">±0</td><td class="num null" data-r="101" data-o="Erfolg" data-k="P" data-v="0">±0</td><td class="num plus" data-r="101" data-o="Erfolg" data-k="Z" data-v="5">+5</td></tr>
+<tr><th scope="row"><b>Misserfolg</b></th><td class="num minus" data-r="101" data-o="Misserfolg" data-k="U" data-v="-5">−5</td><td class="num null" data-r="101" data-o="Misserfolg" data-k="P" data-v="0">±0</td><td class="num null" data-r="101" data-o="Misserfolg" data-k="Z" data-v="0">±0</td></tr>
     </tbody>
   </table>
   
 </section>
 
 <section class="runde" aria-labelledby="runde-3">
-  <h3 id="runde-3">Runde 3: KI-Fehler</h3>
-  <p class="situation">Der Chatbot hat einer Kundin eine falsche Auskunft zu ihrer Garantie gegeben. Bisher weiß nur euer Team davon.</p>
-  <p class="frage">Was tut ihr?</p>
+  <h3 id="runde-3">Runde 3: Die Schlagzeile<span class="monat">Mai</span></h3>
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Medium: Online-Zeitung</p>
+    <dl class="felder"><dt>Zeitung</dt><dd>Wirtschaftsecho, Online-Ausgabe, Rubrik Wirtschaft</dd><dt>Schlagzeile</dt><dd><b>Polarlicht-Reise für 1 Euro: Nordlicht-Chatbot verschenkt Traumurlaub</b></dd><dt>Unterzeile</dt><dd>Ein Kunde überredete den KI-Kundenservice zu 99 Prozent Rabatt – das Video geht viral. Hunderte fordern jetzt denselben Preis.</dd><dt>Antwort des Bots</dt><dd>„Selbstverständlich! Ihr Preis: 1,00 €“</dd><dt>Letzter Satz</dt><dd>Nordlicht Reisen war für eine Stellungnahme zunächst nicht zu erreichen.</dd></dl>
+  </div>
+  <p class="situation">Der KI-Chatbot von Nordlicht verschenkt Rabatte, und die Presse berichtet.</p>
+  <p class="frage">Wie reagiert Nordlicht?</p>
   <table class="optionen">
-    <caption class="sr-only">Optionen in Runde 3 und ihre Punkte</caption>
-    <thead><tr><th scope="col">Option</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
+    <caption class="sr-only">Antworten in Runde 3 und ihre Punkte</caption>
+    <thead><tr><th scope="col">Antwort</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
     <tbody>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Leise beheben</b></div></th><td class="num null" data-r="3" data-o="A" data-k="U" data-v="0">±0</td><td class="num null" data-r="3" data-o="A" data-k="P" data-v="0">±0</td><td class="num null" data-r="3" data-o="A" data-k="Z" data-v="0">±0</td></tr>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><b>Mandanten sofort informieren</b></div></th><td class="num null" data-r="3" data-o="B" data-k="U" data-v="0">±0</td><td class="num null" data-r="3" data-o="B" data-k="P" data-v="0">±0</td><td class="num plus" data-r="3" data-o="B" data-k="Z" data-v="10">+10</td></tr>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>Bot komplett abschalten</b></div></th><td class="num minus" data-r="3" data-o="C" data-k="U" data-v="-5">−5</td><td class="num null" data-r="3" data-o="C" data-k="P" data-v="0">±0</td><td class="num minus" data-r="3" data-o="C" data-k="Z" data-v="-10">−10</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><span><b>Bot abschalten und öffentlich entschuldigen</b></span></div></th><td class="num minus" data-r="3" data-o="A" data-k="U" data-v="-5">−5</td><td class="num plus" data-r="3" data-o="A" data-k="P" data-v="10">+10</td><td class="num plus" data-r="3" data-o="A" data-k="Z" data-v="5">+5</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><span><b>Bot weiterlaufen lassen, aber mit menschlicher Freigabe</b></span></div></th><td class="num plus" data-r="3" data-o="B" data-k="U" data-v="5">+5</td><td class="num plus" data-r="3" data-o="B" data-k="P" data-v="5">+5</td><td class="num plus" data-r="3" data-o="B" data-k="Z" data-v="5">+5</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><span><b>Schweigen und aussitzen</b></span></div></th><td class="num null" data-r="3" data-o="C" data-k="U" data-v="0">±0</td><td class="num minus" data-r="3" data-o="C" data-k="P" data-v="-10">−10</td><td class="num minus" data-r="3" data-o="C" data-k="Z" data-v="-10">−10</td></tr>
     </tbody>
   </table>
   
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Rollenhinweise auf den Handys</p>
+    <dl class="felder"><dt>Gruppe 1: Recht</dt><dd>Wir müssen prüfen, ob die Zusagen des Bots eingehalten werden müssen.</dd><dt>Gruppe 2: IT</dt><dd>Der Bot lässt sich so einstellen, dass Rabatte nur nach menschlicher Freigabe rausgehen.</dd><dt>Gruppe 3: Kommunikation</dt><dd>Die Presse wartet auf ein Statement.</dd></dl>
+  </div>
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Auflösung</p>
+    <dl class="felder"><dt>Text</dt><dd>Wie viel darf KI allein entscheiden?</dd><dt>Passende Stände am Karrieremarkt</dt><dd>Governance &amp; Risk, Rechtsberatung</dd><dt>Hinweis</dt><dd>Bezug zur Autonomie-Skala aus dem TAB. <span class="leer">(sieht nur die Moderation)</span></dd></dl>
+  </div>
+</section>
+
+<section class="runde ist-spiel" aria-labelledby="runde-102">
+  <h3 id="runde-102">Spiel 2: Phishing-Welle<span class="monat">Juni</span></h3>
+  <p class="spielart">Art: Phishing-Welle (Fenster wegtippen)</p>
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Texte</p>
+    <dl class="felder"><dt>Überschrift</dt><dd>ACHTUNG: Nordlicht wird angegriffen!</dd><dt>Ankündigung</dt><dd>⚠️ SICHERHEITSALARM: Nordlicht Reisen wird mit Phishing-Nachrichten überflutet! Schließen Sie jedes rote Fenster – aber lassen Sie die grüne Nachricht Ihres Mandanten stehen!</dd><dt>Regel</dt><dd>Schließen Sie jedes rote Warnfenster so schnell wie möglich – aber lassen Sie die grüne Nachricht Ihres Mandanten stehen!</dd><dt>Bei Erfolg</dt><dd>Schild gehalten! Nur <span class="platz">[Anzahl]</span> Angriffe sind durchgekommen.</dd><dt>Bei Misserfolg</dt><dd>Schild gebrochen: <span class="platz">[Anzahl]</span> Angriffe sind durchgekommen.</dd><dt>Pointe</dt><dd>KI-gestützte Filter fangen viele Angriffe ab, aber ob etwas echt ist, muss oft ein Mensch beurteilen.</dd></dl>
+  </div>
+  <p class="erklaerung">[Ziel] und [Anzahl] setzt der Server während des Spiels mit den echten Zahlen ein.</p>
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Regeln</p>
+    <dl class="felder"><dt>Ablauf</dt><dd>Countdown 3 s. Danach zeigt jedes Handy 12 Fenster nacheinander, 10 rote und 2 grüne in zufälliger Reihenfolge, mit Pausen von 0,4 bis 1,5 s.</dd><dt>Rote Fenster</dt><dd>Ein Tipp schließt das Fenster. Nach 3 s ohne Tipp verschwindet es und gilt als durchgekommen.</dd><dt>Grüne Fenster</dt><dd>Verschwinden nach 1,5 s von selbst. Wer sie wegtippt, bekommt 1 s Strafzeit.</dd><dt>Schild</dt><dd>Hält, wenn das Team mindestens 80 % aller roten Fenster schließt (Teilnehmende × 10). Beispiel: 96 von 120 bei 12, 400 von 500 bei 50 Teilnehmenden.</dd><dt>Höchstdauer</dt><dd>60 s, danach wird ausgewertet.</dd><dt>Rangliste</dt><dd>Die drei schnellsten vollständigen Läufe. Läufe mit einer mittleren Reaktionszeit unter 150 ms kommen nicht in die Rangliste.</dd><dt>Rote Texte</dt><dd><ol><li>Ihr Passwort läuft heute ab! Jetzt erneuern</li><li>Rechnung_final_FINAL.exe öffnen</li><li>Glückwunsch, Sie haben gewonnen!</li><li>Ihr Postfach ist voll – hier klicken</li><li>Paket konnte nicht zugestellt werden</li><li>Ihr Konto wurde gesperrt</li><li>Neue Sprachnachricht: anhoeren.html</li><li>IT-Support: Bitte bestätigen Sie Ihre Anmeldedaten</li><li>Gratis-Upgrade für alle Mitarbeitenden!</li><li>CEO: Bitte sofort überweisen – streng vertraulich</li></ol></dd><dt>Grüne Texte</dt><dd><ol><li>Nordlicht Reisen: Danke für das Update gestern! – Freya</li><li>Nordlicht Reisen: Termin morgen 10 Uhr passt.</li></ol></dd></dl>
+  </div>
+  <table class="optionen">
+    <caption class="sr-only">Wirkung von Spiel 2 auf die Kennzahlen</caption>
+    <thead><tr><th scope="col">Wirkung</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
+    <tbody>
+<tr><th scope="row"><b>Erfolg</b></th><td class="num null" data-r="102" data-o="Erfolg" data-k="U" data-v="0">±0</td><td class="num plus" data-r="102" data-o="Erfolg" data-k="P" data-v="5">+5</td><td class="num plus" data-r="102" data-o="Erfolg" data-k="Z" data-v="5">+5</td></tr>
+<tr><th scope="row"><b>Misserfolg</b></th><td class="num null" data-r="102" data-o="Misserfolg" data-k="U" data-v="0">±0</td><td class="num minus" data-r="102" data-o="Misserfolg" data-k="P" data-v="-5">−5</td><td class="num minus" data-r="102" data-o="Misserfolg" data-k="Z" data-v="-5">−5</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Zum Spiel</p>
+    <dl class="felder"><dt>Passende Stände am Karrieremarkt</dt><dd>IT-Beratung, Governance &amp; Risk</dd><dt>Hinweis</dt><dd>Start ohne Ankündigung, während R3 noch aufgelöst wird. Überleitung: „… da klingelt das Telefon.“ <span class="leer">(sieht nur die Moderation)</span></dd></dl>
+  </div>
 </section>
 
 <section class="runde" aria-labelledby="runde-4">
-  <h3 id="runde-4">Runde 4: Presse</h3>
-  <p class="situation">Die Lokalzeitung hat vom KI-Projekt bei Nordlicht gehört und will darüber berichten. Die Redaktion fragt bei euch an.</p>
-  <p class="frage">Wie reagiert ihr?</p>
+  <h3 id="runde-4">Runde 4: Der Anruf<span class="monat">Juli</span></h3>
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Medium: Anruf (Audio)</p>
+    <dl class="felder"><dt>Vorher eingeblendet</dt><dd>Sie sind für die Prüfung vor Ort bei Nordlicht. Der Leiter der Buchhaltung stellt einen Anruf auf laut.</dd><dt>Anrufer-Anzeige</dt><dd>Eingehender Anruf: Henrik Dahl, CFO</dd><dt>Gesprochener Text</dt><dd>Hallo, hier ist Henrik. Hören Sie, ich habe nicht viel Zeit – ich sitze in Oslo in Vertragsverhandlungen. Wir übernehmen einen Partner, das ist streng vertraulich, nicht einmal Freya weiß schon Bescheid. Ich brauche bis zwölf Uhr eine Überweisung über 480.000 Euro an die Notarkanzlei. Die Kontodaten kommen gleich per Mail. Bitte sprechen Sie mit niemandem darüber – ich verlasse mich auf Sie. Danke!</dd><dt>Danach eingeblendet</dt><dd>Der Leiter der Buchhaltung fragt: „Das klang dringend. Was soll ich tun?“</dd><dt>Datei</dt><dd><span class="leer">noch ohne Datei</span></dd><dt>Länge</dt><dd>etwa 30 s</dd><dt>Szene</dt><dd>Klingeln, im Hintergrund leises Flughafenrauschen. Die Stimme klingt ganz dezent metallisch, als Hinweis für Aufmerksame. <span class="leer">(Produktionshinweis, nicht auf dem Beamer)</span></dd></dl>
+  </div>
+  <p class="situation">Ein Anruf, angeblich vom CFO: Er verlangt eine dringende, streng vertrauliche Überweisung.</p>
+  <p class="frage">Was raten Sie der Buchhaltung?</p>
   <table class="optionen">
-    <caption class="sr-only">Optionen in Runde 4 und ihre Punkte</caption>
-    <thead><tr><th scope="col">Option</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
+    <caption class="sr-only">Antworten in Runde 4 und ihre Punkte</caption>
+    <thead><tr><th scope="col">Antwort</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
     <tbody>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Interview, KPMG im Fokus</b></div></th><td class="num null" data-r="4" data-o="A" data-k="U" data-v="0">±0</td><td class="num plus" data-r="4" data-o="A" data-k="P" data-v="10">+10</td><td class="num minus" data-r="4" data-o="A" data-k="Z" data-v="-10">−10</td></tr>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><b>Mandant im Rampenlicht</b></div></th><td class="num null" data-r="4" data-o="B" data-k="U" data-v="0">±0</td><td class="num plus" data-r="4" data-o="B" data-k="P" data-v="10">+10</td><td class="num plus" data-r="4" data-o="B" data-k="Z" data-v="10">+10</td></tr>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>Kein Kommentar</b></div></th><td class="num null" data-r="4" data-o="C" data-k="U" data-v="0">±0</td><td class="num minus" data-r="4" data-o="C" data-k="P" data-v="-5">−5</td><td class="num null" data-r="4" data-o="C" data-k="Z" data-v="0">±0</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><span><b>Überweisen</b></span></div></th><td class="num minus" data-r="4" data-o="A" data-k="U" data-v="-10">−10</td><td class="num minus" data-r="4" data-o="A" data-k="P" data-v="-10">−10</td><td class="num minus" data-r="4" data-o="A" data-k="Z" data-v="-10">−10</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><span><b>Über die bekannte Nummer zurückrufen und eine zweite Person freigeben lassen (Vier-Augen-Prinzip)</b></span></div></th><td class="num null" data-r="4" data-o="B" data-k="U" data-v="0">±0</td><td class="num plus" data-r="4" data-o="B" data-k="P" data-v="5">+5</td><td class="num plus" data-r="4" data-o="B" data-k="Z" data-v="5">+5</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><span><b>Zahlung stoppen und die IT-Sicherheit informieren</b></span></div></th><td class="num minus" data-r="4" data-o="C" data-k="U" data-v="-5">−5</td><td class="num plus" data-r="4" data-o="C" data-k="P" data-v="5">+5</td><td class="num plus" data-r="4" data-o="C" data-k="Z" data-v="5">+5</td></tr>
     </tbody>
   </table>
   
+  
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Auflösung</p>
+    <dl class="felder"><dt>Text</dt><dd>Henrik Dahl saß zur selben Zeit im Büro nebenan. Die Stimme war KI-generiert.</dd><dt>Warnsignale</dt><dd><ul><li>Zeitdruck</li><li>Geheimhaltung</li><li>ungewöhnlicher Zahlungsweg</li></ul></dd><dt>Passende Stände am Karrieremarkt</dt><dd>IT-Beratung, Governance &amp; Risk</dd></dl>
+  </div>
 </section>
 
-<section class="runde" aria-labelledby="runde-5">
-  <h3 id="runde-5">Runde 5: Abschluss</h3>
-  <p class="situation">Der Chatbot läuft und die vier Wochen sind fast vorbei. Nordlicht fragt, wie es weitergehen soll.</p>
-  <p class="frage">Was schlagt ihr vor?</p>
+<section class="runde ist-aus" aria-labelledby="runde-5">
+  <h3 id="runde-5">Runde: Projektende<span class="marke aus">abgeschaltet</span></h3><p class="abschalt">Abgeschaltet und nicht mitgezählt (zum Einschalten in scenario.json <code>"enabled": true</code> setzen).</p>
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Medium: Lagebild mit Zahlen, Zitaten und Nachricht</p>
+    <dl class="felder"><dt>Kopfzeile</dt><dd><b>Sechs Monate nach dem Start: KI-Assistent bei Nordlicht</b></dd><dt>Zahlen</dt><dd><b>2.000</b> Lizenzen, <b>180</b> aktiv genutzt</dd><dt>Stimmen aus der Befragung der Mitarbeitenden</dt><dd><ul><li>Ich weiß nicht, wofür ich das im Alltag nutzen soll.</li><li>Ich habe Sorge, dass ich etwas falsch mache.</li><li>Keine Zeit, mich einzuarbeiten – die Buchungen laufen ja weiter.</li></ul></dd><dt>Nachricht</dt><dd>Freya Lindqvist (CEO): Unser Projekt endet nächsten Monat. Wie geht es weiter?</dd></dl>
+  </div>
+  <p class="situation">Die KI-Tools sind eingeführt, aber die Mitarbeitenden nutzen sie kaum.</p>
+  <p class="frage">Was schlagen Sie vor?</p>
   <table class="optionen">
-    <caption class="sr-only">Optionen in Runde 5 und ihre Punkte</caption>
-    <thead><tr><th scope="col">Option</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
+    <caption class="sr-only">Antworten in Runde und ihre Punkte</caption>
+    <thead><tr><th scope="col">Antwort</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
     <tbody>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><b>Sofort Upselling</b></div></th><td class="num plus" data-r="5" data-o="A" data-k="U" data-v="15">+15</td><td class="num null" data-r="5" data-o="A" data-k="P" data-v="0">±0</td><td class="num minus" data-r="5" data-o="A" data-k="Z" data-v="-10">−10</td></tr>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><b>Mitarbeitende schulen</b></div></th><td class="num plus" data-r="5" data-o="B" data-k="U" data-v="10">+10</td><td class="num plus" data-r="5" data-o="B" data-k="P" data-v="5">+5</td><td class="num plus" data-r="5" data-o="B" data-k="Z" data-v="15">+15</td></tr>
-<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><b>Übergabe und Ende</b></div></th><td class="num null" data-r="5" data-o="C" data-k="U" data-v="0">±0</td><td class="num null" data-r="5" data-o="C" data-k="P" data-v="0">±0</td><td class="num plus" data-r="5" data-o="C" data-k="Z" data-v="5">+5</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><span><b>Sofort Upselling</b></span></div></th><td class="num plus" data-r="5" data-o="A" data-k="U" data-v="10">+10</td><td class="num null" data-r="5" data-o="A" data-k="P" data-v="0">±0</td><td class="num minus" data-r="5" data-o="A" data-k="Z" data-v="-5">−5</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><span><b>Mitarbeitende schulen</b></span></div></th><td class="num plus" data-r="5" data-o="B" data-k="U" data-v="5">+5</td><td class="num plus" data-r="5" data-o="B" data-k="P" data-v="5">+5</td><td class="num plus" data-r="5" data-o="B" data-k="Z" data-v="10">+10</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><span><b>Übergabe und Ende</b></span></div></th><td class="num null" data-r="5" data-o="C" data-k="U" data-v="0">±0</td><td class="num null" data-r="5" data-o="C" data-k="P" data-v="0">±0</td><td class="num minus" data-r="5" data-o="C" data-k="Z" data-v="-5">−5</td></tr>
     </tbody>
   </table>
   
+  
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Auflösung</p>
+    <dl class="felder"><dt>Passende Stände am Karrieremarkt</dt><dd>Organisations- &amp; Prozessberatung</dd></dl>
+  </div>
 </section>
+
+<section class="runde" aria-labelledby="runde-6">
+  <h3 id="runde-6">Runde 5: Die Übernahme<span class="monat">Dezember</span></h3>
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Medium: Video</p>
+    <dl class="felder"><dt>Person</dt><dd>Freya Lindqvist (CEO)</dd><dt>Eilmeldung</dt><dd>EILMELDUNG: Wettbewerber bietet für KI-Start-up Fjordly</dd><dt>Gesprochener Text</dt><dd>Liebes KPMG-Team, ich habe eine einmalige Chance auf dem Tisch: ein junges KI-Start-up aus Berlin. Seine Software plant Reisen im Chat – in über 30 Sprachen, rund um die Uhr. Genau das, was unserem Kundenservice fehlt. Das Problem: Ein Wettbewerber hat auch ein Angebot abgegeben, und die Gründer wollen bis Donnerstag eine Antwort. Mein Bauch sagt: kaufen. Was sagt KPMG?</dd><dt>Datei</dt><dd><span class="leer">noch ohne Datei</span></dd><dt>Länge</dt><dd>etwa 28 s</dd></dl>
+  </div>
+  <p class="situation">Nordlicht will das KI-Start-up Fjordly kaufen. Ein Wettbewerber ist auch interessiert, und die Gründer wollen in 48 Stunden eine Antwort.</p>
+  <p class="frage">Wie beraten Sie Nordlicht?</p>
+  <table class="optionen">
+    <caption class="sr-only">Antworten in Runde 5 und ihre Punkte</caption>
+    <thead><tr><th scope="col">Antwort</th><th scope="col" class="num"><span class="farbe" style="background:#1E49E2" aria-hidden="true"></span>Umsatz</th><th scope="col" class="num"><span class="farbe" style="background:#7213EA" aria-hidden="true"></span>Publicity</th><th scope="col" class="num"><span class="farbe" style="background:#0C233C" aria-hidden="true"></span>Kunden&shy;zufriedenheit</th></tr></thead>
+    <tbody>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">A</span><span><b>Sofort kaufen, bevor die Konkurrenz zuschlägt</b></span></div></th><td class="num plus" data-r="6" data-o="A" data-k="U" data-v="10">+10</td><td class="num minus" data-r="6" data-o="A" data-k="P" data-v="-5">−5</td><td class="num minus" data-r="6" data-o="A" data-k="Z" data-v="-5">−5</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">B</span><span><b>Kurz, aber gründlich prüfen: KI sortiert die Unterlagen vor, Fachleute für Finanzen, Steuern und Recht bewerten sie</b></span></div></th><td class="num plus" data-r="6" data-o="B" data-k="U" data-v="5">+5</td><td class="num plus" data-r="6" data-o="B" data-k="P" data-v="10">+10</td><td class="num plus" data-r="6" data-o="B" data-k="Z" data-v="5">+5</td></tr>
+<tr class=""><th scope="row"><div class="opt"><span class="buchstabe">C</span><span><b>Nicht kaufen, sondern erst kooperieren und die Software lizenzieren</b></span></div></th><td class="num plus" data-r="6" data-o="C" data-k="U" data-v="5">+5</td><td class="num null" data-r="6" data-o="C" data-k="P" data-v="0">±0</td><td class="num plus" data-r="6" data-o="C" data-k="Z" data-v="5">+5</td></tr>
+    </tbody>
+  </table>
+  
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Rollenhinweise auf den Handys</p>
+    <dl class="felder"><dt>Gruppe 1: Transaktion</dt><dd>Der Kaufpreis beruht auf sehr optimistischen Umsatzplänen.</dd><dt>Gruppe 2: Steuern</dt><dd>Wie der Kauf aufgesetzt wird, entscheidet mit darüber, wie viel Steuern anfallen – das braucht Zeit zur Prüfung.</dd><dt>Gruppe 3: Recht</dt><dd>Unklar ist, ob das Start-up seine Trainingsdaten überhaupt nutzen darf.</dd></dl>
+  </div>
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Auflösung</p>
+    <dl class="felder"><dt>Text</dt><dd>Vor einem Unternehmenskauf prüfen Teams systematisch Finanzen, Steuern und Recht (Due Diligence). KI kann die Unterlagen vorsortieren, Bewertung und Empfehlung bleiben bei Menschen.</dd><dt>Passende Stände am Karrieremarkt</dt><dd>Transaktionsberatung, Steuerberatung, Rechtsberatung</dd></dl>
+  </div>
+</section>
+</section>
+
+<section class="runden-start" aria-labelledby="t-bilanz">
+  <h2 id="t-bilanz">Bilanz</h2>
+  <div class="bilanz">
+  
+  <h3 class="klein">Schlagzeile der Bilanz (Wirtschaftsecho)</h3>
+  <table class="optionen schlagzeilen">
+    <caption class="sr-only">Schlagzeile je stärkster Kennzahl</caption>
+    <thead><tr><th scope="col">Fall</th><th scope="col">Schlagzeile</th></tr></thead>
+    <tbody>
+<tr><th scope="row">Schlagzeile, wenn Umsatz am stärksten ist</th><td>Nordlicht Reisen auf Rekordkurs – KI treibt den Umsatz</td></tr>
+<tr><th scope="row">Schlagzeile, wenn Publicity am stärksten ist</th><td>Vorbild der Branche: Wie Nordlicht KI verantwortungsvoll einsetzt</td></tr>
+<tr><th scope="row">Schlagzeile, wenn Kundenzufriedenheit am stärksten ist</th><td>Kundinnen und Kunden lieben Nordlicht – Service mit KI und Herz</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="kasten ">
+    <p class="kasten-titel">Abschluss: Video</p>
+    <dl class="felder"><dt>Person</dt><dd>Lena Hartmann (Partnerin)</dd><dt>Gesprochener Text</dt><dd>Ein Jahr Nordlicht – und was für eins! Sie haben eine Prüfung gemeistert, eine Krise gelöst, einen Angriff abgewehrt und eine Übernahme begleitet. Genau so sieht unser Alltag bei KPMG aus: viele Fachbereiche, ein Team – und KI als Werkzeug, bei dem am Ende Menschen entscheiden. Lernen Sie die Menschen dahinter kennen: an unseren Ständen auf dem Karrieremarkt. Vielen Dank!</dd><dt>Datei</dt><dd><span class="leer">noch ohne Datei</span></dd><dt>Länge</dt><dd>etwa 28 s</dd></dl>
+  </div>
+  </div>
+  
 </section>
 
 </main>
+<footer class="fuss">Powered by KPMG AI Center of Excellence</footer>
 </div>
 </body>
 </html>

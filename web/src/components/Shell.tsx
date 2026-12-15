@@ -26,7 +26,7 @@ function Frame({ right, mitte, children, className }: Omit<ShellProps, 'variant'
       {/* Klein und durch eine dünne Linie über die Inhaltsbreite vom Rest getrennt */}
       <footer className="shell-fuss">
         <p className="shell-fuss-text">
-          Powered by <strong>AI Center of Excellence</strong>
+          Powered by <strong>KPMG AI Center of Excellence</strong>
         </p>
       </footer>
     </>

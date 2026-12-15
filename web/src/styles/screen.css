@@ -28,6 +28,8 @@
 .scr-rundenmarke { display: inline-flex; align-items: center; gap: 20px; white-space: nowrap; }
 .scr-rundenmarke-text { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 52px; line-height: 1; color: var(--text); }
 .scr-rundenmarke .scr-badge { color: var(--beschriftung); }
+/* Monat der Geschichte hinter der Rundenangabe, durch einen feinen Strich getrennt */
+.scr-monat { padding-left: 20px; border-left: 2px solid var(--linie-mittel); font-size: 40px; font-weight: 600; line-height: 1; color: var(--beschriftung); }
 
 /* ---------- Ecke oben rechts: klein und zurückgenommen ---------- */
 .scr-ecke { height: 112px; display: flex; align-items: center; gap: 24px; }
@@ -85,6 +87,16 @@
 .scr-frage-kopf { display: flex; flex-direction: column; gap: calc(12px * var(--fit)); }
 .scr-frage-titel { max-width: 30em; font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: max(44px, calc(84px * var(--fit))); line-height: 1.05; color: var(--text); }
 
+/* Rollenhinweise: eine Zeile in intro und voting, wenn die Handys Hinweise zeigen */
+.scr-hinweiszeile {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 16px; margin-top: calc(8px * var(--fit));
+  padding: calc(10px * var(--fit)) 24px calc(10px * var(--fit)) 18px; border-radius: var(--r-s);
+  background: var(--info-bg); box-shadow: inset 0 0 0 1px var(--linie-fein);
+  font-size: max(28px, calc(34px * var(--fit))); font-weight: 600; line-height: 1.25; color: var(--beschriftung);
+}
+.scr-hinweiszeile-icon { flex: none; width: 1.15em; height: 1.15em; color: var(--hervorhebung); }
+.scr-szenario .scr-hinweiszeile { margin-top: calc(20px * var(--fit)); }
+
 /* Optionen als gleich hohe Karten in einem festen Raster:
    Buchstabe in einer Kachel | Text, darunter der Balken | Anteil rechtsbündig in einer Spalte */
 .scr-optionen .vb { display: grid; grid-auto-rows: 1fr; gap: var(--vb-gap); }
@@ -128,23 +140,104 @@
 .scr-chart { position: relative; min-width: 0; min-height: 0; }
 .scr-chart-innen { position: absolute; inset: 0; }
 
-/* ---------- final ---------- */
-.scr-final { display: flex; flex-direction: column; gap: 32px; }
-.scr-final-kopf { flex: none; display: flex; flex-direction: column; gap: 12px; }
-.scr-ende-titel { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 68px; line-height: 1.05; }
-.scr-ende-text { font-size: 38px; line-height: 1.35; color: var(--text2); }
-.scr-final-mitte { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 780px; grid-template-rows: minmax(0, 1fr); gap: 48px; }
-.scr-final-rechts { min-height: 0; display: flex; flex-direction: column; justify-content: center; padding-left: 40px; border-left: 1px solid var(--linie-fein); }
+/* ---------- resolution ----------
+   Marke „Auflösung“ und Rundentitel, groß der Text, darunter Stichpunkte als Karten,
+   unten die Stände als flächige Marken. Nur Stände: Titel und Stände tragen die Folie allein. */
+.scr-aufloesung { max-width: 1640px; gap: calc(36px * var(--fit)); }
+.scr-aufloesung-kopf { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 28px; }
+.scr-aufloesung-marke {
+  display: inline-flex; align-items: center; min-height: 56px; padding: 4px 22px; border-radius: var(--r-s);
+  background: var(--hervorhebung); color: var(--navy); font-size: 32px; font-weight: 700; line-height: 1.1;
+}
+.scr-aufloesung-runde { font-size: 34px; font-weight: 600; line-height: 1.25; color: var(--beschriftung); }
+.scr-aufloesung-text, .scr-aufloesung-titel {
+  max-width: 24em; font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht);
+  font-size: max(46px, calc(80px * var(--fit))); line-height: 1.08; color: var(--text);
+}
+.scr-aufloesung-titel { font-size: max(56px, calc(104px * var(--fit))); }
+.scr-punkte { display: flex; flex-direction: column; gap: calc(16px * var(--fit)); }
+.scr-punkte-titel { font-size: max(28px, calc(34px * var(--fit))); font-weight: 600; line-height: 1.25; color: var(--beschriftung); }
+.scr-punkte-liste { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: calc(20px * var(--fit)); }
+.scr-punkt {
+  display: flex; align-items: center; gap: 22px; padding: calc(24px * var(--fit)) 30px; border-radius: var(--r-s);
+  background: var(--flaeche); box-shadow: inset 0 0 0 1px var(--linie-fein);
+  font-size: max(30px, calc(44px * var(--fit))); font-weight: 600; line-height: 1.2; color: var(--text);
+}
+.scr-punkt-nr {
+  flex: none; width: 1.5em; height: 1.5em; display: grid; place-items: center; border-radius: 50%;
+  background: var(--hervorhebung); color: var(--navy); font-size: .72em; font-weight: 700; line-height: 1;
+}
+.scr-staende { display: flex; flex-direction: column; gap: calc(18px * var(--fit)); margin-top: calc(8px * var(--fit)); padding-top: calc(32px * var(--fit)); border-top: 1px solid var(--linie-fein); }
+.scr-staende-titel { font-size: max(28px, calc(34px * var(--fit))); font-weight: 600; line-height: 1.25; color: var(--beschriftung); }
+.scr-staende-liste { list-style: none; display: flex; flex-wrap: wrap; gap: calc(18px * var(--fit)) calc(20px * var(--fit)); }
+.scr-stand {
+  display: inline-flex; align-items: center; min-height: max(64px, calc(84px * var(--fit))); padding: 6px 32px; border-radius: var(--r-s);
+  background: var(--aktion); color: var(--weiss); font-size: max(30px, calc(42px * var(--fit))); font-weight: 700; line-height: 1.15;
+}
+.nur-staende { gap: calc(44px * var(--fit)); }
+.nur-staende .scr-staende { margin-top: 0; padding-top: 0; border-top: 0; gap: calc(24px * var(--fit)); }
+.nur-staende .scr-staende-titel { font-size: max(32px, calc(44px * var(--fit))); color: var(--text2); }
+.nur-staende .scr-stand { min-height: max(80px, calc(112px * var(--fit))); padding: 8px 44px; font-size: max(36px, calc(56px * var(--fit))); }
 
-/* Eure Abstimmungen: eine Zeile pro gewerteter Runde mit der Verteilung (ShareRows, Maße in app.css) */
+/* ---------- final ---------- */
+.scr-final {
+  display: grid; grid-template-columns: minmax(0, 1fr) 700px; grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "oben rechts" "chart rechts" "stand rechts"; column-gap: 48px; row-gap: 24px;
+}
+/* Oben links die Schlagzeile (bzw. das Ende aus älteren Szenarien) */
+.scr-final-oben { grid-area: oben; min-width: 0; display: flex; flex-direction: column; }
+.scr-final-kopf { flex: none; display: flex; flex-direction: column; gap: 12px; }
+.scr-ende-titel { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 60px; line-height: 1.05; }
+.scr-ende-text { font-size: 34px; line-height: 1.35; color: var(--text2); }
+.scr-final-mitte { display: contents; }
+.scr-chart-final { grid-area: chart; }
+/* Rechts: Siegerehrung, darunter Ihre Abstimmungen */
+.scr-final-rechts { grid-area: rechts; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 32px; padding-left: 40px; border-left: 1px solid var(--linie-fein); }
+
+/* Schlagzeile wie eine Zeitungsseite (Zeitungskopf aus screen-media.css) */
+.scr-zeitung { display: flex; flex-direction: column; gap: 12px; padding: 18px 36px 26px; border-radius: var(--r-s); background: var(--md-papier); color: var(--md-tinte); }
+.scr-zeitung-titel { font-family: var(--md-serif); font-size: 50px; font-weight: 700; line-height: 1.12; letter-spacing: -.005em; }
+.scr-zeitung-unter { font-size: 30px; line-height: 1.3; color: var(--md-tinte-2); }
+
+/* Siegerehrung: je Spiel eine Karte, Platz 1 groß, Plätze 2 und 3 klein daneben */
+.scr-sieger { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.scr-sieger-liste { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.scr-sieger-spiel { display: flex; flex-direction: column; gap: 6px; padding: 12px 24px 14px; border-radius: var(--r-s); background: var(--flaeche); box-shadow: inset 0 0 0 1px var(--linie-fein); }
+.scr-sieger-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: 28px; line-height: 1.3; }
+.scr-sieger-titel { font-weight: 700; color: var(--text); }
+.scr-sieger-erfolg { flex: none; font-weight: 600; }
+.scr-sieger-erfolg.ist-ja { color: var(--richtig); }
+.scr-sieger-erfolg.ist-nein { color: var(--falsch); }
+.scr-sieger-zeile { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.scr-sieger-erster { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.scr-sieger-person { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; column-gap: 14px; }
+.scr-sieger-platz { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: var(--besonders); color: var(--weiss); font-size: 30px; font-weight: 700; line-height: 1; }
+.scr-sieger-name { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-size: 56px; line-height: 1.05; color: var(--text); }
+.scr-sieger-nr { font-size: 28px; color: var(--text3); }
+.scr-sieger-wert { padding-left: 66px; font-size: 34px; font-weight: 700; line-height: 1.2; color: var(--beschriftung); white-space: nowrap; }
+.scr-sieger-weitere { flex: none; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: 28px; line-height: 1.3; color: var(--text2); text-align: right; white-space: nowrap; }
+.scr-sieger-rang { font-weight: 700; color: var(--text3); }
+.scr-sieger-wert-klein { color: var(--text3); }
+.scr-sieger-leer { font-size: 30px; color: var(--text3); }
+
+/* Endstand: drei Kacheln unter dem Diagramm, Name oben, Wert und Veränderung darunter */
+.scr-endstand { grid-area: stand; display: flex; align-items: center; gap: 40px; padding-top: 18px; border-top: 1px solid var(--linie-fein); }
+.scr-endstand-titel { display: flex; flex-direction: column; font-size: 28px; font-weight: 600; line-height: 1.25; color: var(--beschriftung); }
+.scr-endstand-titel span { font-weight: 400; color: var(--text3); }
+.scr-endstand-liste { list-style: none; display: flex; gap: 44px; }
+.scr-endstand-kpi { display: flex; flex-direction: column; gap: 2px; }
+.scr-endstand-zahlen { display: flex; align-items: baseline; gap: 14px; padding-left: 22px; }
+.scr-endstand-name { display: flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 600; line-height: 1.25; color: var(--text2); }
+.scr-endstand-name .scr-marke { height: 26px; }
+.scr-endstand-wert { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-variant-numeric: tabular-nums; font-size: 56px; font-weight: 700; line-height: 1.05; }
+.scr-endstand-delta { font-size: 32px; font-weight: 700; }
+
+/* Ihre Abstimmungen: eine Zeile pro gewerteter Runde mit der Verteilung (ShareRows, Maße in app.css) */
 .scr-abstimmungen { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 
-/* Endstand als Leiste unter Diagramm und Liste, größer als die Leiste der anderen Phasen */
-.scr-leiste-ende { gap: 56px; padding-top: 24px; }
-.scr-leiste-ende .scr-leiste-titel { font-size: 30px; }
-.scr-leiste-ende .scr-leiste-name { font-size: 32px; }
-.scr-leiste-ende .scr-leiste-wert { font-size: 52px; }
-.scr-leiste-ende .scr-leiste-delta { font-size: 36px; }
+/* In der Bilanz enger, damit fünf Runden neben Diagramm und Siegerehrung passen */
+.scr-final .vz-screen { --vz-runde: 132px; --vz-ltr: 44px; --vz-gap: 16px; --vz-hoehe: 62px; font-size: 36px; }
+.scr-final .vz-screen .vz-runde { font-size: 28px; }
 
 /* ---------- Ohne Zustand ---------- */
 .scr-warten { margin: auto; text-align: center; display: flex; flex-direction: column; gap: 20px; }
@@ -169,7 +262,8 @@
 
   /* Gestaffelt: --i ist die Position in der Folge */
   .scr-szenario > *, .scr-frage-kopf, .scr-optionen .vb-zeile, .scr-ergebnis > :not(.scr-optionen), .scr-verlauf,
-  .scr-final-kopf, .scr-final-mitte > *, .scr-leiste-ende {
+  .scr-final-oben, .scr-chart-final, .scr-final-rechts, .scr-endstand,
+  .scr-aufloesung > *, .scr-punkt, .scr-stand, .scr-hinweiszeile {
     animation: ux-block var(--ux-ein) var(--ease-weich) both;
     animation-delay: calc(var(--i, 0) * var(--ux-staffel));
   }
@@ -187,10 +281,24 @@
   .scr-optionen .vb-zeile:nth-child(4) { --i: 4; }
   .scr-ergebnis-hinweis { --i: 4; }
   .scr-verlauf { --i: 2; }
-  /* final: Fazit, Diagramm, Abstimmungen, Endstand */
-  .scr-final-mitte > :nth-child(1) { --i: 1; }
-  .scr-final-mitte > :nth-child(2) { --i: 2; }
-  .scr-leiste-ende { --i: 3; }
+  .scr-frage-kopf .scr-hinweiszeile { animation: none; }
+  .scr-szenario .scr-hinweiszeile { --i: 3; }
+  /* final: Schlagzeile, Diagramm, rechts Siegerehrung und Abstimmungen, Endstand */
+  .scr-chart-final { --i: 1; }
+  .scr-final-rechts { --i: 2; }
+  .scr-endstand { --i: 3; }
+  /* resolution: Marke, Text, Stichpunkte nacheinander, dann die Stände nacheinander */
+  .scr-aufloesung > :nth-child(2) { --i: 1; }
+  .scr-aufloesung > :nth-child(3) { --i: 2; }
+  .scr-aufloesung > :nth-child(4) { --i: 3; }
+  .scr-punkt:nth-child(1) { --i: 3; }
+  .scr-punkt:nth-child(2) { --i: 4; }
+  .scr-punkt:nth-child(3) { --i: 5; }
+  .scr-punkt:nth-child(n+4) { --i: 6; }
+  .scr-stand:nth-child(1) { --i: 4; }
+  .scr-stand:nth-child(2) { --i: 5; }
+  .scr-stand:nth-child(3) { --i: 6; }
+  .scr-stand:nth-child(n+4) { --i: 7; }
 }
 @media (prefers-reduced-motion: reduce) {
   .scr .vb-fuellung { transition: none; }

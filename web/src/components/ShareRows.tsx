@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import type { RoundResultView } from '@nordlicht/shared';
 
 /**
- * Eure Abstimmungen in der Bilanz (Beamer und Moderation): eine Zeile pro gewerteter Runde mit der
+ * Ihre Abstimmungen in der Bilanz (Beamer und Moderation): eine Zeile pro gewerteter Runde mit der
  * Verteilung der Stimmen je Option in Prozent, ohne Proberunde. Keine Option ist hervorgehoben.
  * Übersprungene Runden stehen als „übersprungen“ da.
  */

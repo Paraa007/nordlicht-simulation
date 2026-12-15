@@ -5,8 +5,10 @@ import type {
   ClientToServer,
   ControlAction,
   ControlState,
+  GameLive,
   MeState,
   OptionKey,
+  PhishRun,
   PublicState,
   ServerToClient,
 } from '@nordlicht/shared';
@@ -33,6 +35,10 @@ export interface Game {
   state: PublicState | null;
   me: MeState | null;
   control: ControlState | null;
+  /** Live-Stand des laufenden Spiels (Kanal `game`), null außerhalb von game_live */
+  live: GameLive | null;
+  /** Uhrversatz in ms: Serverzeit ≈ Date.now() + serverOffset (aus serverNow von `game` und `state.game`) */
+  serverOffset: number;
   /** 'auth-error' auch dann, wenn noch kein Passwort vorliegt (nur Beamer und Moderation) */
   status: GameStatus;
   hasPassword: boolean;
@@ -40,6 +46,14 @@ export interface Game {
   vote: (option: OptionKey) => Promise<Ack>;
   controlAuth: (pin: string) => Promise<Ack>;
   controlAction: (action: ControlAction) => Promise<Ack>;
+  /** Moderation: Medium abspielen oder anhalten */
+  media: (cmd: 'play' | 'stop') => Promise<Ack>;
+  /** Belege-Marathon: eigener Gesamtstand seit Spielstart, ohne Bestätigung */
+  sendTaps: (taps: number) => void;
+  /** Phishing-Welle: eigener Zwischenstand (Summen seit Start), ohne Bestätigung */
+  sendPhish: (closed: number, leaked: number) => void;
+  /** Phishing-Welle: Ergebnis des eigenen Laufs; bei Fehler erneut senden, bis ok kommt */
+  sendPhishDone: (run: PhishRun) => Promise<Ack>;
   /** Für PasswordGate: speichert das Passwort und verbindet neu */
   setPassword: (pw: string) => void;
   /** Baut die Verbindung neu auf, z. B. wenn derselbe Code noch einmal eingegeben wird */
@@ -72,6 +86,8 @@ export function useGame(role: Role, sessionCode?: string): Game {
   const [state, setState] = useState<PublicState | null>(null);
   const [me, setMe] = useState<MeState | null>(null);
   const [control, setControl] = useState<ControlState | null>(null);
+  const [live, setLive] = useState<GameLive | null>(null);
+  const [serverOffset, setServerOffset] = useState(0);
   const [status, setStatus] = useState<GameStatus>(() =>
     isPlayer ? (code ? 'connecting' : 'need-code') : password ? 'connecting' : 'auth-error',
   );
@@ -82,6 +98,7 @@ export function useGame(role: Role, sessionCode?: string): Game {
       // Ein anderer Code ist ein anderer Durchgang: nichts vom alten Stand stehen lassen
       setState(null);
       setMe(null);
+      setLive(null);
       if (!code) {
         setStatus('need-code');
         return;
@@ -132,9 +149,18 @@ export function useGame(role: Role, sessionCode?: string): Game {
     socket.on('disconnect', () =>
       setStatus((s) => (s === 'auth-error' || s === 'code-error' || s === 'rate-limited' ? s : 'offline')),
     );
-    socket.on('state', setState);
+    socket.on('state', (s) => {
+      setState(s);
+      if (s.game) setServerOffset(s.game.serverNow - Date.now());
+      // Live-Stand gilt nur in game_live derselben Spielrunde
+      setLive((l) => (s.phase === 'game_live' && s.game && l?.index === s.game.index ? l : null));
+    });
     socket.on('me', setMe);
     socket.on('control', setControl);
+    socket.on('game', (g) => {
+      setServerOffset(g.serverNow - Date.now());
+      setLive(g);
+    });
 
     return () => {
       socket.removeAllListeners();
@@ -161,6 +187,23 @@ export function useGame(role: Role, sessionCode?: string): Game {
       withAck(socketRef.current, (s, cb) => s.timeout(ACK_TIMEOUT_MS).emit('control:action', action, cb)),
     [],
   );
+  const media = useCallback(
+    (cmd: 'play' | 'stop') =>
+      withAck(socketRef.current, (s, cb) => s.timeout(ACK_TIMEOUT_MS).emit('control:action', { type: 'media', cmd }, cb)),
+    [],
+  );
+  // Spielstände gehen ohne Bestätigung raus (wenig Daten). Ohne Verbindung puffert Socket.IO sie bis zur
+  // Wiederverbindung; weil es Gesamtstände sind, schadet ein veralteter Stand nicht.
+  const sendTaps = useCallback((taps: number) => {
+    socketRef.current?.emit('game:taps', { taps });
+  }, []);
+  const sendPhish = useCallback((closed: number, leaked: number) => {
+    socketRef.current?.emit('game:phish', { closed, leaked });
+  }, []);
+  const sendPhishDone = useCallback(
+    (run: PhishRun) => withAck(socketRef.current, (s, cb) => s.timeout(ACK_TIMEOUT_MS).emit('game:phishDone', run, cb)),
+    [],
+  );
   const setPassword = useCallback((pw: string) => {
     storePassword(pw);
     setPw(pw);
@@ -168,5 +211,8 @@ export function useGame(role: Role, sessionCode?: string): Game {
   }, []);
   const reconnect = useCallback(() => setAttempt((n) => n + 1), []);
 
-  return { state, me, control, status, hasPassword: !!password, join, vote, controlAuth, controlAction, setPassword, reconnect };
+  return {
+    state, me, control, live, serverOffset, status, hasPassword: !!password,
+    join, vote, controlAuth, controlAction, media, sendTaps, sendPhish, sendPhishDone, setPassword, reconnect,
+  };
 }

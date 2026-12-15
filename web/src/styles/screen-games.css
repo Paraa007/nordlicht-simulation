@@ -1,0 +1,279 @@
+/* Spielbilder auf dem Beamer (web/src/pages/screen/games). Präfix sg-.
+   Alle Maße in Leinwand-Pixeln (1920 × 1080, Shell skaliert), Schrift mindestens 28 px.
+   Farben über die Variablen aus kpmg-spiele.css und app.css. Einzige neue Farbe ist das Alarmrot:
+   der Ampel-Rotton des Styleguides (#C8504B, siehe Kommentar bei --falsch in kpmg-spiele.css), als Fläche
+   unter weißer Schrift. Für Schrift auf Dunkel bleibt --falsch.
+   Bewegung nur über opacity und transform; laufende Werte setzt der Bildaufbau (requestAnimationFrame).
+   Bei reduzierter Bewegung gibt es keine Animation, nur die Zustände. */
+
+.sg, .sg-alarm-ebene { --alarm: #C8504B; --sg-titel: var(--schrift-titel); }
+.sg {
+  position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column;
+}
+.sg > * { flex: 1; min-height: 0; }
+
+/* ---------- Gemeinsame Schrift ---------- */
+.sg-klein { font-size: 28px; font-weight: 600; line-height: 1.3; color: var(--beschriftung); }
+.sg-marke { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; font-size: 32px; font-weight: 600; line-height: 1.25; color: var(--beschriftung); }
+.sg-titel, .sg-alarm-titel, .sg-live-titel, .sg-ergebnis-text, .sg-countdown-zahl, .sg-countdown-oben, .sg-intro-ziel-zahl {
+  font-family: var(--sg-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht);
+}
+.sg-riesenzahl, .sg-mittelzahl, .sg-intro-ziel-zahl, .sg-countdown-zahl, .sg-top-wert, .sg-top-platz, .sg-ki-wert, .sg-wirkung-wert, .sg-rest-text, .sg-fertig-text, .sg-ergebnis-zahlen b {
+  font-family: var(--sg-titel); font-stretch: var(--titel-breite); font-weight: var(--titel-gewicht); font-variant-numeric: tabular-nums;
+}
+.sg-titel { font-size: 128px; line-height: 1; color: var(--text); }
+.sg-ansage { max-width: 24em; font-size: 42px; line-height: 1.32; color: var(--text2); }
+.sg-ansage-marke { font-size: 30px; font-weight: 700; letter-spacing: .04em; color: var(--hervorhebung); }
+.sg-regel { display: flex; align-items: center; gap: 20px; max-width: 30em; padding: 6px 0 6px 28px; border-left: 4px solid var(--hervorhebung); font-size: 34px; line-height: 1.32; color: var(--text); }
+.sg-regel-zeichen { flex: none; display: grid; place-items: center; color: var(--hervorhebung); }
+.sg-gleich { display: inline-flex; align-items: center; gap: 18px; font-size: 36px; font-weight: 700; color: var(--beschriftung); }
+.sg-gleich-punkt { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--hervorhebung); }
+
+.sg-leer { align-items: center; justify-content: center; }
+.sg-leer-text { flex: none; font-size: 40px; color: var(--text2); }
+
+/* ---------- Ankündigung Spiel 1 ---------- */
+.sg-tap-intro { display: grid; grid-template-columns: minmax(0, 1fr) 520px; align-items: center; gap: 96px; }
+.sg-intro-text { display: flex; flex-direction: column; align-items: flex-start; gap: 28px; }
+.sg-intro-text .sg-titel { margin-bottom: 4px; }
+.sg-intro-text .sg-gleich { margin-top: 8px; }
+.sg-intro-bild { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 40px 32px; border-radius: var(--r-s); background: var(--flaeche); box-shadow: inset 0 0 0 1px var(--linie-fein); }
+.sg-intro-bild .sg-stapel { width: 230px; height: 250px; }
+.sg-intro-ziel { display: flex; flex-direction: column; align-items: center; gap: 0; line-height: 1; }
+.sg-intro-ziel .sg-klein { font-size: 32px; }
+.sg-intro-ziel-zahl { font-size: 168px; line-height: .95; color: var(--text); }
+.sg-intro-ziel-wort { font-size: 44px; font-weight: 700; color: var(--hervorhebung); }
+
+/* Belege-Stapel */
+.sg-beleg rect { fill: var(--navy); stroke: var(--linie-stark); stroke-width: 3; }
+.sg-beleg-2 rect { stroke: var(--linie-mittel); }
+.sg-beleg-3 rect { stroke: var(--linie-fein); }
+.sg-beleg-1 rect { fill: var(--kpmg-blau); }
+.sg-beleg-zeile { fill: none; stroke: var(--linie-mittel); stroke-width: 8; stroke-linecap: round; }
+.sg-beleg-kreis { fill: var(--hervorhebung); }
+.sg-beleg-haken { fill: none; stroke: var(--navy); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Laufendes Spiel: gemeinsam ---------- */
+.sg-live { position: relative; display: flex; flex-direction: column; }
+.sg-buehne { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 20px; transition: opacity 450ms var(--ease-blende, ease); }
+.sg-buehne.ist-vorher { opacity: 0; }
+.sg-live-kopf { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 40px; }
+.sg-live-titel { font-size: 52px; line-height: 1.05; color: var(--beschriftung); }
+.sg-live-status { flex: none; min-height: 1.3em; text-align: center; font-size: 40px; font-weight: 700; line-height: 1.3; color: var(--text2); }
+.sg-live-status.ist-ziel { color: var(--richtig); }
+
+/* Restzeit: Uhr, Zahl, schmale Leiste */
+.sg-rest { display: flex; align-items: center; gap: 18px; color: var(--text2); }
+.sg-rest-uhr { flex: none; display: grid; place-items: center; color: var(--beschriftung); }
+.sg-rest-text { min-width: 4.6em; font-size: 48px; line-height: 1; color: var(--text); }
+.sg-rest-spur { position: relative; width: 340px; height: 12px; border-radius: 2px; background: var(--flaeche-2); overflow: hidden; }
+.sg-rest-leiste { position: absolute; inset: 0; background: var(--hervorhebung); transform-origin: 0 50%; }
+.sg-rest.ist-knapp .sg-rest-text { color: var(--falsch); }
+.sg-rest.ist-knapp .sg-rest-leiste { background: var(--falsch); }
+.sg-rest.ist-um .sg-rest-text { color: var(--text3); }
+
+/* Countdown über dem Spiel */
+.sg-countdown { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; text-align: center; opacity: 0; pointer-events: none; transition: opacity 350ms var(--ease-blende, ease); }
+.sg-countdown.ist-da { opacity: 1; }
+.sg-countdown-oben { font-size: 64px; line-height: 1.05; color: var(--beschriftung); }
+.sg-countdown-zahl { display: block; font-size: 400px; line-height: .9; color: var(--text); }
+.sg-countdown.ist-los .sg-countdown-zahl { font-size: 300px; line-height: 1.2; color: var(--hervorhebung); }
+.sg-countdown-unten { font-size: 38px; line-height: 1.3; color: var(--text2); }
+.sg-countdown-warten { display: none; font-size: 56px; font-weight: 700; color: var(--text); }
+.sg-countdown.ist-warten .sg-countdown-zahl, .sg-countdown.ist-warten .sg-countdown-unten { display: none; }
+.sg-countdown.ist-warten .sg-countdown-warten { display: block; }
+.sg-countdown.ist-alarm .sg-countdown-oben { color: var(--falsch); }
+.sg-countdown.ist-alarm.ist-los .sg-countdown-zahl { color: var(--falsch); }
+
+/* ---------- Laufendes Spiel 1 ---------- */
+.sg-tap-mitte { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 64px; }
+.sg-tap-stapel { flex: none; }
+.sg-tap-stapel .sg-stapel { display: block; width: 190px; height: 207px; }
+.sg-tap-zahl { display: flex; align-items: center; gap: 40px; }
+.sg-tap-live .sg-riesenzahl { min-width: 3.2ch; text-align: right; font-size: 270px; line-height: .85; color: var(--text); }
+.sg-tap-einheit { display: flex; flex-direction: column; gap: 10px; }
+.sg-tap-wort { font-size: 72px; font-weight: 700; line-height: 1; color: var(--hervorhebung); }
+.sg-tap-ziel { font-size: 38px; font-weight: 600; line-height: 1.2; color: var(--text2); }
+.sg-tap-ziel span { font-weight: 700; color: var(--text); }
+
+/* Fortschrittsbalken: bis zum Ziel steht das Ziel rechts; darüber hinaus wandert die Zielmarke nach links */
+.sg-balken { flex: none; position: relative; height: 72px; margin: 52px 0 60px; }
+.sg-balken-spur { position: absolute; inset: 0; border-radius: var(--r-s); background: var(--flaeche-2); box-shadow: inset 0 0 0 1px var(--linie-fein); overflow: hidden; }
+.sg-balken-fuellung, .sg-balken-ueber { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); will-change: transform; }
+.sg-balken-fuellung { background: var(--hervorhebung); }
+.sg-balken-ueber { background: var(--hellblau); }
+.sg-balken-marken { position: absolute; inset: -16px 0; pointer-events: none; }
+.sg-balken-tick, .sg-balken-ziel { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; will-change: transform; }
+.sg-balken-tick i, .sg-balken-ziel i { transform-origin: 50% 50%; position: absolute; top: 0; bottom: 0; left: -2px; width: 4px; background: var(--linie-stark); }
+.sg-balken-tick b { position: absolute; top: 100%; left: 0; margin-top: 8px; transform: translateX(-50%); font-size: 28px; font-weight: 600; line-height: 1.2; color: var(--text3); white-space: nowrap; }
+.sg-balken-tick.ist-erreicht i { background: var(--weiss); }
+.sg-balken-tick.ist-erreicht b { color: var(--text); }
+.sg-balken-ziel i { left: -3px; width: 6px; top: -10px; bottom: -10px; background: var(--weiss); }
+.sg-balken-ziel b { position: absolute; bottom: 100%; left: 0; margin-bottom: 14px; transform: translateX(-100%); padding-right: 14px; font-size: 30px; font-weight: 700; line-height: 1.1; color: var(--text); white-space: nowrap; }
+.sg-buehne.ist-ueber .sg-balken-ziel b { transform: translateX(-50%); padding-right: 0; }
+.sg-balken-ziel.ist-erreicht b { color: var(--richtig); }
+
+/* Aufsteigende Haken über dem Balken */
+.sg-balken-partikel { position: absolute; left: 0; right: 0; bottom: 100%; height: 0; pointer-events: none; }
+.sg-partikel { position: absolute; left: -22px; bottom: -18px; display: block; color: var(--hellblau); opacity: 0; will-change: transform, opacity; }
+
+/* ---------- Laufendes Spiel 2: Schild ---------- */
+.sg-phish-raster { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 620px; grid-template-rows: minmax(0, 1fr); align-items: center; gap: 48px; }
+.sg-phish-schild { position: relative; height: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.sg-phish-schild .sg-schild { height: 100%; max-height: 560px; width: auto; }
+.sg-angriffe { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 1; }
+.sg-angriff { position: absolute; left: -26px; top: -18px; width: 52px; height: 36px; border-radius: var(--r-s); background: var(--alarm); opacity: 0; will-change: transform, opacity; }
+.sg-angriff::before { content: ''; position: absolute; left: 6px; right: 6px; top: 6px; height: 6px; border-radius: 2px; background: var(--weiss); opacity: .85; }
+.sg-angriff::after { content: ''; position: absolute; left: 6px; right: 18px; top: 18px; height: 4px; border-radius: 2px; background: var(--weiss); opacity: .55; }
+
+.sg-schild { display: block; overflow: visible; }
+.sg-schild-grund { fill: var(--flaeche-2); }
+.sg-schild-fuellung { fill: var(--hervorhebung); opacity: .8; transform-box: fill-box; transform-origin: 50% 100%; will-change: transform; }
+.sg-schild-raster { stroke: var(--navy); stroke-width: 2; opacity: .3; }
+.sg-schild-rand { fill: none; stroke: var(--linie-stark); stroke-width: 7; stroke-linejoin: round; }
+.sg-schild-marke { stroke: var(--weiss); stroke-width: 4; stroke-dasharray: 12 9; }
+.sg-schild-marke-text { fill: var(--weiss); font-size: 34px; font-weight: 700; font-family: var(--schrift); }
+.sg-schild-risse path { fill: none; stroke: var(--falsch); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity 220ms ease-out; }
+.sg-schild-risse path.ist-da { opacity: 1; }
+.sg-buehne.ist-haelt .sg-schild-rand, .sg-schild-klein.ist-haelt .sg-schild-rand { stroke: var(--richtig); }
+
+.sg-phish-zahlen { display: flex; flex-direction: column; gap: 30px; }
+.sg-phish-wert { display: flex; flex-direction: column; gap: 2px; }
+.sg-phish-zeile { display: flex; align-items: baseline; gap: 22px; }
+.sg-phish-live .sg-riesenzahl { font-size: 190px; line-height: .9; color: var(--text); }
+.sg-phish-von { font-size: 40px; font-weight: 600; color: var(--text2); }
+.sg-mittelzahl { font-size: 104px; line-height: .95; color: var(--falsch); }
+.sg-fertig-text { font-size: 56px; line-height: 1.1; color: var(--text); }
+.sg-fertig-spur { position: relative; display: block; width: 100%; height: 12px; margin-top: 12px; border-radius: 2px; background: var(--flaeche-2); overflow: hidden; }
+.sg-fertig-leiste { position: absolute; inset: 0; background: var(--hellblau); transform-origin: 0 50%; transform: scaleX(0); }
+.sg-buehne.ist-haelt .sg-live-status { color: var(--richtig); }
+.sg-buehne.ist-bricht .sg-live-status { color: var(--falsch); }
+
+/* ---------- Ankündigung Spiel 2: Alarm ---------- */
+.sg-phish-intro { display: flex; flex-direction: column; justify-content: center; gap: 26px; }
+.sg-alarm-kopf { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 32px; }
+.sg-alarm-marke { display: inline-flex; align-items: center; gap: 16px; padding: 8px 22px; border-radius: var(--r-s); background: var(--alarm); font-size: 32px; font-weight: 800; letter-spacing: .06em; line-height: 1.2; color: var(--weiss); }
+.sg-alarm-punkt { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--weiss); }
+.sg-alarm-titel { max-width: 15em; font-size: 104px; line-height: 1.02; color: var(--text); }
+.sg-phish-intro .sg-ansage { max-width: 30em; font-size: 40px; }
+.sg-regel-bild { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 40px; max-width: 1480px; margin-top: 8px; }
+.sg-regel-bild .sg-regel { grid-column: 1 / -1; max-width: none; }
+.sg-regel-alarm { border-left-color: var(--alarm); }
+.sg-fenster { display: flex; flex-direction: column; margin: 0; border-radius: var(--r-s); background: var(--flaeche); overflow: hidden; box-shadow: inset 0 0 0 3px var(--fenster-farbe); }
+.sg-fenster.ist-rot { --fenster-farbe: var(--alarm); }
+.sg-fenster.ist-gruen { --fenster-farbe: var(--richtig); }
+.sg-fenster-kopf { display: flex; align-items: center; gap: 14px; padding: 8px 20px; background: var(--fenster-farbe); font-size: 28px; font-weight: 700; line-height: 1.3; color: var(--weiss); }
+.sg-fenster.ist-gruen .sg-fenster-kopf { color: var(--navy); }
+.sg-fenster-zeichen { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--weiss); color: var(--fenster-farbe); font-size: 28px; font-weight: 800; line-height: 1; }
+.sg-fenster.ist-gruen .sg-fenster-zeichen { background: var(--navy); color: var(--richtig); }
+.sg-fenster-text { padding: 14px 20px 6px; font-size: 32px; font-weight: 600; line-height: 1.3; color: var(--text); }
+.sg-fenster-tun { display: flex; align-items: center; gap: 10px; padding: 4px 20px 14px; font-size: 30px; font-weight: 700; line-height: 1.2; }
+.sg-fenster.ist-rot .sg-fenster-tun { color: var(--falsch); }
+.sg-fenster.ist-gruen .sg-fenster-tun { color: var(--richtig); }
+
+/* Flackern über die ganze Leinwand (per Portal in .shell-screen), danach ein ruhiger roter Rahmen */
+.sg-alarm-ebene { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
+.sg-alarm-blitz { position: absolute; inset: 0; background: var(--alarm); opacity: 0; }
+.sg-alarm-rahmen { position: absolute; inset: 0; box-shadow: inset 0 0 0 10px var(--alarm); opacity: .9; }
+
+/* ---------- Ergebnis ---------- */
+.sg-ergebnis { display: flex; flex-direction: column; gap: 32px; }
+.sg-ergebnis-kopf { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 56px; padding-bottom: 28px; border-bottom: 1px solid var(--linie-fein); }
+.sg-phish-ergebnis .sg-ergebnis-kopf { grid-template-columns: auto minmax(0, 1fr) auto; gap: 44px; }
+.sg-ergebnis-aussage { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; }
+.sg-status { display: inline-flex; align-items: center; gap: 8px; padding: 4px 20px 4px 10px; border: 2px solid currentColor; border-radius: var(--r-s); font-size: 32px; font-weight: 700; line-height: 1.25; }
+.sg-status.ist-gut { color: var(--richtig); }
+.sg-status.ist-schlecht { color: var(--falsch); }
+.sg-ergebnis-text { font-size: 80px; line-height: 1.04; color: var(--text); }
+.sg-ergebnis-zahlen { font-size: 34px; line-height: 1.3; color: var(--text2); }
+.sg-ergebnis-zahlen b { font-size: 44px; color: var(--text); }
+.sg-schild-klein { width: 190px; height: auto; }
+.sg-schild-klein.ist-gebrochen .sg-schild-rand { stroke: var(--falsch); }
+
+/* Wirkung auf die Kennzahlen: Farbmarke wie im Diagramm, Name, Veränderung mit Vorzeichen */
+.sg-wirkung { display: flex; flex-direction: column; gap: 10px; min-width: 440px; padding: 20px 28px; border-radius: var(--r-s); background: var(--flaeche); box-shadow: inset 0 0 0 1px var(--linie-fein); }
+.sg-wirkung-liste { list-style: none; display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; }
+.sg-wirkung-zeile { display: flex; align-items: center; gap: 16px; }
+.sg-wirkung-marke { flex: none; display: inline-block; width: 10px; height: 34px; border-radius: 2px; background: var(--kc, var(--text3)); }
+.sg-wirkung-name { flex: 1; font-size: 34px; font-weight: 600; line-height: 1.25; color: var(--text); }
+.sg-wirkung-wert { font-size: 52px; line-height: 1.05; }
+.sg-wirkung-wert.ist-plus { color: var(--richtig); }
+.sg-wirkung-wert.ist-minus { color: var(--falsch); }
+.sg-wirkung-leer { font-size: 32px; color: var(--text2); }
+
+.sg-ergebnis-raster { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 56px; }
+.sg-ergebnis-raster.ohne-pointe { grid-template-columns: minmax(0, 1100px); }
+
+/* Top 3 */
+.sg-top { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sg-top-liste { list-style: none; display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; }
+.sg-top-zeile { display: grid; grid-template-columns: 68px minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: 12px 24px 12px 12px; border-radius: var(--r-s); background: var(--flaeche); box-shadow: inset 0 0 0 1px var(--linie-fein); }
+.sg-top-platz { display: grid; place-items: center; width: 68px; height: 68px; border-radius: var(--r-s); background: var(--linie-fein); font-size: 44px; line-height: 1; color: var(--text); }
+.sg-top-zeile.ist-erster .sg-top-platz { background: var(--besonders); color: var(--weiss); }
+.sg-top-person { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 18px; min-width: 0; }
+.sg-top-name { font-size: 44px; font-weight: 700; line-height: 1.15; color: var(--text); overflow-wrap: anywhere; }
+.sg-top-nr { font-size: 28px; font-weight: 600; line-height: 1.2; color: var(--beschriftung); white-space: nowrap; }
+.sg-top-wert { font-size: 48px; line-height: 1; color: var(--text); white-space: nowrap; }
+.sg-top-leer { padding: 20px 24px; border-radius: var(--r-s); background: var(--flaeche); font-size: 34px; line-height: 1.3; color: var(--text2); }
+
+/* KI-Moment: erscheint nach einer Pause, der KI-Balken füllt sich in einem Zug */
+.sg-ki { display: flex; flex-direction: column; gap: 18px; min-width: 0; padding: 26px 36px 30px; border-left: 4px solid var(--hervorhebung); border-radius: 0 var(--r-s) var(--r-s) 0; background: var(--flaeche); opacity: 0; transform: translateY(28px); transition: opacity 700ms var(--ease-weich, ease-out), transform 800ms var(--ease-weich, ease-out); }
+.sg-ki.ist-da { opacity: 1; transform: none; }
+.sg-ki-marke { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 700; line-height: 1.25; color: var(--hervorhebung); }
+.sg-ki-marke i { width: 14px; height: 14px; border-radius: 50%; background: var(--hervorhebung); }
+.sg-ki-vergleich { display: flex; flex-direction: column; gap: 14px; }
+.sg-ki-zeile { display: grid; grid-template-columns: 180px minmax(0, 1fr) 150px; align-items: center; gap: 20px; }
+.sg-ki-name { font-size: 30px; font-weight: 600; line-height: 1.2; color: var(--text2); }
+.sg-ki-spur { position: relative; height: 30px; border-radius: 2px; background: var(--flaeche-2); overflow: hidden; }
+.sg-ki-fuellung { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); transition: transform 1500ms var(--ease-weich, ease-out) 350ms; }
+.sg-ki-fuellung.ist-team { background: var(--linie-stark); transition-duration: 600ms; }
+.sg-ki-fuellung.ist-ki { background: var(--hervorhebung); }
+.sg-ki-wert { text-align: right; font-size: 44px; line-height: 1; color: var(--text); }
+.sg-ki-text { font-size: 34px; line-height: 1.36; color: var(--text); }
+.sg-staende { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--linie-fein); }
+.sg-staende-liste { list-style: none; display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; }
+.sg-staende-liste li { padding: 6px 18px; border-radius: var(--r-s); box-shadow: inset 0 0 0 2px var(--linie-mittel); font-size: 30px; font-weight: 600; line-height: 1.3; color: var(--text); }
+
+/* ---------- Bewegung ---------- */
+@keyframes sg-ein { from { opacity: 0; transform: translateY(22px); } }
+@keyframes sg-blitz {
+  0% { opacity: 0; }
+  6% { opacity: .6; }
+  18% { opacity: .08; }
+  30% { opacity: .5; }
+  42% { opacity: .06; }
+  54% { opacity: .38; }
+  100% { opacity: 0; }
+}
+@keyframes sg-atmen { 50% { opacity: .35; } }
+@keyframes sg-blinken { 50% { opacity: .2; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Blöcke erscheinen nacheinander */
+  .sg-intro-text > *, .sg-intro-bild, .sg-phish-intro > :not(.sg-alarm-ebene):not(.sg-alarm-anker), .sg-ergebnis-kopf > *, .sg-top-zeile, .sg-top-leer {
+    animation: sg-ein 650ms var(--ease-weich, ease-out) both;
+    animation-delay: calc(var(--i, 0) * 110ms);
+  }
+  .sg-intro-text > :nth-child(2) { --i: 1; }
+  .sg-intro-text > :nth-child(3) { --i: 2; }
+  .sg-intro-text > :nth-child(4) { --i: 3; }
+  .sg-intro-text > :nth-child(5) { --i: 4; }
+  .sg-intro-text > :nth-child(6) { --i: 5; }
+  .sg-intro-bild { --i: 2; }
+  .sg-alarm-titel { --i: 1; }
+  .sg-phish-intro .sg-ansage { --i: 2; }
+  .sg-regel-bild { --i: 3; }
+  .sg-ergebnis-kopf > :nth-child(2) { --i: 1; }
+  .sg-ergebnis-kopf > :nth-child(3) { --i: 2; }
+  .sg-top-zeile { animation-delay: calc(400ms + var(--i, 0) * 160ms); }
+  .sg-top-leer { animation-delay: 400ms; }
+
+  .sg-gleich-punkt { animation: sg-atmen 1.6s ease-in-out infinite; }
+  .sg-alarm-blitz { animation: sg-blitz 1.9s linear both; }
+  .sg-alarm-rahmen { animation: sg-atmen 1.4s ease-in-out infinite; }
+  .sg-alarm-punkt { animation: sg-blinken .8s steps(2, jump-none) infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-buehne, .sg-countdown, .sg-ki, .sg-ki-fuellung, .sg-schild-risse path { transition: none; }
+  .sg-ki { transform: none; }
+}

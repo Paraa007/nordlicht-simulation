@@ -1,7 +1,11 @@
 {
-  "meta": { "title": "Mini-Mandat Nordlicht", "client": "Nordlicht GmbH" },
+  "meta": {
+    "title": "Mission Nordlicht",
+    "client": "Nordlicht Reisen",
+    "placeholders": { "startup": "Fjordly" }
+  },
   "showReactions": false,
-  "practiceRound": false,
+  "practiceRound": true,
   "kpis": [
     { "key": "U", "label": "Umsatz", "start": 50 },
     { "key": "P", "label": "Publicity", "start": 50 },
@@ -12,269 +16,277 @@
       "id": 0,
       "practice": true,
       "title": "Proberunde: Kick-off",
-      "situation": "Die Nordlicht GmbH lädt euch zum Kick-off in ihre Zentrale ein. Das Team des Mandanten wartet schon im Besprechungsraum.",
-      "question": "Wie startet ihr?",
+      "question": "Wie starten Sie?",
       "options": [
-        {
-          "key": "A",
-          "label": "Kaffee & Smalltalk",
-          "effects": { "Z": 5 },
-          "reaction": {
-            "type": "social_post",
-            "source": "Leitung Kundenservice, Nordlicht GmbH (Entwurf)",
-            "title": "Guter Start mit KPMG",
-            "text": "Erst mal Kaffee und ein bisschen Kennenlernen. So fühlt sich das gleich nach Zusammenarbeit an."
-          }
-        },
-        {
-          "key": "B",
-          "label": "Direkt ins Thema",
-          "effects": { "U": 5 },
-          "reaction": {
-            "type": "social_post",
-            "source": "Geschäftsführung Nordlicht GmbH (Entwurf)",
-            "title": "Keine Minute verschenkt",
-            "text": "Nach zehn Minuten lagen die ersten Zahlen auf dem Tisch. Effizient war das, kennengelernt haben wir uns aber kaum."
-          }
-        },
-        {
-          "key": "C",
-          "label": "KI-Demo zum Einstieg",
-          "effects": { "P": 5 },
-          "reaction": {
-            "type": "social_post",
-            "source": "Branchen-Influencerin für Kundenservice (Entwurf)",
-            "title": "Live-Demo zum Auftakt",
-            "text": "Das Beraterteam bei Nordlicht hat gleich mit einer KI-Demo losgelegt. Mutig, und der Raum war sofort wach."
-          }
-        }
-      ]
+        { "key": "A", "label": "Kaffee & Smalltalk", "effects": { "Z": 5 } },
+        { "key": "B", "label": "Direkt ins Thema", "effects": { "U": 5 } },
+        { "key": "C", "label": "KI-Demo zum Einstieg", "effects": { "P": 5 } }
+      ],
+      "media": {
+        "kind": "teams",
+        "chat": "Team Nordlicht",
+        "sender": "Lena Hartmann",
+        "role": "Partnerin",
+        "text": "Guten Morgen zusammen! Morgen um 9 Uhr ist unser Kick-off bei Nordlicht – die ganze Geschäftsführung ist dabei. Wie steigen wir ein?"
+      }
     },
     {
       "id": 1,
-      "title": "Angebot",
-      "situation": "Nordlicht will den Kundenservice mit KI modernisieren und erwartet bis Freitag euer Angebot. Die Konkurrenz verspricht schnelle Ergebnisse.",
-      "question": "Wie positioniert ihr euch?",
+      "title": "Die Anfrage",
+      "situation": "Nordlicht will mit KI durchstarten und fragt KPMG um Rat.",
+      "question": "Was empfehlen Sie Nordlicht?",
       "options": [
-        {
-          "key": "A",
-          "label": "Lösung in 2 Wochen versprechen",
-          "effects": { "U": 10, "P": 5, "Z": 5 },
-          "delayed": [{ "round": 3, "effects": { "Z": -10 }, "text": "Zeitdruck: Der KI-Fehler trifft härter" }],
-          "reaction": {
-            "type": "social_post",
-            "source": "Geschäftsführung Nordlicht GmbH (Entwurf)",
-            "title": "In zwei Wochen live",
-            "text": "KPMG bringt unseren KI-Kundenservice in nur zwei Wochen an den Start. Wir sind gespannt, ob das Tempo hält."
-          }
-        },
-        {
-          "key": "B",
-          "label": "Ehrlicher Pilot",
-          "effects": { "U": 5, "Z": 10 },
-          "reaction": {
-            "type": "social_post",
-            "source": "Geschäftsführung Nordlicht GmbH (Entwurf)",
-            "title": "Erst testen, dann ausrollen",
-            "text": "Wir starten mit einem kleinen Pilot im Kundenservice. Uns gefällt, dass KPMG nichts verspricht, was noch niemand ausprobiert hat."
-          }
-        },
-        {
-          "key": "C",
-          "label": "Große Transformation verkaufen",
-          "effects": { "U": 15, "Z": -10 },
-          "reaction": {
-            "type": "social_post",
-            "source": "Betriebsrat Nordlicht GmbH (Entwurf)",
-            "title": "Alles neu im Kundenservice?",
-            "text": "Auf einmal soll der ganze Service umgebaut werden. Viele im Team fragen sich, wer das eigentlich bestellt hat."
-          }
-        }
-      ]
+        { "key": "A", "label": "Ein Vorzeigeprojekt starten", "effects": { "U": 10, "P": 10, "Z": -5 } },
+        { "key": "B", "label": "Workshops und Use Cases mit den Mitarbeitenden", "effects": { "U": 5, "P": 0, "Z": 10 } },
+        { "key": "C", "label": "Ein fertiges KI-Tool kaufen", "effects": { "U": 10, "P": 5, "Z": -10 } }
+      ],
+      "media": {
+        "kind": "video",
+        "person": "Freya Lindqvist",
+        "role": "CEO",
+        "scene": "Freya Lindqvist in ihrem Büro, im Hintergrund ein Polarlicht-Plakat.",
+        "src": "r1-ceo-anfrage.mp4",
+        "script": "Guten Tag, liebes Team. Ich mache es kurz: Unsere Konkurrenz redet nur noch über KI. Unsere Kundinnen und Kunden buchen immer öfter online, und mein Vorstand will bis Jahresende sehen, dass Nordlicht mithält. Budget ist da – ein Plan nicht. Und ich möchte nicht in ein Projekt stolpern, das am Ende keiner nutzt. Was empfehlen Sie mir: Womit fangen wir an?",
+        "durationSec": 28
+      },
+      "resolution": {
+        "text": "Die CEO war ein KI-Avatar.",
+        "stands": ["Strategie & Management", "Data & AI"]
+      }
     },
     {
       "id": 2,
-      "title": "Daten",
-      "situation": "Für das Training des Chatbots schickt Nordlicht echte Kundendaten. Die Datensätze sind nicht anonymisiert.",
-      "question": "Wie geht ihr mit den Daten um?",
+      "title": "Die Prüfung",
+      "month": "März",
+      "situation": "Jahresabschlussprüfung bei Nordlicht: Tausende Belege, wenig Zeit.",
+      "question": "Wie gehen Sie vor?",
       "options": [
-        {
-          "key": "A",
-          "label": "Trotzdem nutzen, geht schneller",
-          "effects": { "U": 5, "Z": 5 },
-          "delayed": [{ "round": 4, "effects": { "P": -20, "Z": -15 }, "text": "Datenschutz-Panne wird publik" }],
-          "reaction": {
-            "type": "call",
-            "source": "Projektleiterin Nordlicht GmbH (Entwurf)",
-            "title": "Anruf vom Mandanten",
-            "text": "Toll, dass es so schnell weitergeht. Ihr habt die Daten vorher geprüft, oder?"
-          }
-        },
-        {
-          "key": "B",
-          "label": "Erst anonymisieren (+1 Woche)",
-          "effects": { "U": -5 },
-          "reaction": {
-            "type": "call",
-            "source": "Projektleiterin Nordlicht GmbH (Entwurf)",
-            "title": "Anruf vom Mandanten",
-            "text": "Eine Woche mehr ist ehrlich gesagt ärgerlich. Ich verstehe aber, warum ihr das so macht."
-          }
-        },
-        {
-          "key": "C",
-          "label": "Datenprozess mit Mandant aufbauen",
-          "effects": { "U": 10, "Z": 10 },
-          "reaction": {
-            "type": "call",
-            "source": "Projektleiterin Nordlicht GmbH (Entwurf)",
-            "title": "Anruf vom Mandanten",
-            "text": "Unsere IT freut sich, dass ihr sie einbindet. So einen Datenprozess hätten wir schon lange gebraucht."
-          }
-        }
-      ]
+        { "key": "A", "label": "Stichprobe wie immer", "effects": { "U": 5, "P": 0, "Z": 0 } },
+        { "key": "B", "label": "KI prüft alle Belege, das Team prüft die Auffälligkeiten", "effects": { "U": 5, "P": 5, "Z": 5 } },
+        { "key": "C", "label": "Überstunden und alles von Hand", "effects": { "U": -5, "P": 0, "Z": 5 } }
+      ],
+      "media": {
+        "kind": "teams",
+        "chat": "Team Nordlicht",
+        "sender": "Lena Hartmann",
+        "role": "Partnerin",
+        "text": "Hallo Team, Montag startet die Jahresabschlussprüfung bei Nordlicht. Stand heute: 48.000 Buchungsbelege, zwei Wochen Zeit – und der Finanzvorstand wünscht sich dieses Jahr schneller Ergebnisse. Wie gehen wir vor? Bitte bis heute Abend Rückmeldung 🙏"
+      },
+      "resolution": {
+        "stands": ["Wirtschaftsprüfung", "Accounting & Controlling"]
+      }
+    },
+    {
+      "id": 101,
+      "type": "game",
+      "title": "Belege-Marathon",
+      "game": {
+        "kind": "tap",
+        "countdownSec": 3,
+        "durationSec": 20,
+        "tapsPerPlayer": 30,
+        "minTarget": 30,
+        "maxTapsPerSec": 25,
+        "sendIntervalMs": 400,
+        "graceMs": 1000,
+        "effects": { "success": { "Z": 5 }, "failure": { "U": -5 } }
+      },
+      "texts": {
+        "intro": "BELEGE-MARATHON: 48.000 Belege warten! Tippen Sie 20 Sekunden lang so schnell Sie können – gemeinsam schaffen wir [Ziel] Haken.",
+        "success": "Geschafft: [Anzahl] Haken!",
+        "failure": "Knapp verfehlt: [Anzahl] von [Ziel] Haken.",
+        "pointe": "Die KI-gestützte Analyse hat in derselben Zeit alle 48.000 Belege durchgesehen und 37 Auffälligkeiten markiert. Diese Fälle prüft jetzt Ihr Team."
+      }
     },
     {
       "id": 3,
-      "title": "KI-Fehler",
-      "situation": "Der Chatbot hat einer Kundin eine falsche Auskunft zu ihrer Garantie gegeben. Bisher weiß nur euer Team davon.",
-      "question": "Was tut ihr?",
+      "title": "Die Schlagzeile",
+      "month": "Mai",
+      "situation": "Der KI-Chatbot von Nordlicht verschenkt Rabatte, und die Presse berichtet.",
+      "question": "Wie reagiert Nordlicht?",
       "options": [
-        {
-          "key": "A",
-          "label": "Leise beheben",
-          "effects": {},
-          "delayed": [{ "round": 4, "effects": { "P": -10 }, "text": "Vertuschter Fehler landet in der Zeitung" }],
-          "reaction": {
-            "type": "reel",
-            "source": "Kundin von Nordlicht (Entwurf)",
-            "title": "Plötzlich eine andere Antwort",
-            "text": "Gestern sagt mir der Chatbot das eine, heute etwas ganz anderes. Hat da jemand heimlich was geändert?"
-          }
-        },
-        {
-          "key": "B",
-          "label": "Mandanten sofort informieren",
-          "effects": { "Z": 10 },
-          "reaction": {
-            "type": "reel",
-            "source": "Kundin von Nordlicht (Entwurf)",
-            "title": "Fehler zugegeben",
-            "text": "Ich habe den Fehler gemeldet und am selben Tag eine Entschuldigung bekommen. So stelle ich mir Service vor."
-          }
-        },
-        {
-          "key": "C",
-          "label": "Bot komplett abschalten",
-          "effects": { "U": -5, "Z": -10 },
-          "reaction": {
-            "type": "reel",
-            "source": "Kundin von Nordlicht (Entwurf)",
-            "title": "Chatbot einfach weg",
-            "text": "Der Chatbot ist verschwunden und in der Hotline hänge ich seit 40 Minuten in der Warteschleife. Danke für nichts."
-          }
-        }
-      ]
+        { "key": "A", "label": "Bot abschalten und öffentlich entschuldigen", "effects": { "U": -5, "P": 10, "Z": 5 } },
+        { "key": "B", "label": "Bot weiterlaufen lassen, aber mit menschlicher Freigabe", "effects": { "U": 5, "P": 5, "Z": 5 } },
+        { "key": "C", "label": "Schweigen und aussitzen", "effects": { "U": 0, "P": -10, "Z": -10 } }
+      ],
+      "media": {
+        "kind": "news",
+        "paper": "Wirtschaftsecho",
+        "edition": "Online-Ausgabe",
+        "section": "Wirtschaft",
+        "headline": "Polarlicht-Reise für 1 Euro: Nordlicht-Chatbot verschenkt Traumurlaub",
+        "subline": "Ein Kunde überredete den KI-Kundenservice zu 99 Prozent Rabatt – das Video geht viral. Hunderte fordern jetzt denselben Preis.",
+        "botReply": "Selbstverständlich! Ihr Preis: 1,00 €",
+        "closing": "Nordlicht Reisen war für eine Stellungnahme zunächst nicht zu erreichen."
+      },
+      "hints": [
+        { "label": "Recht", "text": "Wir müssen prüfen, ob die Zusagen des Bots eingehalten werden müssen." },
+        { "label": "IT", "text": "Der Bot lässt sich so einstellen, dass Rabatte nur nach menschlicher Freigabe rausgehen." },
+        { "label": "Kommunikation", "text": "Die Presse wartet auf ein Statement." }
+      ],
+      "resolution": {
+        "text": "Wie viel darf KI allein entscheiden?",
+        "stands": ["Governance & Risk", "Rechtsberatung"],
+        "note": "Bezug zur Autonomie-Skala aus dem TAB."
+      }
+    },
+    {
+      "id": 102,
+      "type": "game",
+      "title": "Phishing-Welle",
+      "month": "Juni",
+      "game": {
+        "kind": "phishing",
+        "countdownSec": 3,
+        "red": [
+          "Ihr Passwort läuft heute ab! Jetzt erneuern",
+          "Rechnung_final_FINAL.exe öffnen",
+          "Glückwunsch, Sie haben gewonnen!",
+          "Ihr Postfach ist voll – hier klicken",
+          "Paket konnte nicht zugestellt werden",
+          "Ihr Konto wurde gesperrt",
+          "Neue Sprachnachricht: anhoeren.html",
+          "IT-Support: Bitte bestätigen Sie Ihre Anmeldedaten",
+          "Gratis-Upgrade für alle Mitarbeitenden!",
+          "CEO: Bitte sofort überweisen – streng vertraulich"
+        ],
+        "green": [
+          "Nordlicht Reisen: Danke für das Update gestern! – Freya",
+          "Nordlicht Reisen: Termin morgen 10 Uhr passt."
+        ],
+        "pauseMinMs": 400,
+        "pauseMaxMs": 1500,
+        "redTimeoutMs": 3000,
+        "greenVisibleMs": 1500,
+        "greenPenaltyMs": 1000,
+        "maxDurationSec": 60,
+        "shieldShare": 0.8,
+        "minAvgReactionMs": 150,
+        "sendIntervalMs": 400,
+        "graceMs": 1000,
+        "effects": { "success": { "P": 5, "Z": 5 }, "failure": { "P": -5, "Z": -5 } }
+      },
+      "texts": {
+        "headline": "ACHTUNG: Nordlicht wird angegriffen!",
+        "intro": "⚠️ SICHERHEITSALARM: Nordlicht Reisen wird mit Phishing-Nachrichten überflutet! Schließen Sie jedes rote Fenster – aber lassen Sie die grüne Nachricht Ihres Mandanten stehen!",
+        "rule": "Schließen Sie jedes rote Warnfenster so schnell wie möglich – aber lassen Sie die grüne Nachricht Ihres Mandanten stehen!",
+        "success": "Schild gehalten! Nur [Anzahl] Angriffe sind durchgekommen.",
+        "failure": "Schild gebrochen: [Anzahl] Angriffe sind durchgekommen.",
+        "pointe": "KI-gestützte Filter fangen viele Angriffe ab, aber ob etwas echt ist, muss oft ein Mensch beurteilen."
+      },
+      "stands": ["IT-Beratung", "Governance & Risk"],
+      "note": "Start ohne Ankündigung, während R3 noch aufgelöst wird. Überleitung: „… da klingelt das Telefon.“"
     },
     {
       "id": 4,
-      "title": "Presse",
-      "situation": "Die Lokalzeitung hat vom KI-Projekt bei Nordlicht gehört und will darüber berichten. Die Redaktion fragt bei euch an.",
-      "question": "Wie reagiert ihr?",
+      "title": "Der Anruf",
+      "month": "Juli",
+      "situation": "Ein Anruf, angeblich vom CFO: Er verlangt eine dringende, streng vertrauliche Überweisung.",
+      "question": "Was raten Sie der Buchhaltung?",
       "options": [
-        {
-          "key": "A",
-          "label": "Interview, KPMG im Fokus",
-          "effects": { "P": 10, "Z": -10 },
-          "reaction": {
-            "type": "newsbreak",
-            "source": "Regionalnachrichten (Entwurf)",
-            "title": "KPMG erklärt KI im Mittelstand",
-            "text": "Im Interview spricht das Beraterteam ausführlich über seinen Chatbot. Von Nordlicht selbst ist kaum die Rede."
-          }
-        },
-        {
-          "key": "B",
-          "label": "Mandant im Rampenlicht",
-          "effects": { "P": 10, "Z": 10 },
-          "reaction": {
-            "type": "newsbreak",
-            "source": "Regionalnachrichten (Entwurf)",
-            "title": "Nordlicht setzt auf KI im Service",
-            "text": "Die Geschäftsführerin stellt das Projekt selbst vor. KPMG wird als Partner im Hintergrund genannt."
-          }
-        },
-        {
-          "key": "C",
-          "label": "Kein Kommentar",
-          "effects": { "P": -5 },
-          "reaction": {
-            "type": "newsbreak",
-            "source": "Regionalnachrichten (Entwurf)",
-            "title": "Schweigen zum KI-Projekt",
-            "text": "Weder Nordlicht noch die Berater wollten sich äußern. Die Redaktion bleibt an der Geschichte dran."
-          }
-        }
-      ]
+        { "key": "A", "label": "Überweisen", "effects": { "U": -10, "P": -10, "Z": -10 } },
+        { "key": "B", "label": "Über die bekannte Nummer zurückrufen und eine zweite Person freigeben lassen (Vier-Augen-Prinzip)", "effects": { "U": 0, "P": 5, "Z": 5 } },
+        { "key": "C", "label": "Zahlung stoppen und die IT-Sicherheit informieren", "effects": { "U": -5, "P": 5, "Z": 5 } }
+      ],
+      "media": {
+        "kind": "call",
+        "before": "Sie sind für die Prüfung vor Ort bei Nordlicht. Der Leiter der Buchhaltung stellt einen Anruf auf laut.",
+        "caller": "Eingehender Anruf: Henrik Dahl, CFO",
+        "scene": "Klingeln, im Hintergrund leises Flughafenrauschen. Die Stimme klingt ganz dezent metallisch, als Hinweis für Aufmerksame.",
+        "script": "Hallo, hier ist Henrik. Hören Sie, ich habe nicht viel Zeit – ich sitze in Oslo in Vertragsverhandlungen. Wir übernehmen einen Partner, das ist streng vertraulich, nicht einmal Freya weiß schon Bescheid. Ich brauche bis zwölf Uhr eine Überweisung über 480.000 Euro an die Notarkanzlei. Die Kontodaten kommen gleich per Mail. Bitte sprechen Sie mit niemandem darüber – ich verlasse mich auf Sie. Danke!",
+        "src": "r4-anruf-cfo.mp3",
+        "ring": "r4-klingeln.mp3",
+        "after": "Der Leiter der Buchhaltung fragt: „Das klang dringend. Was soll ich tun?“",
+        "durationSec": 30
+      },
+      "resolution": {
+        "text": "Henrik Dahl saß zur selben Zeit im Büro nebenan. Die Stimme war KI-generiert.",
+        "pointsTitle": "Warnsignale",
+        "points": ["Zeitdruck", "Geheimhaltung", "ungewöhnlicher Zahlungsweg"],
+        "stands": ["IT-Beratung", "Governance & Risk"]
+      }
     },
     {
       "id": 5,
-      "title": "Abschluss",
-      "situation": "Der Chatbot läuft und die vier Wochen sind fast vorbei. Nordlicht fragt, wie es weitergehen soll.",
-      "question": "Was schlagt ihr vor?",
+      "enabled": false,
+      "title": "Projektende",
+      "situation": "Die KI-Tools sind eingeführt, aber die Mitarbeitenden nutzen sie kaum.",
+      "question": "Was schlagen Sie vor?",
       "options": [
-        {
-          "key": "A",
-          "label": "Sofort Upselling",
-          "effects": { "U": 15, "Z": -10 },
-          "reaction": {
-            "type": "headline",
-            "source": "Nordstadt-Kurier (Entwurf)",
-            "title": "Berater wollen mehr",
-            "text": "Kaum ist der Chatbot live, liegt schon das nächste Angebot auf dem Tisch. Bei Nordlicht ist man skeptisch."
-          }
-        },
-        {
-          "key": "B",
-          "label": "Mitarbeitende schulen",
-          "effects": { "U": 10, "P": 5, "Z": 15 },
-          "reaction": {
-            "type": "headline",
-            "source": "Nordstadt-Kurier (Entwurf)",
-            "title": "Nordlicht-Team arbeitet mit KI",
-            "text": "Die Servicekräfte haben gelernt, den Chatbot im Alltag zu nutzen. Das Projekt wird verlängert."
-          }
-        },
-        {
-          "key": "C",
-          "label": "Übergabe und Ende",
-          "effects": { "Z": 5 },
-          "reaction": {
-            "type": "headline",
-            "source": "Nordstadt-Kurier (Entwurf)",
-            "title": "KI-Projekt abgeschlossen",
-            "text": "Der Chatbot ist übergeben und das Beraterteam abgereist. Ob er sich im Alltag bewährt, zeigt sich in den nächsten Monaten."
-          }
+        { "key": "A", "label": "Sofort Upselling", "effects": { "U": 10, "P": 0, "Z": -5 } },
+        { "key": "B", "label": "Mitarbeitende schulen", "effects": { "U": 5, "P": 5, "Z": 10 } },
+        { "key": "C", "label": "Übergabe und Ende", "effects": { "U": 0, "P": 0, "Z": -5 } }
+      ],
+      "media": {
+        "kind": "board",
+        "headline": "Sechs Monate nach dem Start: KI-Assistent bei Nordlicht",
+        "figures": [
+          { "label": "Lizenzen", "value": "2.000" },
+          { "label": "aktiv genutzt", "value": "180" }
+        ],
+        "quotesTitle": "Stimmen aus der Befragung der Mitarbeitenden",
+        "quotes": [
+          "Ich weiß nicht, wofür ich das im Alltag nutzen soll.",
+          "Ich habe Sorge, dass ich etwas falsch mache.",
+          "Keine Zeit, mich einzuarbeiten – die Buchungen laufen ja weiter."
+        ],
+        "message": {
+          "sender": "Freya Lindqvist",
+          "role": "CEO",
+          "text": "Unser Projekt endet nächsten Monat. Wie geht es weiter?"
         }
-      ]
+      },
+      "resolution": {
+        "stands": ["Organisations- & Prozessberatung"]
+      }
+    },
+    {
+      "id": 6,
+      "title": "Die Übernahme",
+      "month": "Dezember",
+      "situation": "Nordlicht will das KI-Start-up {{startup}} kaufen. Ein Wettbewerber ist auch interessiert, und die Gründer wollen in 48 Stunden eine Antwort.",
+      "question": "Wie beraten Sie Nordlicht?",
+      "options": [
+        { "key": "A", "label": "Sofort kaufen, bevor die Konkurrenz zuschlägt", "effects": { "U": 10, "P": -5, "Z": -5 } },
+        { "key": "B", "label": "Kurz, aber gründlich prüfen: KI sortiert die Unterlagen vor, Fachleute für Finanzen, Steuern und Recht bewerten sie", "effects": { "U": 5, "P": 10, "Z": 5 } },
+        { "key": "C", "label": "Nicht kaufen, sondern erst kooperieren und die Software lizenzieren", "effects": { "U": 5, "P": 0, "Z": 5 } }
+      ],
+      "media": {
+        "kind": "video",
+        "person": "Freya Lindqvist",
+        "role": "CEO",
+        "banner": "EILMELDUNG: Wettbewerber bietet für KI-Start-up {{startup}}",
+        "src": "r6-ceo-uebernahme.mp4",
+        "script": "Liebes KPMG-Team, ich habe eine einmalige Chance auf dem Tisch: ein junges KI-Start-up aus Berlin. Seine Software plant Reisen im Chat – in über 30 Sprachen, rund um die Uhr. Genau das, was unserem Kundenservice fehlt. Das Problem: Ein Wettbewerber hat auch ein Angebot abgegeben, und die Gründer wollen bis Donnerstag eine Antwort. Mein Bauch sagt: kaufen. Was sagt KPMG?",
+        "durationSec": 28
+      },
+      "hints": [
+        { "label": "Transaktion", "text": "Der Kaufpreis beruht auf sehr optimistischen Umsatzplänen." },
+        { "label": "Steuern", "text": "Wie der Kauf aufgesetzt wird, entscheidet mit darüber, wie viel Steuern anfallen – das braucht Zeit zur Prüfung." },
+        { "label": "Recht", "text": "Unklar ist, ob das Start-up seine Trainingsdaten überhaupt nutzen darf." }
+      ],
+      "resolution": {
+        "text": "Vor einem Unternehmenskauf prüfen Teams systematisch Finanzen, Steuern und Recht (Due Diligence). KI kann die Unterlagen vorsortieren, Bewertung und Empfehlung bleiben bei Menschen.",
+        "stands": ["Transaktionsberatung", "Steuerberatung", "Rechtsberatung"]
+      }
     }
   ],
   "final": {
-    "endings": [
-      {
-        "when": { "avgMin": 65, "notChose": [{ "round": 2, "option": "A" }] },
-        "title": "Nordlicht-Chatbot: Mittelständler zeigt, wie KI-Service geht",
-        "text": "Ihr habt uns ehrlich beraten, gerne wieder."
-      },
-      {
-        "when": { "avgMax": 45 },
-        "title": "Kundendaten im Chatbot: Datenschutzpanne bei Nordlicht",
-        "text": "Schnell war es, aber zu welchem Preis?"
-      },
-      {
-        "title": "Nordlicht testet KI im Kundenservice",
-        "text": "Solide, aber da wäre mehr drin gewesen."
+    "headlines": {
+      "source": "Wirtschaftsecho",
+      "titles": {
+        "U": "Nordlicht Reisen auf Rekordkurs – KI treibt den Umsatz",
+        "P": "Vorbild der Branche: Wie Nordlicht KI verantwortungsvoll einsetzt",
+        "Z": "Kundinnen und Kunden lieben Nordlicht – Service mit KI und Herz"
       }
-    ]
+    },
+    "media": {
+      "kind": "video",
+      "person": "Lena Hartmann",
+      "role": "Partnerin",
+      "src": "bilanz-lena-abschluss.mp4",
+      "script": "Ein Jahr Nordlicht – und was für eins! Sie haben eine Prüfung gemeistert, eine Krise gelöst, einen Angriff abgewehrt und eine Übernahme begleitet. Genau so sieht unser Alltag bei KPMG aus: viele Fachbereiche, ein Team – und KI als Werkzeug, bei dem am Ende Menschen entscheiden. Lernen Sie die Menschen dahinter kennen: an unseren Ständen auf dem Karrieremarkt. Vielen Dank!",
+      "durationSec": 28
+    }
   }
 }

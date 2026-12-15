@@ -1,35 +1,71 @@
-import type { PublicState } from '@nordlicht/shared';
+import type { ControlState, PublicState } from '@nordlicht/shared';
+import { roundSteps } from './text';
 
-// Füllung des laufenden Abschnitts je Phase: mit dem Verlauf ist die Runde voll;
-// die Reaktion gibt es nur mit showReactions.
-const FILL_IN_ROUND: Record<string, number> = { intro: 1 / 3, voting: 2 / 3, revealed: 1, reaction: 1 };
+/**
+ * Schmaler Fortschritt über den ganzen Ablauf: Lobby, die Schritte aus control.steps (Probe, Runden als Zahl,
+ * Spiele als eigene Marke "Spiel 1") und Bilanz. Darunter die Teilschritte der laufenden Runde
+ * (z. B. Video, Szenario, Frage, Verlauf, Auflösung), der aktuelle hervorgehoben.
+ */
+export function RoundProgress({ state, control }: { state: PublicState; control: ControlState }) {
+  const steps = control.steps ?? [];
+  const items = [
+    { key: 'lobby', label: 'Lobby', title: 'Lobby', game: false, weight: 1.5 },
+    ...steps.map((s) => ({
+      key: `s${s.index}`,
+      label: s.kind === 'vote' ? s.label.replace(/^Runde\s+/, '') : s.label,
+      title: `${s.label}: ${s.title}`,
+      game: s.kind === 'game',
+      // Runden stehen als Zahl da und brauchen wenig Platz, Spiele als "Spiel 1" mehr
+      weight: s.kind === 'vote' ? 1 : s.kind === 'game' ? 2.2 : 1.5,
+    })),
+    { key: 'bilanz', label: 'Bilanz', title: 'Bilanz', game: false, weight: 1.5 },
+  ];
+  // stepIndex: -1 Lobby, 0..n-1 laufender Schritt, n Bilanz; in der Liste steht die Lobby vorne
+  const current = Math.max(0, Math.min(items.length - 1, (control.stepIndex ?? -1) + 1));
 
-/** Schmaler Fortschritt über alle Runden: Lobby, Probe (nur wenn es eine gibt), 1 bis n, Bilanz. */
-export function RoundProgress({ state }: { state: PublicState }) {
-  const r = state.round;
-  const total = r?.total ?? state.final?.rounds.length ?? 5;
-  const practice = state.hasPractice;
-
-  const steps = ['Lobby', ...(practice ? ['Probe'] : []), ...Array.from({ length: total }, (_, i) => String(i + 1)), 'Bilanz'];
-  let current = 0;
-  if (state.phase === 'final') current = steps.length - 1;
-  else if (r) current = r.practice ? 1 : (practice ? 1 : 0) + (r.number ?? 0);
-
-  // Anteil innerhalb der laufenden Runde, für die Füllung des aktuellen Abschnitts
-  const fill = FILL_IN_ROUND[state.phase] ?? 1;
+  const sub = state.phase === 'lobby' || state.phase === 'final' ? [] : roundSteps(state, control.media);
+  const subIndex = sub.findIndex((x) => x.phase === state.phase);
+  // Füllung des laufenden Abschnitts: Anteil der Teilschritte, die schon dran waren
+  const fill = sub.length > 0 && subIndex >= 0 ? (subIndex + 1) / sub.length : 1;
 
   return (
-    <ol className="ctl-schritte" aria-label={`Schritt ${current + 1} von ${steps.length}`}>
-      {steps.map((label, i) => (
-        <li key={label} className={i < current ? 'ist-fertig' : i === current ? 'ist-jetzt' : undefined}>
-          {/* Füllung in jedem Abschnitt, damit sie beim Weiterschalten gleitet statt zu springen:
-              erledigte laufen voll und blenden aus, der aktuelle füllt sich, spätere bleiben leer */}
-          <i>
-            <b style={{ transform: `scaleX(${i < current ? 1 : i === current ? Math.round(fill * 100) / 100 : 0})` }} />
-          </i>
-          <span>{label}</span>
-        </li>
-      ))}
-    </ol>
+    <div className="ctl-fortschritt">
+      <ol
+        className="ctl-schritte"
+        aria-label={`Schritt ${current + 1} von ${items.length}`}
+        style={{ gridTemplateColumns: items.map((it) => `minmax(0, ${it.weight}fr)`).join(' ') }}
+      >
+        {items.map((it, i) => (
+          <li
+            key={it.key}
+            title={it.title}
+            className={[i < current ? 'ist-fertig' : i === current ? 'ist-jetzt' : '', it.game ? 'ist-spiel' : '']
+              .filter(Boolean)
+              .join(' ') || undefined}
+            aria-current={i === current ? 'step' : undefined}
+          >
+            {/* Füllung in jedem Abschnitt, damit sie beim Weiterschalten gleitet statt zu springen:
+                erledigte laufen voll und blenden aus, der aktuelle füllt sich, spätere bleiben leer */}
+            <i>
+              <b style={{ transform: `scaleX(${i < current ? 1 : i === current ? Math.round(fill * 100) / 100 : 0})` }} />
+            </i>
+            <span>{it.label}</span>
+          </li>
+        ))}
+      </ol>
+      {sub.length > 0 && (
+        <ol className="ctl-teilschritte" aria-label="Teilschritte dieser Runde">
+          {sub.map((x, i) => (
+            <li
+              key={x.phase}
+              className={i < subIndex ? 'ist-fertig' : i === subIndex ? 'ist-jetzt' : undefined}
+              aria-current={i === subIndex ? 'step' : undefined}
+            >
+              <span>{x.label}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }

@@ -1,23 +1,35 @@
 // Kleine Bausteine, die mehrere Phasen teilen
-import type { RoundView } from '@nordlicht/shared';
+import type { GameView, RoundView } from '@nordlicht/shared';
 import { QrCode } from './QrCode';
 import { Wechseltext } from '../../components/Wechseltext';
-import { roundLabel } from './text';
+import { gameLabel, roundLabel } from './text';
 
 /** Farbmarke einer Kennzahl, gleiche Farbe wie ihre Linie im Diagramm */
 export function KpiMark() {
   return <i className="scr-marke" aria-hidden="true" />;
 }
 
-/** Rundenangabe in der Kopfzeile, rechts neben dem Logo: "Runde 2 von 5" bzw. "Proberunde" mit "zählt nicht" */
-export function RoundMark({ round }: { round: RoundView }) {
+/**
+ * Angabe in der Kopfzeile, rechts neben dem Logo: "Runde 2 von 5" bzw. "Proberunde" mit "zählt nicht",
+ * in Spielrunden "Spiel 1 von 2". Dahinter, falls gesetzt, der Monat der Geschichte.
+ */
+function StepMark({ label, practice, month }: { label: string; practice?: boolean; month: string | null }) {
   return (
     <p className="scr-rundenmarke">
       {/* Beim Rundenwechsel gleitet die alte Angabe nach oben hinaus, die neue kommt von unten */}
-      <Wechseltext className="scr-rundenmarke-text" text={roundLabel(round)} />
-      {round.practice && <span className="scr-badge">zählt nicht</span>}
+      <Wechseltext className="scr-rundenmarke-text" text={label} />
+      {practice && <span className="scr-badge">zählt nicht</span>}
+      {month && <Wechseltext className="scr-monat" text={month} />}
     </p>
   );
+}
+
+export function RoundMark({ round }: { round: RoundView }) {
+  return <StepMark label={roundLabel(round)} practice={round.practice} month={round.month} />;
+}
+
+export function GameMark({ game }: { game: GameView }) {
+  return <StepMark label={gameLabel(game)} month={game.month} />;
 }
 
 /** Ecke oben rechts in allen Phasen außer der Lobby: klein und zurückgenommen der QR-Code */

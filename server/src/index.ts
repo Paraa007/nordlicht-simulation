@@ -20,7 +20,11 @@ try {
 
 let server: Awaited<ReturnType<typeof createApp>>;
 try {
-  server = await createApp(config, { dataDir: resolve(root, 'data'), scenarioPath: resolve(root, 'content/scenario.json') });
+  server = await createApp(config, {
+    dataDir: resolve(root, config.dataDir ?? 'data'),
+    scenarioPath: resolve(root, 'content/scenario.json'),
+    ...(config.webDist ? { webDist: resolve(root, config.webDist) } : {}),
+  });
 } catch (e) {
   abort((e as Error).message);
 }

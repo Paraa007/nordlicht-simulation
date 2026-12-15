@@ -19,17 +19,66 @@ const design = '../../web/public/design'; // relativ zu docs/katalog/
 const chromePath = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const profil = resolve(root, '.vorschau/katalog-chrome-profil');
 
-// ---------- Inhalt lesen und grob prüfen (das volle Schema prüft der Server) ----------
-const scenario = JSON.parse(readFileSync(resolve(root, 'content/scenario.json'), 'utf8'));
+// ---------- Inhalt lesen, Platzhalter ersetzen und grob prüfen (das volle Schema prüft der Server) ----------
+const roh = JSON.parse(readFileSync(resolve(root, 'content/scenario.json'), 'utf8'));
+// {{name}} aus meta.placeholders in jedem Text der Datei ersetzen, wie beim Laden im Server
+const platzhalter = roh.meta?.placeholders ?? {};
+const ersetze = (w, pfad) => {
+  if (typeof w === 'string')
+    return w.replace(/\{\{([A-Za-z0-9_]+)\}\}/g, (_, name) => {
+      if (!(name in platzhalter)) throw new Error(`${pfad}: Platzhalter {{${name}}} hat keinen Wert in meta.placeholders`);
+      return platzhalter[name];
+    });
+  if (Array.isArray(w)) return w.map((x, i) => ersetze(x, `${pfad}[${i}]`));
+  if (w && typeof w === 'object') return Object.fromEntries(Object.entries(w).map(([k, x]) => [k, ersetze(x, pfad ? `${pfad}.${k}` : k)]));
+  return w;
+};
+const scenario = ersetze(roh, '');
 const kpis = scenario.kpis;
-const rounds = scenario.rounds;
+// type fehlt = Abstimmungsrunde
+const rounds = scenario.rounds.map((r) => ({ ...r, type: r.type ?? 'vote' }));
 const endings = scenario.final?.endings ?? [];
 const kpiKeys = new Set(kpis.map((k) => k.key));
+const istSpiel = (r) => r.type === 'game';
+const pruefeEffekte = (effects, wo) => {
+  for (const k of Object.keys(effects ?? {})) {
+    if (!kpiKeys.has(k)) throw new Error(`${wo}: unbekannte Kennzahl ${k}`);
+  }
+};
 for (const r of rounds) {
-  for (const o of r.options) {
-    for (const k of Object.keys(o.effects ?? {})) {
-      if (!kpiKeys.has(k)) throw new Error(`Runde ${r.id}, Option ${o.key}: unbekannte Kennzahl ${k}`);
+  if (istSpiel(r)) {
+    if (!r.game) throw new Error(`Spielrunde ${r.id}: Feld game fehlt`);
+    pruefeEffekte(r.game.effects?.success, `Spielrunde ${r.id}, Wirkung success`);
+    pruefeEffekte(r.game.effects?.failure, `Spielrunde ${r.id}, Wirkung failure`);
+  } else {
+    if (!Array.isArray(r.options)) throw new Error(`Runde ${r.id}: Feld options fehlt`);
+    for (const o of r.options) {
+      pruefeEffekte(o.effects, `Runde ${r.id}, Option ${o.key}`);
+      for (const d of o.delayed ?? []) pruefeEffekte(d.effects, `Runde ${r.id}, Option ${o.key}, Spätfolge`);
     }
+    if (r.hints && r.hints.length !== 3) console.warn(`Runde ${r.id}: ${r.hints.length} statt 3 Rollenhinweise`);
+  }
+}
+for (const k of Object.keys(scenario.final?.headlines?.titles ?? {})) {
+  if (!kpiKeys.has(k)) throw new Error(`final.headlines.titles: unbekannte Kennzahl ${k}`);
+}
+
+// Abgeschaltet: enabled false, oder Proberunde bei practiceRound false. Abgeschaltete Runden zählen nicht.
+const abschaltHinweis = (r) => {
+  if (r.enabled === false) return 'zum Einschalten in scenario.json <code>"enabled": true</code> setzen';
+  if (r.practice && scenario.practiceRound === false) return 'zum Einschalten in scenario.json <code>"practiceRound": true</code> setzen';
+  return null;
+};
+const istAn = (r) => abschaltHinweis(r) === null;
+// Nummern wie in der App: Abstimmungsrunden ohne Proberunde 1..n, Spiele 1..m, nur eingeschaltete
+const nameVon = new Map();
+{
+  let runde = 0;
+  let spiel = 0;
+  for (const r of rounds) {
+    if (r.practice) nameVon.set(r.id, 'Proberunde');
+    else if (!istAn(r)) nameVon.set(r.id, istSpiel(r) ? 'Spiel' : 'Runde');
+    else nameVon.set(r.id, istSpiel(r) ? `Spiel ${++spiel}` : `Runde ${++runde}`);
   }
 }
 
@@ -46,10 +95,7 @@ const MINUS = '−';
 const zahl = (v) => (v > 0 ? `+${v}` : v < 0 ? `${MINUS}${Math.abs(v)}` : '±0');
 const klasse = (v) => (v > 0 ? 'plus' : v < 0 ? 'minus' : 'null');
 const wert = (effects, key) => effects?.[key] ?? 0;
-const rundenName = (id) => {
-  const r = rounds.find((x) => x.id === id);
-  return r?.practice ? 'Proberunde' : `Runde ${id}`;
-};
+const rundenName = (id) => nameVon.get(id) ?? `Runde ${id}`;
 // "Kundenzufriedenheit −10, Publicity −20": nur Kennzahlen, die die Folge wirklich ändert, in der Reihenfolge der kpis
 const effektText = (effects) =>
   kpis
@@ -61,12 +107,16 @@ const kopfLabel = (label) => esc(label).replace('zufriedenheit', '&shy;zufrieden
 const zahlwort = (n) => ['null', 'eine', 'zwei', 'drei', 'vier', 'fünf', 'sechs'][n] ?? String(n);
 const stand = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const startwerte = [...new Set(kpis.map((k) => k.start))];
-const scored = rounds.filter((r) => !r.practice);
-const probe = rounds.find((r) => r.practice);
+const zahlDe = (n) => Number(n).toLocaleString('de-DE');
+const sek = (ms) => zahlDe(ms / 1000);
+const abstimmungen = rounds.filter((r) => !istSpiel(r));
+const gezaehlt = abstimmungen.filter((r) => !r.practice && istAn(r));
+const spiele = rounds.filter((r) => istSpiel(r) && istAn(r));
+const abgeschaltet = rounds.filter((r) => !istAn(r));
 
 // Spätfolgen, die in einer Runde ankommen
 const eingehend = new Map();
-for (const r of rounds) {
+for (const r of abstimmungen) {
   for (const o of r.options) {
     for (const d of o.delayed ?? []) {
       if (!eingehend.has(d.round)) eingehend.set(d.round, []);
@@ -100,11 +150,12 @@ const folgeKurz = (o) =>
   (o.delayed ?? []).map((d) => `${rundenName(d.round)}: ${effektText(d.effects)}`).join('<br>') ||
   '<span class="leer">keine</span>';
 
-const uebersichtZeilen = rounds
+// Übersichtstabelle (zurzeit nicht im Katalog eingebunden), nur Abstimmungsrunden
+const uebersichtZeilen = abstimmungen
   .map((r) => {
     const kopf = r.practice
       ? `<b>${esc(r.title)}</b><span class="zusatz">zählt nicht</span>`
-      : `<b>Runde ${r.id}</b><span class="zusatz">${esc(r.title)}</span>`;
+      : `<b>${rundenName(r.id)}</b><span class="zusatz">${esc(r.title)}</span>`;
     const zeilen = r.options
       .map(
         (o, i) =>
@@ -120,17 +171,127 @@ const uebersichtZeilen = rounds
 
 const farbPunkt = (k) => `<span class="farbe" style="background:${kpiFarbe.get(k.key)}" aria-hidden="true"></span>`;
 
-const rundenBlock = (r) => {
-  const titel = r.practice
-    ? `${esc(r.title)} <span class="marke">zählt nicht</span>`
-    : `Runde ${r.id}: ${esc(r.title)}`;
+// Kasten mit Überschrift und Feldliste; Felder ohne Inhalt fallen weg
+const kasten = (titel, felder, klasseZusatz = '') => {
+  const da = felder.filter(([, inhalt]) => inhalt);
+  if (!da.length) return '';
+  return `
+  <div class="kasten ${klasseZusatz}">
+    <p class="kasten-titel">${titel}</p>
+    <dl class="felder">${da.map(([dt, dd]) => `<dt>${dt}</dt><dd>${dd}</dd>`).join('')}</dl>
+  </div>`;
+};
+const liste = (eintraege, geordnet = false) =>
+  eintraege?.length
+    ? `<${geordnet ? 'ol' : 'ul'}>${eintraege.map((e) => `<li>${esc(e)}</li>`).join('')}</${geordnet ? 'ol' : 'ul'}>`
+    : '';
+const person = (name, rolle) => `${esc(name)}${rolle ? ` (${esc(rolle)})` : ''}`;
+const produktion = (s) => `${esc(s)} <span class="leer">(Produktionshinweis, nicht auf dem Beamer)</span>`;
+
+// Medium lesbar: Teams-Nachricht, Online-Zeitung, Anruf, Video, Lagebild (Felder wie in shared/src/protocol.ts)
+const mediumArt = { teams: 'Teams-Nachricht', news: 'Online-Zeitung', call: 'Anruf (Audio)', video: 'Video', board: 'Lagebild mit Zahlen, Zitaten und Nachricht' };
+const mediumKasten = (m, titel = 'Medium') => {
+  if (!m) return kasten(titel, [['Art', '<span class="leer">kein Medium</span>']]);
+  const datei = () => [
+    ['Datei', m.src ? `<code>${esc(m.src)}</code> in content/media/` : '<span class="leer">noch ohne Datei</span>'],
+    ['Länge', m.durationSec ? `etwa ${m.durationSec} s` : ''],
+    ['Szene', m.scene ? produktion(m.scene) : ''],
+  ];
+  let felder;
+  switch (m.kind) {
+    case 'teams':
+      felder = [['Chat', esc(m.chat)], ['Von', person(m.sender, m.role)], ['Nachricht', esc(m.text)]];
+      break;
+    case 'news':
+      felder = [
+        ['Zeitung', [m.paper, m.edition, m.section && `Rubrik ${m.section}`].filter(Boolean).map(esc).join(', ')],
+        ['Schlagzeile', `<b>${esc(m.headline)}</b>`],
+        ['Unterzeile', esc(m.subline)],
+        ['Antwort des Bots', `„${esc(m.botReply)}“`],
+        ['Letzter Satz', esc(m.closing)],
+      ];
+      break;
+    case 'call':
+      felder = [
+        ['Vorher eingeblendet', esc(m.before)],
+        ['Anrufer-Anzeige', esc(m.caller)],
+        ['Gesprochener Text', esc(m.script)],
+        ['Danach eingeblendet', m.after ? esc(m.after) : ''],
+        ...datei(),
+      ];
+      break;
+    case 'video':
+      felder = [
+        ['Titel', m.title ? esc(m.title) : ''],
+        ['Person', person(m.person, m.role)],
+        ['Eilmeldung', m.banner ? esc(m.banner) : ''],
+        ['Gesprochener Text', esc(m.script)],
+        ...datei(),
+      ];
+      break;
+    case 'board':
+      felder = [
+        ['Kopfzeile', `<b>${esc(m.headline)}</b>`],
+        ['Zahlen', (m.figures ?? []).map((f) => `<b>${esc(f.value)}</b> ${esc(f.label)}`).join(', ')],
+        [m.quotesTitle ? esc(m.quotesTitle) : 'Zitate', liste(m.quotes)],
+        [
+          'Nachricht',
+          m.message
+            ? `${person(m.message.sender, m.message.role)}${m.message.chat ? ` im Chat „${esc(m.message.chat)}“` : ''}: ${esc(m.message.text)}`
+            : '',
+        ],
+      ];
+      break;
+    default:
+      felder = [['Art', `unbekannte Art ${esc(m.kind)}`]];
+  }
+  return kasten(`${titel}: ${mediumArt[m.kind] ?? esc(m.kind)}`, felder);
+};
+
+const hinweisKasten = (hints) =>
+  kasten(
+    'Rollenhinweise auf den Handys',
+    (hints ?? []).map((h, i) => [`Gruppe ${i + 1}: ${esc(h.label)}`, esc(h.text)]),
+  );
+
+const staende = (s) => (s?.length ? s.map(esc).join(', ') : '');
+const moderation = (s) => (s ? `${esc(s)} <span class="leer">(sieht nur die Moderation)</span>` : '');
+
+const aufloesungKasten = (res) =>
+  res
+    ? kasten('Auflösung', [
+        ['Text', res.text ? esc(res.text) : ''],
+        [res.pointsTitle ? esc(res.pointsTitle) : 'Punkte', liste(res.points)],
+        ['Passende Stände am Karrieremarkt', staende(res.stands)],
+        ['Hinweis', moderation(res.note)],
+      ])
+    : '';
+
+// Kopf jeder Runde: Name, Titel, Monat, Marken
+const rundenKopf = (r) => {
+  const name = rundenName(r.id);
+  const titel = r.practice && /^Proberunde/.test(r.title) ? esc(r.title) : `${name}: ${esc(r.title)}`;
+  const monat = r.month ? `<span class="monat">${esc(r.month)}</span>` : '';
+  const marken = [
+    r.practice ? '<span class="marke">zählt nicht</span>' : '',
+    istAn(r) ? '' : '<span class="marke aus">abgeschaltet</span>',
+  ].join('');
+  const aus = istAn(r) ? '' : `<p class="abschalt">Abgeschaltet und nicht mitgezählt (${abschaltHinweis(r)}).</p>`;
+  return `<h3 id="runde-${r.id}">${titel}${monat}${marken}</h3>${aus}`;
+};
+
+const wirkungsKopf = (erste) =>
+  `<thead><tr><th scope="col">${erste}</th>${kpis.map((k) => `<th scope="col" class="num">${farbPunkt(k)}${kopfLabel(k.label)}</th>`).join('')}</tr></thead>`;
+
+const abstimmungsBlock = (r) => {
   const zeilen = r.options
     .map((o) => {
       const folgen = (MIT_SPAETFOLGEN ? (o.delayed ?? []) : [])
         .map((d) => `<span class="spaetfolge">Spätfolge in ${rundenName(d.round)}: ${effektText(d.effects)}, ${esc(d.text)}</span>`)
         .join('');
+      const beschreibung = o.description ? `<span class="opt-text">${esc(o.description)}</span>` : '';
       return (
-        `<tr class="${folgen ? 'hat-folge' : ''}"><th scope="row"><div class="opt"><span class="buchstabe">${esc(o.key)}</span><b>${esc(o.label)}</b></div></th>` +
+        `<tr class="${folgen ? 'hat-folge' : ''}"><th scope="row"><div class="opt"><span class="buchstabe">${esc(o.key)}</span><span><b>${esc(o.label)}</b>${beschreibung}</span></div></th>` +
         kpis.map((k) => wertZelle(r, o, k)).join('') +
         '</tr>' +
         (folgen ? `\n<tr class="folgezeile"><td colspan="${kpis.length + 1}">${folgen}</td></tr>` : '')
@@ -141,20 +302,118 @@ const rundenBlock = (r) => {
     .map(({ von, option, folge }) => `${rundenName(von.id)}, Option ${esc(option.key)} (${effektText(folge.effects)})`)
     .join('; ');
   return `
-<section class="runde" aria-labelledby="runde-${r.id}">
-  <h3 id="runde-${r.id}">${titel}</h3>
-  <p class="situation">${esc(r.situation)}</p>
+<section class="runde${istAn(r) ? '' : ' ist-aus'}" aria-labelledby="runde-${r.id}">
+  ${rundenKopf(r)}
+  ${mediumKasten(r.media)}
+  ${r.situation ? `<p class="situation">${esc(r.situation)}</p>` : ''}
   <p class="frage">${esc(r.question)}</p>
   <table class="optionen">
-    <caption class="sr-only">Optionen ${r.practice ? 'der Proberunde' : `in Runde ${r.id}`} und ihre Punkte</caption>
-    <thead><tr><th scope="col">Option</th>${kpis.map((k) => `<th scope="col" class="num">${farbPunkt(k)}${kopfLabel(k.label)}</th>`).join('')}</tr></thead>
+    <caption class="sr-only">Antworten ${r.practice ? 'der Proberunde' : `in ${rundenName(r.id)}`} und ihre Punkte</caption>
+    ${wirkungsKopf('Antwort')}
     <tbody>
 ${zeilen}
     </tbody>
   </table>
   ${MIT_SPAETFOLGEN && rein ? `<p class="eingehend">Hier wirken auch Spätfolgen früherer Runden, falls dort gewählt: ${rein}.</p>` : ''}
+  ${hinweisKasten(r.hints)}
+  ${aufloesungKasten(r.resolution)}
 </section>`;
 };
+
+// Spieltexte: [Ziel] und [Anzahl] bleiben stehen und werden hervorgehoben
+const spielText = (s) => (s ? esc(s).replace(/\[(Ziel|Anzahl)\]/g, '<span class="platz">[$1]</span>') : '');
+const spielArt = { tap: 'Belege-Marathon (Tippspiel)', phishing: 'Phishing-Welle (Fenster wegtippen)' };
+
+const spielRegeln = (g) => {
+  if (g.kind === 'tap') {
+    const ziel = (n) => zahlDe(Math.max(g.minTarget, n * g.tapsPerPlayer));
+    return [
+      ['Ablauf', `Countdown ${g.countdownSec} s, danach ${g.durationSec} s lang auf dem Handy tippen.`],
+      ['Ziel', `Teilnehmende × ${g.tapsPerPlayer} Haken, mindestens ${zahlDe(g.minTarget)}. Beispiel: ${ziel(12)} bei 12, ${ziel(50)} bei 50 Teilnehmenden.`],
+      ['Erfolg', 'Die Summe aller Haken erreicht das Ziel.'],
+      ['Obergrenze', `Je Handy zählen höchstens ${g.maxTapsPerSec} Tipps pro Sekunde, der Rest wird verworfen.`],
+    ];
+  }
+  if (g.kind === 'phishing') {
+    const rot = g.red?.length ?? 0;
+    const gruen = g.green?.length ?? 0;
+    const noetig = (n) => Math.ceil(rot * n * g.shieldShare - 1e-9);
+    const bsp = (n) => `${zahlDe(noetig(n))} von ${zahlDe(rot * n)} bei ${n}`;
+    return [
+      [
+        'Ablauf',
+        `Countdown ${g.countdownSec} s. Danach zeigt jedes Handy ${zahlwort(rot + gruen)} Fenster nacheinander, ${rot} rote und ${gruen} grüne in zufälliger Reihenfolge, mit Pausen von ${sek(g.pauseMinMs)} bis ${sek(g.pauseMaxMs)} s.`,
+      ],
+      ['Rote Fenster', `Ein Tipp schließt das Fenster. Nach ${sek(g.redTimeoutMs)} s ohne Tipp verschwindet es und gilt als durchgekommen.`],
+      ['Grüne Fenster', `Verschwinden nach ${sek(g.greenVisibleMs)} s von selbst. Wer sie wegtippt, bekommt ${sek(g.greenPenaltyMs)} s Strafzeit.`],
+      [
+        'Schild',
+        `Hält, wenn das Team mindestens ${zahlDe(Math.round(g.shieldShare * 100))} % aller roten Fenster schließt (Teilnehmende × ${rot}). Beispiel: ${bsp(12)}, ${bsp(50)} Teilnehmenden.`,
+      ],
+      ['Höchstdauer', `${g.maxDurationSec} s, danach wird ausgewertet.`],
+      ['Rangliste', `Die drei schnellsten vollständigen Läufe. Läufe mit einer mittleren Reaktionszeit unter ${g.minAvgReactionMs} ms kommen nicht in die Rangliste.`],
+      ['Rote Texte', liste(g.red, true)],
+      ['Grüne Texte', liste(g.green, true)],
+    ];
+  }
+  return [['Art', `unbekannte Art ${esc(g.kind)}`]];
+};
+
+const spielBlock = (r) => {
+  const g = r.game;
+  const t = r.texts ?? {};
+  const wirkung = [
+    { key: 'Erfolg', label: 'Erfolg', effects: g.effects?.success },
+    { key: 'Misserfolg', label: 'Misserfolg', effects: g.effects?.failure },
+  ];
+  return `
+<section class="runde ist-spiel${istAn(r) ? '' : ' ist-aus'}" aria-labelledby="runde-${r.id}">
+  ${rundenKopf(r)}
+  <p class="spielart">Art: ${spielArt[g.kind] ?? esc(g.kind)}</p>
+  ${kasten('Texte', [
+    ['Überschrift', spielText(t.headline)],
+    ['Ankündigung', spielText(t.intro)],
+    ['Regel', spielText(t.rule)],
+    ['Bei Erfolg', spielText(t.success)],
+    ['Bei Misserfolg', spielText(t.failure)],
+    ['Pointe', spielText(t.pointe)],
+  ])}
+  <p class="erklaerung">[Ziel] und [Anzahl] setzt der Server während des Spiels mit den echten Zahlen ein.</p>
+  ${kasten('Regeln', spielRegeln(g))}
+  <table class="optionen">
+    <caption class="sr-only">Wirkung von ${rundenName(r.id)} auf die Kennzahlen</caption>
+    ${wirkungsKopf('Wirkung')}
+    <tbody>
+${wirkung.map((o) => `<tr><th scope="row"><b>${o.label}</b></th>${kpis.map((k) => wertZelle(r, o, k)).join('')}</tr>`).join('\n')}
+    </tbody>
+  </table>
+  ${kasten('Zum Spiel', [
+    ['Passende Stände am Karrieremarkt', staende(r.stands)],
+    ['Hinweis', moderation(r.note)],
+  ])}
+</section>`;
+};
+
+const rundenBlock = (r) => (istSpiel(r) ? spielBlock(r) : abstimmungsBlock(r));
+
+// Bilanz: Schlagzeilen je stärkster Kennzahl, Abschluss-Video, Enden
+const headlines = scenario.final?.headlines;
+const schlagzeilen = headlines
+  ? `
+  <h3 class="klein">Schlagzeile der Bilanz${headlines.source ? ` (${esc(headlines.source)})` : ''}</h3>
+  <table class="optionen schlagzeilen">
+    <caption class="sr-only">Schlagzeile je stärkster Kennzahl</caption>
+    <thead><tr><th scope="col">Fall</th><th scope="col">Schlagzeile</th></tr></thead>
+    <tbody>
+${kpis
+  .map(
+    (k) =>
+      `<tr><th scope="row">Schlagzeile, wenn ${esc(k.label)} am stärksten ist</th><td>${headlines.titles?.[k.key] ? esc(headlines.titles[k.key]) : '<span class="leer">fehlt</span>'}</td></tr>`,
+  )
+  .join('\n')}
+    </tbody>
+  </table>`
+  : '';
 
 const bedingung = (when) => {
   if (!when) return 'in allen anderen Fällen';
@@ -168,6 +427,7 @@ const bedingung = (when) => {
 
 const endenTabelle = endings.length
   ? `
+  <h3 class="klein">Enden</h3>
   <table class="optionen enden">
     <caption class="sr-only">Enden mit Bedingungen</caption>
     <thead><tr><th scope="col">Bedingung</th><th scope="col">Schlagzeile</th><th scope="col">Fazit</th></tr></thead>
@@ -208,7 +468,7 @@ const html = `<!DOCTYPE html>
 @page{
   size:A4;margin:24mm 15mm 18mm;
   @top-left{content:url("${logoKopfUrl}");vertical-align:bottom;padding-bottom:5mm}
-  @bottom-left{content:"Powered by AI Center of Excellence";vertical-align:top;padding-top:5mm;font-family:"Open Sans",Arial,sans-serif;font-size:8pt;color:#666666}
+  @bottom-left{content:"Powered by KPMG AI Center of Excellence";vertical-align:top;padding-top:5mm;font-family:"Open Sans",Arial,sans-serif;font-size:8pt;color:#666666}
   @bottom-right{content:"Seite " counter(page) " von " counter(pages);vertical-align:top;padding-top:5mm;font-family:"Open Sans",Arial,sans-serif;font-size:8pt;color:#666666}
 }
 @page :first{margin-top:15mm;@top-left{content:none}}
@@ -288,6 +548,29 @@ td.null{color:var(--gedaempft);font-weight:400}
 .enden{break-inside:avoid}
 .enden tbody th{width:62mm}
 .enden td:nth-child(2){width:72mm}
+
+/* Medium, Hinweise, Auflösung, Spielregeln: Kästen mit Feldliste */
+.monat{margin-left:2mm;font-size:10pt;font-weight:400;color:var(--gedaempft)}
+.marke.aus{background:var(--minus)}
+.abschalt{margin:0 0 1.5mm;padding:0.5mm 2mm;border-left:3px solid var(--minus);color:var(--minus);font-weight:700}
+.abschalt code{font-weight:700}
+.ist-aus .kasten,.ist-aus .optionen,.ist-aus .situation,.ist-aus .frage{opacity:0.7}
+.kasten{margin:1.5mm 0;break-inside:avoid}
+.kasten-titel{margin:0 0 0.5mm;font-size:9.5pt;font-weight:700}
+.felder{display:grid;grid-template-columns:38mm 1fr;gap:0.6mm 3mm;margin:0;padding:1.6mm 2.5mm;background:var(--zeile);font-size:9.5pt;line-height:1.4}
+.felder dt{font-weight:700}
+.felder dd{margin:0;overflow-wrap:anywhere}
+.felder ul,.felder ol{margin:0;padding-left:4.5mm}
+.platz{font-weight:700;color:var(--purple)}
+.spielart{margin-bottom:1mm}
+.erklaerung{margin:0 0 1.5mm;font-size:9pt;color:var(--gedaempft)}
+.optionen .opt-text{font-size:9pt;color:var(--gedaempft)}
+.uebersicht-ablauf{margin:1.5mm 0 0}
+.schlagzeilen{break-inside:avoid}
+.schlagzeilen tbody th{width:70mm}
+.bilanz{break-inside:avoid}
+.fuss{display:none}
+@media screen{.fuss{display:block;margin:6mm 0 4mm;padding-top:2mm;border-top:1px solid var(--grau);font-size:8pt;color:var(--gedaempft)}}
 </style>
 </head>
 <body>
@@ -295,6 +578,7 @@ td.null{color:var(--gedaempft);font-weight:400}
 <header>
   <img class="logo" src="${design}/KPMG-Logo-Blau.svg" alt="KPMG">
   <h1>${esc(scenario.meta.title)}: Fragenkatalog</h1>
+  <p class="stand">Mandant: ${esc(scenario.meta.client)}. Stand: ${stand}.</p>
 </header>
 
 <main>
@@ -302,6 +586,10 @@ td.null{color:var(--gedaempft);font-weight:400}
   <ul class="kennzahlen" aria-label="Kennzahlen und Farben">
     ${kpis.map((k) => `<li>${farbPunkt(k)}<span><b>${esc(k.label)}</b>, Start ${k.start}</span></li>`).join('\n    ')}
   </ul>
+  <p class="uebersicht-ablauf">Ablauf: ${rounds.filter(istAn).map((r) => esc(rundenName(r.id))).join(', ')}.
+    Gezählt werden ${gezaehlt.length} Abstimmungsrunden und ${spiele.length} Spiele${abstimmungen.some((r) => r.practice && istAn(r)) ? ', die Proberunde zählt nicht' : ''}.${
+      abgeschaltet.length ? ` Abgeschaltet: ${abgeschaltet.map((r) => `„${esc(r.title)}“`).join(', ')}.` : ''
+    }</p>
 </section>
 
 
@@ -310,7 +598,17 @@ td.null{color:var(--gedaempft);font-weight:400}
 ${rounds.map(rundenBlock).join('\n')}
 </section>
 
+<section class="runden-start" aria-labelledby="t-bilanz">
+  <h2 id="t-bilanz">Bilanz</h2>
+  <div class="bilanz">
+  ${schlagzeilen}
+  ${scenario.final?.media ? mediumKasten(scenario.final.media, 'Abschluss') : ''}
+  </div>
+  ${endenTabelle}
+</section>
+
 </main>
+<footer class="fuss">Powered by KPMG AI Center of Excellence</footer>
 </div>
 </body>
 </html>
@@ -347,4 +645,3 @@ if (!existsSync(pdfPath)) {
 }
 const seiten = (readFileSync(pdfPath, 'latin1').match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
 console.log(`PDF:  ${pdfPath} (${seiten} Seiten)`);
-if (seiten > 3) console.warn('Achtung: mehr als drei Seiten.');

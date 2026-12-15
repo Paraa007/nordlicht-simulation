@@ -7,3 +7,5 @@ data/
 .DS_Store
 .vorschau/
 docs/katalog/*.pdf
+content/media/*
+!content/media/LIESMICH.md

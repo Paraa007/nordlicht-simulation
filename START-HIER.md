@@ -66,15 +66,17 @@ Der Befehl baut Oberfläche und Server und startet auf Port 3200. Die Konsole ze
 | `http://localhost:3200/control` | Moderation. Fragt nach der PIN. |
 | `http://localhost:3200/vote?s=<Code>&dev=1` | Ein Handy zum Testen im Browser. Der Code steht auf dem Beamer. Mit `dev=2`, `dev=3` weitere Handys. |
 
-Ablauf einer Runde in der Moderation: Zuerst steht nur das Szenario auf dem Beamer. „Frage zeigen" blendet Frage und Antworten ein und öffnet zugleich die Abstimmung. Nach „Abstimmung schließen" zeigt der Beamer den Verlauf, mit „Nächste Runde" geht es weiter.
+Ablauf einer Runde in der Moderation: Zuerst zeigt der Beamer das Medium der Runde, etwa eine Teams-Nachricht oder ein Video („Abspielen“ startet Ton und Video). Dann folgen das Szenario und mit „Frage zeigen“ Frage und Antworten, das öffnet zugleich die Abstimmung. Nach „Abstimmung schließen“ zeigt der Beamer den Verlauf, danach die Auflösung. Der Weiter-Knopf nennt immer, was als Nächstes kommt. Zwei Runden sind Handyspiele: „Spiel starten“ zählt 3, 2, 1 herunter, danach spielen alle auf dem Handy, und das Ergebnis erscheint von selbst.
+
+Ton und Videos kommen aus dem Rechner am Beamer. Dort den Ton einschalten und `/screen` einmal anklicken, damit der Browser abspielen darf. Die Dateien liegen in `content/media/`, Einzelheiten im `README.md`.
 
 Echte Handys im selben WLAN scannen den QR-Code auf dem Beamer.
 
-Die Fragen, Optionen und Punkte stehen in `content/scenario.json`. Mehr dazu im `README.md`.
+Fragen, Antworten, Punkte, Medien und Spiele stehen in `content/scenario.json`. Eine Runde mit `"enabled": false` ist abgeschaltet, zurzeit R5 „Projektende“. Mehr dazu im `README.md`.
 
 ## Aktualisieren
 
-In den nächsten Tagen und Wochen kommen immer wieder neue Stände. So holst du sie:
+In den nächsten Tagen und Wochen kommen immer wieder neue Stände. So holen Sie sie:
 
 ```
 git pull
@@ -97,3 +99,4 @@ Meldet `git pull` einen Konflikt, wurde lokal etwas am Code geändert. Dann die 
 - **Port 3200 ist belegt:** In `.env` einen anderen Wert für `PORT` eintragen und die Adressen entsprechend anpassen.
 - **Der Beamer zeigt ein Passwortfeld:** Das Passwort aus `.env` eingeben oder die Adresse mit `#k=<Passwort>` aufrufen.
 - **Ein Handy meldet „Dieser Durchgang ist vorbei":** Es hat einen alten Session-Code. Den QR-Code neu scannen oder den Code in der Adresse anpassen.
+- **Ein Video oder Anruf bleibt stumm:** Ton am Beamer-Rechner prüfen und `/screen` einmal anklicken. Fehlt die Datei in `content/media/`, zeigt der Beamer das Skript als Text.

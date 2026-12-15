@@ -1,6 +1,5 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -13,7 +12,7 @@ type Client = Socket<ServerToClient, ClientToServer>;
 
 const scenarioPath = fileURLToPath(new URL('../../content/scenario.json', import.meta.url));
 const PASSWORD = 'testtest';
-const config: Config = { port: 0, publicBaseUrl: 'http://quiz.test', controlPin: '1234', appPassword: PASSWORD, devTools: false };
+const config: Config = { port: 0, publicBaseUrl: 'http://quiz.test', controlPin: '1234', appPassword: PASSWORD, devTools: false, dataDir: null, webDist: null };
 
 let dir: string;
 let server: Awaited<ReturnType<typeof createApp>>;
@@ -56,7 +55,10 @@ async function controller(): Promise<Client> {
 const action = (c: Client, a: ControlAction) => c.emitWithAck('control:action', a);
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'nordlicht-test-'));
+  // Testdaten bleiben im Projektordner (.vorschau/ ist nicht im Git), nicht im System-Temp
+  const base = fileURLToPath(new URL('../../.vorschau/test-tmp/', import.meta.url));
+  mkdirSync(base, { recursive: true });
+  dir = mkdtempSync(join(base, 'nordlicht-test-'));
   server = await createApp(config, { dataDir: join(dir, 'data'), scenarioPath, webDist: join(dir, 'kein-dist') });
   await server.app.listen({ port: 0, host: '127.0.0.1' });
   url = `http://127.0.0.1:${(server.app.server.address() as AddressInfo).port}`;
@@ -90,6 +92,31 @@ describe('Server', () => {
     expect((await fetch(`${url}/dev`)).status).toBe(404);
   });
 
+  it('/media: Medien ohne Passwort mit Range, andere Dateien im Ordner nicht', async () => {
+    const media = join(dir, 'medien');
+    mkdirSync(media, { recursive: true });
+    writeFileSync(join(media, 'anruf.mp3'), Buffer.alloc(2000, 7));
+    writeFileSync(join(media, 'LIESMICH.md'), '# intern');
+    writeFileSync(join(media, 'notiz.txt'), 'intern');
+    const srv = await createApp(config, { dataDir: join(dir, 'data-medien'), scenarioPath, webDist: join(dir, 'kein-dist'), mediaDir: media });
+    await srv.app.listen({ port: 0, host: '127.0.0.1' });
+    const base = `http://127.0.0.1:${(srv.app.server.address() as AddressInfo).port}`;
+    try {
+      const ganz = await fetch(`${base}/media/anruf.mp3`);
+      expect(ganz.status).toBe(200);
+      expect((await ganz.arrayBuffer()).byteLength).toBe(2000);
+      const teil = await fetch(`${base}/media/anruf.mp3`, { headers: { range: 'bytes=0-99' } });
+      expect(teil.status).toBe(206);
+      expect((await teil.arrayBuffer()).byteLength).toBe(100);
+      expect((await fetch(`${base}/media/LIESMICH.md`)).status).toBe(404);
+      expect((await fetch(`${base}/media/notiz.txt`)).status).toBe(404);
+      expect((await fetch(`${base}/media/fehlt.mp4`)).status).toBe(404);
+      expect((await fetch(`${base}/media/..%2Fdata-medien%2Fsession.json`)).status).toBe(404);
+    } finally {
+      await srv.close();
+    }
+  });
+
   it('Beitritt und Stimme über echte Verbindungen, Control nur mit PIN', async () => {
     const screen = client({ k: PASSWORD });
     const firstState = waitFor(screen, 'state', () => true);
@@ -107,7 +134,7 @@ describe('Server', () => {
     expect(await firstMe).toMatchObject({ joined: false });
     const joinedMe = waitFor(phone, 'me', (m: MeState) => m.joined);
     expect(await phone.emitWithAck('join', { name: ' Anna ' })).toEqual({ ok: true });
-    expect(await joinedMe).toEqual({ joined: true, name: 'Anna', number: 1, vote: null });
+    expect(await joinedMe).toEqual({ joined: true, name: 'Anna', number: 1, vote: null, group: expect.any(Number), hint: null, game: null });
     await waitFor(screen, 'state', (s: PublicState) => s.playerCount === 1);
 
     // veralteter Session-Code: nicht beigetreten, Beitritt abgelehnt
@@ -160,7 +187,7 @@ describe('Server', () => {
     // Gebündeltes Speichern: spätestens nach 500 ms auf der Platte
     await new Promise((r) => setTimeout(r, 700));
     const saved = JSON.parse(readFileSync(join(dir, 'data', 'session.json'), 'utf8'));
-    expect(Object.keys(saved.rounds[1].votes)).toHaveLength(50); // Proberunde abgeschaltet, erste Runde ist Index 1
+    expect(Object.keys(saved.rounds[0].votes)).toHaveLength(50); // Proberunde (Index 0): media, dann voting
     const archive = JSON.parse(readFileSync(join(dir, 'data', 'teilnehmende.json'), 'utf8'));
     const mine = archive.entries.filter((e: { code: string }) => e.code === code);
     expect(mine).toHaveLength(50);
@@ -184,7 +211,7 @@ describe('Server', () => {
 
     const lobbyMe = waitFor(phone, 'me', (m: MeState) => m.joined && m.vote === null);
     expect(await action(ctl, { type: 'reset', newCode: false })).toEqual({ ok: true });
-    expect(await lobbyMe).toEqual({ joined: true, name: 'Berta', number: 1, vote: null });
+    expect(await lobbyMe).toEqual({ joined: true, name: 'Berta', number: 1, vote: null, group: expect.any(Number), hint: null, game: null });
     expect(server.session.code).toBe(code);
     expect(server.session.publicState()).toMatchObject({ phase: 'lobby', playerCount: 1, votes: null });
     expect(await phone.emitWithAck('join', { name: 'Berta' })).toEqual({ ok: true }); // bleibt Nummer 1
@@ -192,7 +219,7 @@ describe('Server', () => {
     expect(await action(ctl, { type: 'reset' } as never)).toMatchObject({ ok: false });
     const outMe = waitFor(phone, 'me', (m: MeState) => !m.joined);
     expect(await action(ctl, { type: 'reset', newCode: true })).toEqual({ ok: true });
-    expect(await outMe).toEqual({ joined: false, name: null, number: null, vote: null });
+    expect(await outMe).toEqual({ joined: false, name: null, number: null, vote: null, group: null, hint: null, game: null });
     expect(server.session.code).not.toBe(code);
     expect(await phone.emitWithAck('join', { name: 'Berta' })).toMatchObject({ ok: false });
   });
@@ -217,8 +244,8 @@ describe('Server', () => {
     const ctlSeen = await waitFor(ctl, 'control', (c) => c.participants.some((p) => p.name === 'Geheimname') && c.players.length === 2);
     expect(ctlSeen.participants.length).toBeGreaterThanOrEqual(2);
     expect(await action(ctl, { type: 'next' })).toEqual({ ok: true });
-    await waitFor(screen, 'state', (s: PublicState) => s.phase === 'intro');
-    await waitFor(phone, 'state', (s: PublicState) => s.phase === 'intro');
+    await waitFor(screen, 'state', (s: PublicState) => s.phase === 'media');
+    await waitFor(phone, 'state', (s: PublicState) => s.phase === 'media');
 
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.filter((e) => e.event === 'control')).toEqual([]);
@@ -296,7 +323,7 @@ describe('Server', () => {
     const second = await createApp(config, { dataDir: data, scenarioPath });
     expect(second.session.code).toBe(codeB);
     expect(second.session.controlState().participants.map((p) => [p.code, p.number, p.name])).toEqual([[codeB, 1, 'Bea'], [codeA, 1, 'Ada']]);
-    expect(second.session.controlState().players).toEqual([{ number: 1, name: 'Bea' }]);
+    expect(second.session.controlState().players).toEqual([{ number: 1, name: 'Bea', group: expect.any(Number) }]);
     await second.close();
   });
 });
@@ -354,10 +381,10 @@ describe('Beitritt nur mit Session-Code', () => {
     const firstMe = waitFor(phone, 'me', () => true);
     await connected(phone);
     expect((await firstState).sessionCode).toBe(code);
-    expect(await firstMe).toEqual({ joined: false, name: null, number: null, vote: null });
+    expect(await firstMe).toEqual({ joined: false, name: null, number: null, vote: null, group: null, hint: null, game: null });
     const joinedMe = waitFor(phone, 'me', (m: MeState) => m.joined);
     expect(await phone.emitWithAck('join', { name: 'Nora' })).toEqual({ ok: true });
-    expect(await joinedMe).toEqual({ joined: true, name: 'Nora', number: 1, vote: null });
+    expect(await joinedMe).toEqual({ joined: true, name: 'Nora', number: 1, vote: null, group: expect.any(Number), hint: null, game: null });
 
     // k leer zählt wie ohne Passwort
     const second = open(a.base, { k: '', s: code, device: 'nur-code-2' });

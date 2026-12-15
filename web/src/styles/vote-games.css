@@ -1,0 +1,342 @@
+/* Spiele auf dem Handy (pages/vote/games). Baut auf kpmg-spiele.css, app.css und vote.css auf.
+   Schriftstufen aus .shell-main.vt. Bewegung nur mit transform und opacity; pro Tipp keine Layout-Arbeit.
+   Rot und Grün der Phishing-Fenster sind eigene Variablen: Sie sollen aussehen wie echte Pop-ups bzw. wie
+   eine ruhige Nachricht des Mandanten, nicht wie die App selbst. */
+
+:root {
+  --pw-rot: #C8102E;                          /* Warnrot der Pop-ups, weiße Schrift 5,9:1 */
+  --pw-rot-flaeche: rgba(200, 16, 46, .18);
+  --pw-rot-ring: rgba(200, 16, 46, .38);
+  --pw-papier: #FFFFFF;                       /* Pop-up-Körper */
+  --pw-tinte: #1B1B1B;                        /* Schrift im Pop-up, 16:1 auf Weiß */
+  --pw-grau: #5E5E5E;                         /* Adresse im Pop-up, 6,4:1 auf Weiß */
+  --pw-gruen: var(--richtig);
+  --pw-gruen-flaeche: #123B2E;                /* Nachricht des Mandanten, deckend (Weiß 12:1) */
+  --vg-flug: 620ms;
+}
+
+/* ---------- Spielansicht: füllt den Inhalt, nichts scrollt, nichts lässt sich markieren ---------- */
+.vg-spiel {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--s3);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Kopf im Spiel: gemeinsamer Fortschritt bzw. Fenster und eigene Zeit ---------- */
+.vg-hud-rahmen { position: relative; flex: none; }
+.vg-hud { flex: none; display: flex; flex-direction: column; gap: var(--s2); }
+.vg-hud-zeile { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s3); }
+.vg-hud-team, .vg-hud-rest { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vg-hud-rest { align-items: flex-end; text-align: right; }
+.vg-hud .cap { font-size: var(--t-xs); }
+.vg-hud-wert { font-size: var(--t-s); font-weight: 600; color: var(--text2); white-space: nowrap; }
+.vg-hud-wert b, .vg-hud-rest > :last-child {
+  font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: 700;
+  font-size: var(--t-xl); line-height: 1; color: var(--text);
+}
+.vg-balken { height: 10px; border-radius: 2px; background: var(--flaeche-2); overflow: hidden; }
+.vg-balken-fuellung {
+  display: block; height: 100%; background: var(--hervorhebung);
+  transform-origin: 0 50%; transition: transform 320ms var(--ease-weich), background-color 320ms var(--ease-weich);
+}
+.vg-balken-fuellung.ist-voll { background: var(--richtig); }
+
+/* ---------- Belege-Marathon: die Tippfläche ---------- */
+.vg-flaeche {
+  position: relative; flex: 1; min-height: 180px; border-radius: var(--r-s); overflow: hidden;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; cursor: pointer; contain: layout paint;
+}
+.vg-flaeche-innen {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s1);
+  border-radius: var(--r-s); border: 2px solid var(--linie-mittel);
+  background: radial-gradient(120% 80% at 50% 42%, rgba(0, 184, 245, .30) 0%, rgba(0, 184, 245, 0) 70%), var(--aktion);
+  will-change: transform; pointer-events: none;
+}
+.vg-flaeche.ist-aktiv .vg-flaeche-innen { border-color: var(--hervorhebung); }
+.vg-flaeche.ist-vor .vg-flaeche-innen > * { visibility: hidden; }
+.vg-flaeche-cap { font-size: var(--t-s); color: var(--beschriftung); }
+.vg-zahl {
+  display: block; font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: 700;
+  font-size: clamp(76px, 28vw, 128px); line-height: 1; color: var(--weiss); will-change: transform;
+}
+.vg-flaeche-tipp { font-size: var(--t-m); font-weight: 600; color: var(--text2); }
+.vg-flug-ebene { position: absolute; inset: 0; pointer-events: none; }
+.vg-flug {
+  position: absolute; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px;
+  display: grid; place-items: center; font-size: 40px; color: var(--hellblau); opacity: 0; will-change: transform, opacity;
+}
+
+/* Abdeckung für den Countdown, über Tippfläche bzw. Spielfeld */
+.vg-ueber {
+  position: absolute; inset: 0; z-index: 4; display: grid; place-items: center;
+  background: rgba(12, 35, 60, .78); border-radius: var(--r-s);
+}
+.vg-countdown { display: flex; flex-direction: column; align-items: center; gap: var(--s2); text-align: center; }
+.vg-countdown-titel { font-size: var(--t-l); font-weight: 700; color: var(--text2); }
+.vg-countdown-zahl {
+  display: block; font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: 700;
+  font-size: 132px; line-height: 1; color: var(--weiss);
+}
+
+/* Zeit um */
+.vg-aus {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s4);
+  border-radius: var(--r-s); border: 2px solid var(--linie-mittel); background: var(--flaeche); text-align: center; padding: var(--s4);
+}
+.vg-aus-titel { font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: 700; font-size: 44px; line-height: 1; }
+.vg-aus-wert { display: flex; flex-direction: column; align-items: center; }
+.vg-aus-wert .cap { font-size: var(--t-s); }
+.vg-aus .vg-zahl { font-size: 88px; }
+.vg-aus .vt-warten { align-self: stretch; }
+
+/* ---------- Intro ---------- */
+.vg-regel { font-size: var(--t-l); line-height: 1.4; color: var(--text); }
+.vg-ziel { text-align: center; font-size: var(--t-m); font-weight: 600; color: var(--text2); }
+.vg-ziel b { color: var(--text); font-size: var(--t-l); }
+.vg-intro-bild { flex: 1; min-height: 0; display: grid; place-items: center; }
+.vg-intro-kreis {
+  width: 128px; height: 128px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 68px; color: var(--weiss); background: var(--aktion); border: 2px solid var(--hervorhebung);
+}
+
+/* ---------- Ergebnis und Fertig ---------- */
+.vt-phase.vg-ergebnis, .vt-phase.vg-fertig { gap: var(--s4); }
+.vg-eigen { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.vg-eigen .cap { font-size: var(--t-s); }
+.vg-eigen-wert {
+  font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: 700;
+  font-size: 80px; line-height: 1; color: var(--weiss);
+}
+.vg-platz { display: block; margin-top: var(--s1); font-size: var(--t-l); font-weight: 600; line-height: 1.3; color: var(--beschriftung); }
+.vg-platz b { color: var(--text); font-size: var(--t-xl); }
+.vg-platz.ist-ohne { color: var(--text); }
+.vg-grund { display: block; font-size: var(--t-s); font-weight: 400; color: var(--text2); }
+.vg-fertig-titel {
+  margin-bottom: var(--s3); font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: 700;
+  font-size: var(--t-xxl); line-height: 1; color: var(--richtig);
+}
+
+.vg-team { padding: var(--s3) var(--s4); border-radius: 0 var(--r-s) var(--r-s) 0; border-left: 4px solid var(--richtig); background: var(--ok-bg); }
+.vg-team.ist-nein { border-left-color: var(--falsch); background: var(--err-bg); }
+.vg-team-marke { display: block; font-size: var(--t-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--richtig); }
+.vg-team.ist-nein .vg-team-marke { color: var(--falsch); }
+.vg-team-text { margin-top: 2px; font-size: var(--t-l); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.vg-team-zahl { margin-top: var(--s1); font-size: var(--t-s); color: var(--text2); }
+
+.vg-werte { list-style: none; border-top: 1px solid var(--linie-fein); }
+.vg-werte li {
+  display: flex; align-items: baseline; gap: var(--s3); min-height: 44px; padding: 6px 0; border-bottom: 1px solid var(--linie-fein);
+  font-size: var(--t-m); line-height: 1.3; color: var(--text2);
+}
+.vg-werte b { min-width: 2ch; text-align: right; font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-size: var(--t-xl); line-height: 1; color: var(--text); }
+.vg-werte .ist-durch b { color: var(--warnung-wort); }
+.vg-werte .ist-weg b { color: var(--falsch); }
+.vg-senden { font-size: var(--t-s); font-weight: 600; color: var(--text3); }
+.vg-senden.ist-ok { color: var(--richtig); }
+.vg-senden.ist-abgelehnt { color: var(--falsch); }
+.vg-nach-vorn { margin-top: auto; padding-top: var(--s2); text-align: center; font-size: var(--t-m); font-weight: 600; color: var(--text2); }
+
+/* ---------- Phishing-Welle: Intro im Alarm-Look ---------- */
+.pw-alarm { position: relative; }
+.pw-alarm::before {
+  content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--s3)) calc(-1 * var(--s2));
+  border: 2px solid var(--pw-rot); border-radius: var(--r-s);
+  background: radial-gradient(130% 60% at 50% 0%, var(--pw-rot-flaeche) 0%, rgba(200, 16, 46, 0) 70%);
+  pointer-events: none;
+}
+.pw-alarm-marke {
+  display: inline-flex; align-items: center; gap: var(--s2); align-self: flex-start; padding: 6px 12px;
+  border-radius: var(--r-s); background: var(--pw-rot); color: var(--weiss);
+  font-size: var(--t-s); font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+}
+.pw-alarm-marke .vg-warn { font-size: 20px; }
+.pw-alarm-titel { overflow-wrap: anywhere; }
+.vg-warn-grund { fill: currentColor; }
+.vg-warn-zeichen { stroke: var(--pw-rot); fill: none; }
+.vg-warn-punkt { fill: var(--pw-rot); }
+.pw-regeln { list-style: none; display: flex; flex-direction: column; gap: var(--s2); }
+.pw-regel {
+  display: flex; align-items: center; gap: var(--s4); min-height: 64px; padding: var(--s3) var(--s4);
+  border-radius: var(--r-s); background: var(--flaeche); border: 1px solid var(--linie-fein);
+  font-size: var(--t-l); line-height: 1.3;
+}
+.pw-regel b { font-weight: 700; }
+.pw-regel.ist-rot b { color: var(--falsch); }
+.pw-regel.ist-gruen b { color: var(--richtig); }
+.pw-muster { flex: none; width: 48px; height: 36px; border-radius: 3px; }
+.pw-muster-rot { background: var(--pw-papier); border: 2px solid var(--pw-rot); border-top-width: 10px; }
+.pw-muster-gruen { background: var(--pw-gruen-flaeche); border: 2px solid var(--pw-gruen); position: relative; }
+.pw-muster-gruen span { position: absolute; left: 5px; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--pw-gruen); }
+
+/* ---------- Phishing-Welle: Spielfeld ---------- */
+.pw-pips { list-style: none; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+.pw-pip { height: 8px; border-radius: 2px; background: var(--flaeche-2); transition: background-color 200ms var(--ease-weich); }
+.pw-pip.ist-jetzt { background: var(--linie-stark); }
+.pw-pip.ist-zu { background: var(--hervorhebung); }
+.pw-pip.ist-durch { background: var(--warnung); }
+.pw-pip.ist-stehen { background: var(--richtig); }
+.pw-pip.ist-weg { background: var(--falsch); }
+
+.vg-feld {
+  position: relative; flex: 1; min-height: 200px; border-radius: var(--r-s); overflow: hidden;
+  border: 1px solid var(--linie-fein); background: var(--flaeche);
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; contain: layout paint;
+}
+.pw-lauert { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--t-l); font-weight: 700; color: var(--text3); }
+
+/* Lage: links/oben in Prozent, Verschiebung um die eigene Größe (inline), damit es immer ganz sichtbar bleibt */
+.pw-lage { position: absolute; width: 94%; max-width: 440px; z-index: 2; }
+.pw-fenster {
+  display: flex; width: 100%; min-height: 56px; margin: 0; padding: 0; border: 0; border-radius: var(--r-s);
+  font: inherit; text-align: left; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pw-fenster:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+
+/* Rot: greller Pop-up-Look, weißer Körper, rote Kopfzeile, falsche Adresse */
+.pw-rot {
+  flex-direction: column; overflow: hidden; background: var(--pw-papier); color: var(--pw-tinte);
+  border: 3px solid var(--pw-rot); outline: 5px solid var(--pw-rot-ring);
+}
+.pw-rot-kopf {
+  display: flex; align-items: center; gap: var(--s2); padding: 7px 12px;
+  background: var(--pw-rot); color: var(--weiss); font-size: var(--t-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+}
+.pw-rot-kopf .vg-warn { flex: none; font-size: 18px; }
+.pw-rot-text { padding: 12px 14px 4px; font-size: 20px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.pw-rot-adresse { padding: 0 14px 12px; font-size: 14px; color: var(--pw-grau); text-decoration: underline; }
+
+/* Grün: ruhige Nachricht von Nordlicht */
+.pw-gruen {
+  align-items: flex-start; gap: var(--s3); padding: 14px 16px; background: var(--pw-gruen-flaeche); color: var(--weiss);
+  border: 2px solid var(--pw-gruen);
+}
+.pw-gruen-bild {
+  flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--pw-gruen); color: var(--navy); font-weight: 700; font-size: var(--t-l);
+}
+.pw-gruen-inhalt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pw-gruen-von { font-size: var(--t-s); font-weight: 700; color: var(--pw-gruen); }
+.pw-gruen-zeit { font-weight: 400; color: var(--text3); }
+.pw-gruen-text { font-size: var(--t-m); line-height: 1.35; overflow-wrap: anywhere; }
+
+/* Eben geschlossenes Fenster: blendet aus. Ohne Animation (Fotos, statisch) bleibt es unsichtbar */
+.pw-fenster.ist-geist { pointer-events: none; opacity: 0; }
+
+/* Rückmeldungen: über dem Kopf (Strafe, durchgekommen, stehen gelassen) bzw. an der Tippstelle (Zeit) */
+.pw-flug {
+  position: absolute; z-index: 3; transform: translate(-50%, -50%); pointer-events: none; opacity: 0;
+  font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: 700; font-size: 26px; color: var(--hellblau);
+}
+.pw-strafe, .pw-meldung {
+  position: absolute; inset: -4px 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: var(--r-s); text-align: center; pointer-events: none; opacity: 0;
+}
+.pw-strafe { background: var(--pw-rot); color: var(--weiss); }
+.pw-strafe-titel { font-size: var(--t-l); font-weight: 700; line-height: 1.2; }
+.pw-strafe-text { font-size: var(--t-m); line-height: 1.3; }
+.pw-meldung { flex-direction: row; gap: var(--s2); font-size: var(--t-l); font-weight: 700; }
+.pw-meldung.ist-durch { background: var(--warnung); color: var(--weiss); }
+.pw-meldung.ist-stehen { background: var(--pw-gruen-flaeche); color: var(--pw-gruen); border: 2px solid var(--pw-gruen); }
+
+/* ---------- Bewegung ----------
+   Nur transform und opacity. Bei reduzierter Bewegung kein Flug, kein Federn, kein Wackeln:
+   Rückmeldungen blenden nur ein und aus, das Spiel bleibt gleich spielbar. */
+@keyframes vg-zahl-ein { from { opacity: 0; transform: scale(1.7); } to { opacity: 1; transform: scale(1); } }
+@keyframes vg-blende-ein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pw-ein { from { opacity: .25; transform: scale(.9); } to { opacity: 1; transform: scale(1); } }
+@keyframes pw-zu { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.82); } }
+@keyframes pw-durch { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(48px) scale(.96); } }
+@keyframes pw-blende-aus { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pw-flug { 0% { opacity: 1; transform: translate(-50%, -50%) scale(.8); } 30% { opacity: 1; transform: translate(-50%, -110%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -230%) scale(1); } }
+@keyframes pw-meldung { 0% { opacity: 0; transform: scale(.94); } 12% { opacity: 1; transform: scale(1); } 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pw-meldung-ruhig { 0% { opacity: 0; } 10% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pw-puls { from { opacity: .45; } to { opacity: 1; } }
+@keyframes vg-kreis { 0%, 100% { transform: scale(1); } 12% { transform: scale(.9); } 30% { transform: scale(1.03); } 45% { transform: scale(1); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .vg-countdown-zahl { animation: vg-zahl-ein 420ms var(--ease-weich) both; }
+  .pw-fenster:not(.ist-geist) { animation: pw-ein 110ms var(--ease-weich) both; }
+  .pw-fenster.ist-geist.ist-zu, .pw-fenster.ist-geist.ist-weg { animation: pw-zu 200ms var(--ease-aus) both; }
+  .pw-fenster.ist-geist.ist-durch { animation: pw-durch 420ms var(--ease-aus) both; }
+  .pw-fenster.ist-geist.ist-stehen { animation: pw-blende-aus 260ms var(--ease-blende) both; }
+  .pw-flug { animation: pw-flug 760ms var(--ease-weich) both; }
+  .pw-strafe { animation: pw-meldung 1500ms var(--ease-weich) both; }
+  .pw-meldung { animation: pw-meldung 1100ms var(--ease-weich) both; }
+  .pw-alarm::before, .pw-alarm-marke { animation: pw-puls 900ms ease-in-out infinite alternate; }
+  .vg-intro-kreis { animation: vg-kreis 1600ms var(--ease-weich) infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vg-countdown-zahl { animation: vg-blende-ein 200ms linear both; }
+  .pw-fenster.ist-geist { animation: pw-blende-aus 160ms linear both; }
+  .pw-flug { animation: pw-meldung-ruhig 700ms linear both; transform: translate(-50%, -110%); }
+  .pw-strafe { animation: pw-meldung-ruhig 1500ms linear both; }
+  .pw-meldung { animation: pw-meldung-ruhig 1100ms linear both; }
+}
+
+/* ---------- Kleine Höhen (360 × 640 und ähnlich) ---------- */
+@media (max-height: 720px) {
+  .vg-spiel { gap: var(--s2); }
+  .vg-hud { gap: 6px; }
+  .vg-hud-wert b, .vg-hud-rest > :last-child { font-size: 26px; }
+  .vg-flaeche, .vg-feld { min-height: 150px; }
+  .vg-countdown-zahl { font-size: 108px; }
+  .vg-intro-kreis { width: 96px; height: 96px; font-size: 50px; }
+  .vg-eigen-wert { font-size: 64px; }
+  .vt-phase.vg-ergebnis, .vt-phase.vg-fertig { gap: var(--s3); }
+  .vg-werte li { min-height: 38px; padding: 4px 0; }
+  .pw-regel { min-height: 56px; padding: var(--s2) var(--s3); gap: var(--s3); font-size: var(--t-m); }
+  .pw-rot-text { padding: 10px 12px 2px; font-size: 19px; }
+  .pw-rot-adresse { padding: 0 12px 10px; }
+  .pw-gruen { padding: 12px 14px; }
+  .vg-team { padding: var(--s2) var(--s3); }
+  .vg-team-text { font-size: 19px; }
+}
+
+/* ---------- Querformat: Kopf schmal, Spielfeld so hoch wie möglich ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .vg-hud { flex-direction: row; align-items: center; gap: var(--s4); }
+  .vg-hud-zeile { flex: none; gap: var(--s4); align-items: center; }
+  .vg-hud-rest { flex-direction: row; align-items: baseline; gap: var(--s2); }
+  .vg-hud-team { flex-direction: row; align-items: baseline; gap: var(--s2); }
+  .vg-balken, .pw-pips { flex: 1; }
+  .vg-hud-wert b, .vg-hud-rest > :last-child { font-size: 22px; }
+  .vg-flaeche, .vg-feld { min-height: 120px; }
+  .vg-zahl { font-size: 72px; }
+  .vg-flaeche-cap, .vg-flaeche-tipp { display: none; }
+  .vg-countdown-titel { display: none; }
+  .vg-countdown-zahl { font-size: 88px; }
+  .vg-aus { flex-direction: row; gap: var(--s5); }
+  .vg-aus .vg-zahl { font-size: 64px; }
+  .vg-aus .vt-warten { align-self: center; }
+  .vg-intro-bild { display: none; }
+  .pw-lage { width: 70%; }
+  .pw-rot-text { font-size: 18px; padding-top: 8px; }
+  .pw-rot-kopf { padding-top: 5px; padding-bottom: 5px; }
+  /* Ergebnis in zwei Spalten: eigener Wert links, Team rechts */
+  .vt-phase.vg-ergebnis, .vt-phase.vg-fertig {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-content: start; align-items: start; column-gap: var(--s4); row-gap: var(--s2);
+  }
+  .vg-ergebnis > .vt-runde, .vg-fertig > .vt-runde, .vg-ergebnis > .vg-nach-vorn, .vg-fertig > .vg-nach-vorn, .vg-fertig > .vg-senden,
+  .vg-fertig > .stack, .vg-ergebnis > .lead { grid-column: 1 / -1; }
+  .vg-eigen-wert { font-size: 52px; }
+  .vg-platz { font-size: var(--t-m); }
+  .vg-platz b { font-size: var(--t-l); }
+  .vg-team-text { font-size: var(--t-m); }
+  .vg-fertig-titel { margin-bottom: var(--s1); font-size: var(--t-xl); }
+  .vg-werte li { min-height: 32px; padding: 2px 0; font-size: var(--t-s); }
+  .vg-werte b { font-size: var(--t-l); }
+  .vg-nach-vorn { margin-top: 0; padding-top: 0; font-size: var(--t-s); }
+  /* Phishing-Intro: Regeln nebeneinander, Titel kleiner */
+  .vt-phase.pw-alarm { gap: var(--s3); }
+  .vt .pw-alarm .h1 { font-size: 26px; }
+  .pw-regeln { flex-direction: row; }
+  .pw-regel { flex: 1; min-height: 52px; padding: var(--s2) var(--s3); gap: var(--s3); font-size: var(--t-s); }
+  .pw-muster { width: 36px; height: 28px; }
+  .pw-alarm .vt-warten { min-height: 44px; }
+  .pw-alarm-marke { padding: 3px 10px; }
+  .pw-alarm .stack > * + * { margin-top: 6px; }
+  .vt-phase.vg-intro-tap { gap: var(--s3); }
+}

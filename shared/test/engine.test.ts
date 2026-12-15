@@ -10,9 +10,11 @@ import {
   type Counts,
   type RoundVotes,
 } from '../src/index.js';
-import { rawScenario } from './load.js';
+import { legacyRaw } from './legacy.js';
 
-// content/scenario.json hat practiceRound: false. Index 0 ist die (abgeschaltete) Proberunde.
+// Mechanik-Tests auf festen Testdaten (test/legacy.ts) mit practiceRound: false. Index 0 ist die (abgeschaltete) Proberunde.
+// Tests zum Inhalt von content/scenario.json und zu den Spielen stehen in mission.test.ts.
+const rawScenario = legacyRaw;
 const scenario = parseScenario(rawScenario());
 const withPracticeRaw = () => {
   const r = rawScenario();
@@ -211,7 +213,7 @@ describe('evaluateFinal', () => {
   it('einstimmig B·C·B·B·B: gutes Ende, eine Zeile pro gewerteter Runde mit Anteilen', () => {
     const f = evaluateFinal(practiceScenario, [all('A'), all('B'), all('C'), all('B'), all('B'), all('B')]);
     expect(f.average).toBe(80);
-    expect(f.ending.title).toBe(good);
+    expect(f.ending?.title).toBe(good);
     expect(f.rounds.map((r) => r.number)).toEqual([1, 2, 3, 4, 5]);
     expect(f.rounds[1]).toEqual({
       number: 2,
@@ -230,33 +232,33 @@ describe('evaluateFinal', () => {
     // 5 von 12 für 2A: Endwerte 73/57/97, Durchschnitt 75,7 → gutes Ende
     const less = evaluateFinal(scenario, scored(all('B'), v(5, 0, 7), all('B'), all('B'), all('B')));
     expect(less.values).toEqual({ U: 73, P: 57, Z: 97 });
-    expect(less.ending.title).toBe(good);
+    expect(less.ending?.title).toBe(good);
     // 6 von 12 für 2A: Durchschnitt 74,7, aber 2A hatte die Hälfte → neutrales Ende
     const half = evaluateFinal(scenario, scored(all('B'), v(6, 0, 6), all('B'), all('B'), all('B')));
     expect(half.values).toEqual({ U: 73, P: 55, Z: 96 });
-    expect(half.ending.title).toBe(neutral);
+    expect(half.ending?.title).toBe(neutral);
   });
 
   it('notChose ist bei übersprungener Runde und ohne Stimmen erfüllt', () => {
-    expect(evaluateFinal(scenario, scored(all('B'), null, all('B'), all('B'), all('B'))).ending.title).toBe(good);
-    expect(evaluateFinal(scenario, scored(all('B'), v(0, 0, 0), all('B'), all('B'), all('B'))).ending.title).toBe(good);
+    expect(evaluateFinal(scenario, scored(all('B'), null, all('B'), all('B'), all('B'))).ending?.title).toBe(good);
+    expect(evaluateFinal(scenario, scored(all('B'), v(0, 0, 0), all('B'), all('B'), all('B'))).ending?.title).toBe(good);
   });
 
   it('chose: erfüllt ab der Hälfte der Stimmen', () => {
     const raw = rawScenario();
     raw.final.endings.unshift({ when: { chose: [{ round: 1, option: 'A' }] }, title: 'Tempo', text: 'Schnell.' });
     const s = parseScenario(raw);
-    expect(evaluateFinal(s, scored(v(6, 6, 0))).ending.title).toBe('Tempo');
-    expect(evaluateFinal(s, scored(v(5, 7, 0))).ending.title).not.toBe('Tempo');
-    expect(evaluateFinal(s, scored(null)).ending.title).not.toBe('Tempo');
-    expect(evaluateFinal(s, scored(v(0, 0, 0))).ending.title).not.toBe('Tempo');
+    expect(evaluateFinal(s, scored(v(6, 6, 0))).ending?.title).toBe('Tempo');
+    expect(evaluateFinal(s, scored(v(5, 7, 0))).ending?.title).not.toBe('Tempo');
+    expect(evaluateFinal(s, scored(null)).ending?.title).not.toBe('Tempo');
+    expect(evaluateFinal(s, scored(v(0, 0, 0))).ending?.title).not.toBe('Tempo');
   });
 
   it('einstimmig A·A·A·A·A: schlechtes Ende', () => {
     const f = evaluateFinal(scenario, scored(all('A'), all('A'), all('A'), all('A'), all('A')));
     expect(f.values).toEqual({ U: 80, P: 35, Z: 15 });
     expect(f.average).toBe(43.3);
-    expect(f.ending.title).toBe(bad);
+    expect(f.ending?.title).toBe(bad);
   });
 
   it('übersprungene Runde: skipped true und keine Anteile; ohne Stimmen: Anteile 0', () => {
