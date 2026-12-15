@@ -171,18 +171,21 @@ describe('Spiele über echte Verbindungen', () => {
     await Promise.all([connected(a), connected(b)]);
     await toGame(ctl, 2);
     expect(await action(ctl, { type: 'next' })).toEqual({ ok: true });
+    const R = srv.session.publicState().game!.config.kind === 'phishing' ? (srv.session.publicState().game!.config as { redCount: number }).redCount : 0;
+    expect(R).toBeGreaterThan(0);
+    const voll = { totalMs: R * 400, closed: R, leaked: 0, greenTapped: 0 };
     const fremd = client({ k: PASSWORD, s: code, device: 'gar-nicht-dabei' });
     await connected(fremd);
-    expect(await fremd.emitWithAck('game:phishDone', { totalMs: 5000, closed: 10, leaked: 0, greenTapped: 0 })).toMatchObject({ ok: false });
-    expect(await a.emitWithAck('game:phishDone', { totalMs: 5000, closed: 11, leaked: 0, greenTapped: 0 })).toEqual({ ok: false, error: 'Ungültiges Ergebnis' });
+    expect(await fremd.emitWithAck('game:phishDone', voll)).toMatchObject({ ok: false });
+    expect(await a.emitWithAck('game:phishDone', { ...voll, closed: R + 1 })).toEqual({ ok: false, error: 'Ungültiges Ergebnis' });
     a.emit('game:phish', { closed: 0, leaked: 0 });
     // Zu früh für einen vollständigen Lauf: gültig, aber nicht in der Rangliste
-    expect(await a.emitWithAck('game:phishDone', { totalMs: 5000, closed: 10, leaked: 0, greenTapped: 0 })).toEqual({ ok: true });
+    expect(await a.emitWithAck('game:phishDone', voll)).toEqual({ ok: true });
     expect(srv.session.meState('tap-0').game).toMatchObject({ done: true, ranked: false });
     // Ende per Moderation; die übrigen 48 Teilnehmenden haben nichts gemeldet
     expect(await action(ctl, { type: 'next' })).toEqual({ ok: true });
-    expect(srv.session.publicState().game!.result).toMatchObject({ success: false, value: 10, redTotal: 510, top: [] }); // 51 Beigetretene beim Start (eine Person kam im Spiel 1 dazu)
-    expect(await b.emitWithAck('game:phishDone', { totalMs: 5000, closed: 10, leaked: 0, greenTapped: 0 })).toEqual({ ok: false, error: 'Das Spiel ist schon ausgewertet' });
+    expect(srv.session.publicState().game!.result).toMatchObject({ success: false, value: R, redTotal: 51 * R, top: [] }); // 51 Beigetretene beim Start (eine Person kam im Spiel 1 dazu)
+    expect(await b.emitWithAck('game:phishDone', voll)).toEqual({ ok: false, error: 'Das Spiel ist schon ausgewertet' });
     // back aus game_result: Spiel kann neu laufen
     expect(await action(ctl, { type: 'back' })).toEqual({ ok: true });
     expect(srv.session.publicState().game).toMatchObject({ result: null, startsAt: null });

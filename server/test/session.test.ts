@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { parseScenario, type OptionKey, type Phase, type Scenario } from '@nordlicht/shared';
+import { maxMessagesAt, parseScenario, shieldTotals, type OptionKey, type PhishingConfig, type Phase, type Scenario } from '@nordlicht/shared';
 import { legacyRaw } from '../../shared/test/legacy.js';
 import { ARCHIVE_MAX, ParticipantArchive } from '../src/archive.js';
 import { CODE_ALPHABET, GAME_MSGS_PER_SEC, MAX_DEVICES, Session } from '../src/session.js';
@@ -76,8 +76,11 @@ function playTap(s: Session, n: number, each: number) {
   expect(s.phase).toBe('game_result');
 }
 
-/** Gültiger, vollständiger Lauf: closed rote zu, Rest durchgekommen, 500 ms je geschlossenem Fenster. */
-const run = (closed: number, extraMs = 0) => ({ totalMs: closed * 500 + (10 - closed) * 3000 + extraMs, closed, leaked: 10 - closed, greenTapped: 0 });
+/** Phishing-Welle aus der Datei; die Tests rechnen mit ihren Zahlen, damit sich die Vorgaben nachstellen lassen. */
+const PH = scenario().rounds.flatMap((r) => (r.type === 'game' && r.game.kind === 'phishing' ? [r.game] : []))[0] as PhishingConfig;
+const R = PH.redCount;
+/** Gültiger, vollständiger Lauf: closed rote abgewehrt (je 500 ms), Rest durchgekommen (je kürzeste Flugzeit). */
+const run = (closed: number, extraMs = 0) => ({ totalMs: closed * 500 + (R - closed) * PH.redFlightMinMs + extraMs, closed, leaked: R - closed, greenTapped: 0 });
 
 describe('Ablauf der Mission', () => {
   it('spielt alle Phasen mit B überall und beiden Spielen erfolgreich bis zur Bilanz', () => {
@@ -143,18 +146,19 @@ describe('Ablauf der Mission', () => {
     playVote(s, ['B', 'B', 'B']);
     expect(kpis(s)).toEqual({ U: 65, P: 60, Z: 75 });
 
-    // Spiel 2: alle drei schließen alle roten Fenster
-    expect(s.publicState().game).toMatchObject({ kind: 'phishing', participants: 3, target: 24, redTotal: 30 });
+    // Spiel 2: alle drei wehren alle roten Meldungen ab
+    const drei = shieldTotals(PH, 3);
+    expect(s.publicState().game).toMatchObject({ kind: 'phishing', participants: 3, target: drei.needed, redTotal: 3 * R });
     act(s, 'next');
     const g = s.publicState().game!;
     vi.setSystemTime(g.startsAt! + 10_000);
-    for (let i = 1; i <= 3; i++) expect(s.phishDone(`d${i}`, run(10, i * 100), Date.now()).ack).toEqual({ ok: true });
+    for (let i = 1; i <= 3; i++) expect(s.phishDone(`d${i}`, run(R, i * 100), Date.now()).ack).toEqual({ ok: true });
     expect(s.gameAllDone()).toBe(true);
     expect(s.finishGame()).toBe(true);
     const ph = s.publicState().game!.result!;
-    expect(ph).toMatchObject({ success: true, value: 30, missed: 0, redTotal: 30, target: 24, effects: { P: 5, Z: 5 } });
+    expect(ph).toMatchObject({ success: true, value: 3 * R, missed: 0, redTotal: 3 * R, target: drei.needed, effects: { P: 5, Z: 5 } });
     expect(ph.top.map((t) => t.number)).toEqual([1, 2, 3]);
-    expect(s.meState('d3').game).toMatchObject({ kind: 'phishing', done: true, ranked: true, rank: 3, totalMs: 5300 });
+    expect(s.meState('d3').game).toMatchObject({ kind: 'phishing', done: true, ranked: true, rank: 3, totalMs: R * 500 + 300 });
     expect(kpis(s)).toEqual({ U: 65, P: 65, Z: 80 });
 
     // R4 und R6
@@ -315,39 +319,43 @@ describe('Ablauf der Mission', () => {
     act(s, 'next');
     for (let i = 0; i < 5; i++) act(s, 'skipRound');
     expect(s.publicState().game?.kind).toBe('phishing');
-    expect(s.phishDone('d1', run(10)).ack).toEqual({ ok: false, error: 'Gerade läuft keine Phishing-Welle' });
+    expect(s.phishDone('d1', run(R)).ack).toEqual({ ok: false, error: 'Gerade läuft keine Phishing-Welle' });
     act(s, 'next');
     const start = s.publicState().game!.startsAt!;
-    vi.setSystemTime(start + 2000); // höchstens 5 Fenster gesehen
-    expect(s.phish('d1', { closed: 4, leaked: 1 })).toBe(true);
-    expect(s.phish('d1', { closed: 6, leaked: 0 })).toBe(false); // mehr als möglich
-    expect(s.phish('d1', { closed: 3, leaked: 0 })).toBe(false); // sinkt nie
+    vi.setSystemTime(start + 2000);
+    const moeglich = maxMessagesAt(PH, 2000); // so viele Meldungen kann ein Gerät nach 2 s gesehen haben
+    expect(moeglich).toBeGreaterThan(2);
+    expect(moeglich).toBeLessThan(R);
+    expect(s.phish('d1', { closed: moeglich - 1, leaked: 1 })).toBe(true);
+    expect(s.phish('d1', { closed: moeglich + 1, leaked: 0 })).toBe(false); // mehr als möglich
+    expect(s.phish('d1', { closed: moeglich - 2, leaked: 0 })).toBe(false); // sinkt nie
     expect(s.phish('d2', { closed: -1, leaked: 0 })).toBe(false);
     expect(s.phish('d2', 'x')).toBe(false);
-    expect(s.gameLive()).toMatchObject({ value: 4, leaked: 1, done: 0 });
+    expect(s.gameLive()).toMatchObject({ value: moeglich - 1, leaked: 1, done: 0 });
     vi.setSystemTime(start + 12_000);
     // d1 vollständig und plausibel, d2 unvollständig, d3 zu schnell, d4 ungültig
-    expect(s.phishDone('d1', run(9)).ack).toEqual({ ok: true });
-    expect(s.phishDone('d1', run(10)).ack).toEqual({ ok: true }); // zweites Senden ändert nichts
+    expect(s.phishDone('d1', run(R - 1)).ack).toEqual({ ok: true });
+    expect(s.phishDone('d1', run(R)).ack).toEqual({ ok: true }); // zweites Senden ändert nichts
     expect(s.phishDone('d2', { totalMs: 3000, closed: 6, leaked: 0, greenTapped: 0 }).ack).toEqual({ ok: true });
-    expect(s.phishDone('d3', { totalMs: 500, closed: 10, leaked: 0, greenTapped: 0 }).ack).toEqual({ ok: true });
-    expect(s.phishDone('d4', { totalMs: 10, closed: 0, leaked: 10, greenTapped: 0 }).ack).toEqual({ ok: false, error: 'Ungültiges Ergebnis' });
+    expect(s.phishDone('d3', { totalMs: 500, closed: R, leaked: 0, greenTapped: 0 }).ack).toEqual({ ok: true });
+    expect(s.phishDone('d4', { totalMs: 10, closed: 0, leaked: R, greenTapped: 0 }).ack).toEqual({ ok: false, error: 'Ungültiges Ergebnis' });
     expect(s.phishDone('d4', 'kaputt').ack).toEqual({ ok: false, error: 'Ungültiges Ergebnis' });
-    expect(s.phishDone('fremd', run(10)).ack).toMatchObject({ ok: false });
-    expect(s.gameLive()).toMatchObject({ value: 9 + 6 + 10, done: 3 });
+    expect(s.phishDone('fremd', run(R)).ack).toMatchObject({ ok: false });
+    expect(s.gameLive()).toMatchObject({ value: R - 1 + 6 + R, done: 3 });
     expect(s.meState('d3').game).toMatchObject({ done: true, ranked: false, rank: null });
     expect(s.controlState().game!.top.map((t) => t.number)).toEqual([1]);
     expect(s.gameAllDone()).toBe(false);
     act(s, 'next');
     const r = s.publicState().game!.result!;
-    expect(r).toMatchObject({ value: 25, redTotal: 40, target: 32, missed: 15, success: false });
+    const value = R - 1 + 6 + R;
+    expect(r).toMatchObject({ value, redTotal: 4 * R, target: shieldTotals(PH, 4).needed, missed: 4 * R - value, success: false });
     expect(r.top.map((t) => t.number)).toEqual([1]);
-    expect(r.message).toContain('15');
-    expect(s.meState('d1').game).toMatchObject({ ranked: true, rank: 1, closed: 9, leaked: 1 });
+    expect(r.message).toContain(String(4 * R - value));
+    expect(s.meState('d1').game).toMatchObject({ ranked: true, rank: 1, closed: R - 1, leaked: 1 });
     expect(s.meState('d2').game).toMatchObject({ ranked: false, rank: null });
-    expect(s.phishDone('d4', run(10)).ack).toEqual({ ok: false, error: 'Das Spiel ist schon ausgewertet' });
+    expect(s.phishDone('d4', run(R)).ack).toEqual({ ok: false, error: 'Das Spiel ist schon ausgewertet' });
     act(s, 'next');
-    expect(s.phishDone('d4', run(10)).ack).toEqual({ ok: false, error: 'Das Spiel ist schon ausgewertet' });
+    expect(s.phishDone('d4', run(R)).ack).toEqual({ ok: false, error: 'Das Spiel ist schon ausgewertet' });
   });
 
   it('Spiel 2 endet, wenn alle fertig sind; Meldungen nach endsAt + graceMs zählen nicht', () => {
@@ -357,13 +365,13 @@ describe('Ablauf der Mission', () => {
     act(s, 'next');
     const { startsAt, endsAt } = s.publicState().game!;
     vi.setSystemTime(startsAt! + 9000);
-    s.phishDone('d1', run(10));
+    expect(s.phishDone('d1', run(R)).ack).toEqual({ ok: true });
     expect(s.gameAllDone()).toBe(false);
     vi.setSystemTime(endsAt! + 1001);
-    expect(s.phishDone('d2', run(10)).ack).toEqual({ ok: false, error: 'Das Spiel ist schon ausgewertet' });
+    expect(s.phishDone('d2', run(R)).ack).toEqual({ ok: false, error: 'Das Spiel ist schon ausgewertet' });
     expect(s.phish('d2', { closed: 1, leaked: 0 })).toBe(false);
     vi.setSystemTime(startsAt! + 9500);
-    expect(s.phishDone('d2', run(10)).allDone).toBe(true);
+    expect(s.phishDone('d2', run(R)).allDone).toBe(true);
   });
 
   it('Medien: play und stop nur in media und final, Phasenwechsel hält an, token zählt weiter', () => {

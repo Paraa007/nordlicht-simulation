@@ -252,16 +252,21 @@ export interface TapConfig {
 export interface PhishingConfig {
   kind: 'phishing';
   countdownSec: number;      // 3
-  red: string[];             // rote Fenster (10)
-  green: string[];           // grüne Fenster (2)
-  pauseMinMs: number;        // Pause vor jedem Fenster, zufällig zwischen pauseMinMs und pauseMaxMs (400 bis 1500)
-  pauseMaxMs: number;
-  redTimeoutMs: number;      // rotes Fenster nach dieser Zeit "durchgekommen", zählt voll (3000)
-  greenVisibleMs: number;    // grünes Fenster verschwindet nach dieser Zeit (1500)
-  greenPenaltyMs: number;    // Strafe fürs Wegtippen eines grünen Fensters (1000)
-  maxDurationSec: number;    // Welle endet spätestens (60)
-  shieldShare: number;       // Schild hält ab diesem Anteil geschlossener roter Fenster (0.8)
-  minAvgReactionMs: number;  // schnellere Läufe kommen nicht in die Rangliste (150)
+  red: string[];             // Kurztexte der roten Meldungen (10), wiederholen sich im Lauf
+  green: string[];           // Kurztexte der grünen Nachrichten des Mandanten (2), "Absender: Text"
+  redCount: number;          // rote Meldungen je Person und Lauf (25)
+  greenCount: number;        // grüne Nachrichten je Person und Lauf (5)
+  gapMinMs: number;          // Abstand zwischen zwei Starts, zufällig zwischen gapMinMs und gapMaxMs (350 bis 800)
+  gapMaxMs: number;
+  gapEndFactor: number;      // die Abstände schrumpfen bis zur letzten Meldung auf diesen Anteil (0.75)
+  redFlightMinMs: number;    // Flugzeit einer roten Meldung für eine waagerechte Überquerung, zufällig (1100 bis 1700)
+  redFlightMaxMs: number;
+  greenFlightMs: number;     // Flugzeit einer grünen Nachricht (1700)
+  cardScale: number;         // Größe der Karten, 1 = 176 × 58 px (0,8 bis 1,6; Vorgabe 1.15 = 202 × 67 px)
+  greenPenaltyMs: number;    // Strafe fürs Wegtippen einer grünen Nachricht (1000)
+  maxDurationSec: number;    // Welle endet spätestens (35)
+  shieldShare: number;       // Schild hält ab diesem Anteil abgewehrter roter Meldungen (0.8)
+  minAvgReactionMs: number;  // schnellere Läufe kommen nicht in die Rangliste (200)
   sendIntervalMs: number;    // Zwischenstand etwa so oft (400)
   graceMs: number;           // Nachlauf nach endsAt (1000)
   effects: GameEffects;
@@ -278,19 +283,19 @@ export interface GameTexts {
 }
 /** Ergebnis eines Laufs der Phishing-Welle, vom Handy gemeldet. */
 export interface PhishRun {
-  totalMs: number;           // Summe der Reaktionszeiten auf rote Fenster plus Strafen
-  closed: number;            // rote Fenster rechtzeitig geschlossen
-  leaked: number;            // rote Fenster durchgekommen (je 3 s gezählt)
-  greenTapped: number;       // grüne Fenster weggetippt (je 1 s Strafe)
+  totalMs: number;           // Reaktionszeiten auf rote Meldungen, durchgekommene mit ihrer vollen Flugzeit, plus Strafen
+  closed: number;            // rote Meldungen abgewehrt
+  leaked: number;            // rote Meldungen durchgekommen
+  greenTapped: number;       // grüne Nachrichten weggetippt (je greenPenaltyMs Strafe)
 }
 /** Platz in einer Rangliste. value: tap = Taps, phishing = Gesamtzeit in ms. */
 export interface TopEntry { rank: number; number: number; name: string; value: number }
 export interface GameResultView {
   success: boolean;          // tap: Ziel erreicht; phishing: Schild hält
   participants: number;      // Teilnehmende beim Start
-  value: number;             // tap: Summe der Taps; phishing: geschlossene rote Fenster im Raum
-  target: number;            // tap: Ziel; phishing: nötige geschlossene Fenster
-  redTotal: number | null;   // phishing: alle roten Fenster; tap: null
+  value: number;             // tap: Summe der Taps; phishing: abgewehrte rote Meldungen im Raum
+  target: number;            // tap: Ziel; phishing: nötige abgewehrte Meldungen
+  redTotal: number | null;   // phishing: alle roten Meldungen; tap: null
   missed: number | null;     // phishing: durchgekommen = redTotal - value; tap: null
   top: TopEntry[];           // höchstens 3
   message: string;           // Endtext mit eingesetzten Zahlen
@@ -308,8 +313,8 @@ export interface GameView {
   config: GameConfig;
   stands: string[];          // passende Stände am Karrieremarkt (nur im Ergebnis zeigen)
   participants: number;      // game_intro: aktuell Beigetretene (Vorschau); ab game_live: beim Start festgehalten
-  target: number;            // tap: Ziel; phishing: nötige geschlossene Fenster; in game_intro Vorschau
-  redTotal: number | null;   // phishing: red.length × participants; tap: null
+  target: number;            // tap: Ziel; phishing: nötige abgewehrte Meldungen; in game_intro Vorschau
+  redTotal: number | null;   // phishing: redCount × participants; tap: null
   startsAt: number | null;   // Serverzeit (ms) am Ende des Countdowns; null in game_intro
   endsAt: number | null;     // tap: startsAt + durationSec·1000; phishing: startsAt + maxDurationSec·1000
   serverNow: number;         // Serverzeit beim Senden, für den Uhrversatz
@@ -323,8 +328,8 @@ export interface GameLive {
   endsAt: number;
   participants: number;
   target: number;
-  value: number;             // tap: Summe der Taps; phishing: geschlossene rote Fenster
-  leaked: number;            // phishing: gemeldete durchgekommene Fenster; tap: 0
+  value: number;             // tap: Summe der Taps; phishing: abgewehrte rote Meldungen
+  leaked: number;            // phishing: gemeldete durchgekommene Meldungen; tap: 0
   done: number;              // phishing: Geräte mit abgeschlossener Welle; tap: 0
   over: boolean;             // Zeit um, Auswertung folgt gleich
 }
@@ -647,21 +652,53 @@ Konfiguration in der Datei: `countdownSec` 3, `durationSec` 20, `tapsPerPlayer` 
 
 ### 11.7 Spiel 2: Phishing-Welle (`kind: "phishing"`)
 
-Konfiguration: `countdownSec` 3, `red` (10 Texte), `green` (2 Texte), `pauseMinMs` 400, `pauseMaxMs` 1500, `redTimeoutMs` 3000, `greenVisibleMs` 1500, `greenPenaltyMs` 1000, `maxDurationSec` 60, `shieldShare` 0.8, `minAvgReactionMs` 150, `sendIntervalMs` 400, `graceMs` 1000, Wirkung `success` P +5 und Z +5, `failure` P −5 und Z −5.
+Ein schneller Strom kleiner Meldungen, die quer über das Spielfeld fliegen; meist sind zwei bis vier gleichzeitig im Bild, man tippt ununterbrochen.
 
-1. `next` aus `game_intro`: `participants` wie bei Spiel 1, `target` = `shieldTotals(config, participants).needed` (aufgerundet 80 % von `redTotal` = 10 × Teilnehmende, also 96 von 120 bei 12 und 400 von 500 bei 50), `redTotal` dazu, `startsAt = jetzt + countdownSec · 1000`, `endsAt = startsAt + maxDurationSec · 1000`.
-2. Handy, alles lokal: Countdown bis `startsAt`. Dann 12 Fenster nacheinander, rote und grüne Texte in zufälliger Reihenfolge, jedes an zufälliger Stelle (ganz sichtbar, Tippfläche mindestens 56 px hoch und so breit wie möglich), vor jedem Fenster eine zufällige Pause zwischen `pauseMinMs` und `pauseMaxMs`. Es gibt kein X, ein Tipp irgendwo aufs Fenster schließt es.
-   - Rot: Ein Tipp schließt es, die Zeit seit dem Erscheinen kommt zur Gesamtzeit. Nach `redTimeoutMs` ohne Tipp verschwindet es, zählt `redTimeoutMs` und gilt als durchgekommen.
-   - Grün: verschwindet nach `greenVisibleMs` von selbst. Wer es wegtippt, bekommt `greenPenaltyMs` Strafe.
+Konfiguration in der Datei (alles lässt sich dort nachstellen):
+
+| Feld | Vorgabe | Wirkung |
+|---|---|---|
+| `countdownSec` | 3 | Countdown vor der Welle |
+| `red`, `green` | 10 bzw. 2 Kurztexte | Texte der Karten, höchstens zwei kurze Zeilen; grün als „Absender: Text“. Sie wiederholen sich im Lauf |
+| `redCount`, `greenCount` | 25, 5 | Meldungen je Person und Lauf |
+| `gapMinMs`, `gapMaxMs` | 350, 800 | Abstand zwischen zwei Starts, zufällig dazwischen |
+| `gapEndFactor` | 0.75 | die Abstände schrumpfen bis zur letzten Meldung linear auf diesen Anteil (gegen Ende dichter, im Mittel rund 0,5 s) |
+| `redFlightMinMs`, `redFlightMaxMs` | 1100, 1700 | Flugzeit einer roten Meldung, zufällig dazwischen; so lange braucht sie für eine waagerechte Überquerung |
+| `greenFlightMs` | 1700 | Flugzeit einer grünen Nachricht |
+| `cardScale` | 1.15 | Kartengröße, 1 = 176 × 58 px, 1.15 = 202 × 67 px, etwa ein Drittel der früheren Fenster (erlaubt 0,8 bis 1,6) |
+| `greenPenaltyMs` | 1000 | Strafe fürs Wegtippen einer grünen Nachricht |
+| `maxDurationSec` | 35 | Welle endet spätestens; muss die längste mögliche Welle plus 1 s fassen (`parseScenario` prüft das) |
+| `shieldShare` | 0.8 | Schild hält ab diesem Anteil abgewehrter roter Meldungen |
+| `minAvgReactionMs` | 200 | Läufe mit kürzerer mittlerer Reaktionszeit kommen nicht in die Rangliste |
+| `sendIntervalMs`, `graceMs` | 400, 1000 | Zwischenstand, Nachlauf |
+
+Wirkung `success` P +5 und Z +5, `failure` P −5 und Z −5. Ein Lauf dauert so etwa 17 bis 20 s.
+
+Abgestimmt mit einem simulierten Menschen auf dem echten Handy-Code (`node .vorschau/phish2.mjs spieltest`, Reaktion, Fingerbewegung nach Fitts, Streuung, Aussetzer): Wer aufmerksam ist (350 bis 600 ms), wehrt etwa 95 % ab, wer langsam ist (700 bis 1000 ms), etwa 70 bis 75 %, auf 390 × 844 und 360 × 640 gleich. Schwerer wird es mit kürzeren Flugzeiten, kleineren Karten oder kleineren Abständen.
+
+1. `next` aus `game_intro`: `participants` wie bei Spiel 1, `target` = `shieldTotals(config, participants).needed` (aufgerundet 80 % von `redTotal` = `redCount` × Teilnehmende, also 240 von 300 bei 12 und 1.000 von 1.250 bei 50), `redTotal` dazu, `startsAt = jetzt + countdownSec · 1000`, `endsAt = startsAt + maxDurationSec · 1000`.
+2. Handy, alles lokal (`shared/src/welle.ts`, `web/src/pages/vote/games/phishLauf.ts`): Countdown bis `startsAt`. Der Zeitplan des ganzen Laufs entsteht vorab aus einem Zufallsstartwert (`planeWelle`): Reihenfolge (die ersten zwei rot, grüne möglichst nie direkt hintereinander), Texte, Startzeiten, Flugzeiten, Bahnen. Gleicher Startwert, gleicher Lauf (Tests, Fotos).
+   - Meldungen starten nach der Uhr, unabhängig davon, ob die vorige noch im Bild ist. Jede fliegt von einem zufälligen Rand (oben, unten je 30 %, links, rechts je 20 %) zum gegenüberliegenden, leicht gebogen und leicht geneigt; quer zur Flugrichtung bleibt sie ganz im Feld. Beim Start sind 18 px von ihr zu sehen, am Ende ist sie ganz draußen.
+   - Geschwindigkeit: `flugMs` gilt für eine waagerechte Überquerung (Feldbreite plus Kartenbreite). Längere Wege (senkrecht, steil schräg) dauern entsprechend länger, höchstens 1,6-fach (`WELLE_DEHNUNG_MAX`). So fliegen alle Meldungen gleich schnell, egal in welchem Winkel; die Geschwindigkeit hängt an der Feldbreite, nicht an festen Pixeln.
+   - Bewegung nur über `transform` in einer `requestAnimationFrame`-Schleife; React rendert eine Karte nur beim Erscheinen und Verschwinden. Treffer über `pointerdown` direkt auf der Karte (die Trefferfläche ist rundum 8 bis 10 px größer als die Karte), mehrere Finger gleichzeitig gehen.
+   - Rot: Ein Tipp wehrt sie ab, die Zeit seit dem Erscheinen (erstes gemaltes Bild) kommt zur Gesamtzeit. Verlässt sie das Feld ungetroffen, zählt ihre volle Flugzeit und sie gilt als durchgekommen. Rückmeldung: Karte zerplatzt, „+1“, kurze Vibration; bei Durchgekommen leuchtet der Feldrand kurz orange.
+   - Grün: fliegt genauso und soll durchgelassen werden. Wer sie wegtippt, bekommt `greenPenaltyMs` Strafe; „Das war Ihr Mandant! +1,0 s“ erscheint über der Kopfzeile, nicht über dem Feld, dazu ein roter Feldrand und Vibration.
+   - Kopfzeile: wie viele Meldungen noch kommen, abgewehrt und durchgekommen, eigene Zeit (läuft mit).
+   - `prefers-reduced-motion`: Die Karten erscheinen ohne Flug an wechselnden Stellen (6 Zeilen, waagerecht zufällig, nie eine der letzten vier Zeilen, damit sich sichtbare Karten nicht überdecken) im selben Takt und verschwinden nach ihrer Zeit.
+   - Tab im Hintergrund: Ein Zeitgeber springt zusätzlich von Frist zu Frist. Was in der Zeit abgelaufen ist, gilt als durchgekommen bzw. durchgelassen.
    - Zwischenstand: etwa alle `sendIntervalMs` bei Änderung `'game:phish' { closed, leaked }` mit den Summen seit Start (keine Zuwächse).
-   - Ende des eigenen Laufs: `'game:phishDone' { totalMs, closed, leaked, greenTapped }` mit Bestätigung. Das Handy wiederholt alle 2 s, bis `ok` kommt oder das Spiel vorbei ist. Danach zeigt es „Fertig. Ihre Zeit: 8,4 s“ und wartet.
+   - Ende des eigenen Laufs: `'game:phishDone' { totalMs, closed, leaked, greenTapped }` mit Bestätigung. Das Handy wiederholt alle 2 s, bis `ok` kommt oder das Spiel vorbei ist. Danach zeigt es „Fertig. Ihre Zeit: 14,2 s“ und wartet.
    - Ist `endsAt` erreicht, bricht das Handy den Lauf ab und schickt nichts mehr.
-3. Server: `'game:phish'` und `'game:phishDone'` nur in `game_live` und nur von Geräten aus `participants`. Zwischenstand = `acceptPhishProgress(config, bisher, gemeldet, jetzt − startsAt)` (sinkt nie, unmögliche Werte werden verworfen). `'game:phishDone'` prüft `checkPhishRun(config, run, jetzt − startsAt)`: nicht `valid` → `{ ok: false, error: 'Ungültiges Ergebnis' }`, sonst wird der Lauf gespeichert (nur der erste gilt, ein zweites Senden bekommt `ok` ohne Änderung) und `closed`/`leaked` des Zwischenstands auf die Werte des Laufs gehoben. Nach Spielende: `{ ok: false, error: 'Das Spiel ist schon ausgewertet' }`.
+3. Server: `'game:phish'` und `'game:phishDone'` nur in `game_live` und nur von Geräten aus `participants`. Zwischenstand = `acceptPhishProgress(config, bisher, gemeldet, jetzt − startsAt)`: sinkt nie, `closed + leaked` höchstens `redCount` und höchstens `maxMessagesAt` (so viele Meldungen können nach der Zeit gestartet sein, vor jeder mindestens `gapMinMs × gapEndFactor`). `'game:phishDone'` prüft `checkPhishRun(config, run, jetzt − startsAt)`: nicht `valid` → `{ ok: false, error: 'Ungültiges Ergebnis' }`, sonst wird der Lauf gespeichert (nur der erste gilt, ein zweites Senden bekommt `ok` ohne Änderung) und `closed`/`leaked` des Zwischenstands auf die Werte des Laufs gehoben. Nach Spielende: `{ ok: false, error: 'Das Spiel ist schon ausgewertet' }`.
+   - `valid`: ganze Zahlen ≥ 0, `closed + leaked ≤ redCount`, `greenTapped ≤ greenCount`, Reaktionszeit (`totalMs − greenTapped × greenPenaltyMs`) zwischen `leaked × redFlightMinMs` und `(closed + leaked) × redFlightMaxMs × 1,6`.
+   - plausibel: mittlere Reaktionszeit der abgewehrten Meldungen mindestens `minAvgReactionMs` (die durchgekommenen werden mit `redFlightMinMs` herausgerechnet, im Zweifel für die Person), und ein vollständiger Lauf kann erst nach `(redCount + greenCount) × gapMinMs × gapEndFactor` fertig sein. Weil jetzt mehrere Meldungen gleichzeitig offen sind, ist die Reaktionszeit je Meldung eher länger als früher; 200 ms im Mittel schafft kein Mensch über einen ganzen Lauf.
 4. Ende: wenn alle Geräte aus `participants` ihr Ergebnis gemeldet haben, spätestens bei `endsAt + graceMs`, oder mit `next`. Ergebnis = `phishingResult(scenario, round, participants, eintraege)`:
-   - Schild (Team): `value` = Summe der geschlossenen roten Fenster aller Teilnehmenden. Es hält, wenn `redTotal > 0` und `value >= target`. Alles nicht Geschlossene zählt als durchgekommen (`missed = redTotal − value`), auch die Fenster von Geräten, die nichts gemeldet haben. Endtext „Schild gehalten! Nur [Anzahl] Angriffe sind durchgekommen.“ bzw. „Schild gebrochen: [Anzahl] Angriffe sind durchgekommen.“ mit `[Anzahl]` = `missed`.
-   - Rangliste (einzeln): nur vollständige Läufe (`closed + leaked = 10`), die plausibel sind (mittlere Reaktionszeit der geschlossenen Fenster mindestens `minAvgReactionMs`, und der Lauf passt in die Zeit seit `startsAt`). Kleinste `totalMs` zuerst, Gleichstand: kleinere Spielernummer. Top 3. Ein unplausibler Lauf zählt trotzdem fürs Schild.
-5. `MeState.game` = `{ kind: 'phishing', playing, done, closed, leaked, greenTapped, totalMs, ranked, rank }`. `ranked` false heißt „nicht in der Rangliste“ (unvollständig oder unplausibel). Handy in `game_result`: „Ihre Zeit: 8,4 s · Platz 2“ bzw. „Ohne Platzierung“, darunter `result.message`.
-6. Beamer in `game_live`: Schild mit Füllstand `value / redTotal` und einer Marke bei `target / redTotal` (ab dort hält es), Risse nach `leaked` gemessen an den Fenstern, die durchkommen dürfen (`redTotal − target`), Zeile „x von y fertig“ (`done` von `participants`), Restzeit bis `endsAt`. Im Ergebnis dieselbe Darstellung mit `result.value` und `result.target`.
+   - Schild (Team): `value` = Summe der abgewehrten roten Meldungen aller Teilnehmenden. Es hält, wenn `redTotal > 0` und `value >= target`. Alles nicht Abgewehrte zählt als durchgekommen (`missed = redTotal − value`), auch die Meldungen von Geräten, die nichts gemeldet haben. Endtext „Schild gehalten! Nur [Anzahl] Angriffe sind durchgekommen.“ bzw. „Schild gebrochen: [Anzahl] Angriffe sind durchgekommen.“ mit `[Anzahl]` = `missed`.
+   - Rangliste (einzeln): nur vollständige Läufe (`closed + leaked = redCount`), die plausibel sind. Kleinste `totalMs` zuerst, Gleichstand: kleinere Spielernummer. Top 3. Ein unplausibler Lauf zählt trotzdem fürs Schild.
+5. `MeState.game` = `{ kind: 'phishing', playing, done, closed, leaked, greenTapped, totalMs, ranked, rank }`. `ranked` false heißt „nicht in der Rangliste“ (unvollständig oder unplausibel). Handy in `game_result`: „Ihre Zeit: 14,2 s · Platz 2“ bzw. „Ohne Platzierung“, darunter `result.message`.
+6. Beamer in `game_intro`: Alarm mit drei kleinen roten Beispielkarten im Flug und einer grünen, darunter „Rote Meldungen wegtippen“ bzw. „Grüne Nachricht durchlassen“ und die Regel. In `game_live`: Schild mit Füllstand `value / redTotal` und einer Marke bei `target / redTotal` (ab dort hält es), Risse nach `leaked` gemessen an den Meldungen, die durchkommen dürfen (`redTotal − target`), Zeile „x von y fertig“ (`done` von `participants`), Restzeit bis `endsAt`. Im Ergebnis dieselbe Darstellung mit `result.value` und `result.target`.
+
+Regeltext für die Studierenden (`texts.rule`): „Tippen Sie jede rote Meldung weg. Die grüne Nachricht Ihres Mandanten lassen Sie durch.“
 
 ### 11.8 Live-Kanal `game` und Zeit
 
@@ -696,7 +733,7 @@ Bilanz (`FinalView`):
 
 - **0 Teilnehmende beim Spielstart:** Spiel 1 hat Ziel 30 und ist verfehlt (U −5). Spiel 2 hat `redTotal` 0, das Schild bricht (P −5, Z −5). Das Spiel läuft trotzdem bis `endsAt + graceMs` oder `next`.
 - **Verbindung bricht im Spiel ab:** Das Handy spielt lokal weiter. Socket.IO puffert die Meldungen und schickt sie nach der Wiederverbindung. Weil Gesamtstände gemeldet werden, schadet eine verlorene Zwischenmeldung nicht. Was nach `endsAt + graceMs` ankommt, zählt nicht. `phishDone` wiederholt das Handy, bis `ok` kommt.
-- **Neuladen der Seite im Spiel:** Spiel 1 macht mit `me.game.taps` weiter. Spiel 2: Das Handy merkt sich den Start seiner Welle im `sessionStorage` (Schlüssel aus Session-Code und Rundenindex). Findet es beim Neuladen einen gestarteten Lauf, startet es keine neue Welle und zeigt „Ihre Welle wurde unterbrochen.“ Die bis dahin gemeldeten Fenster zählen fürs Schild, in die Rangliste kommt es nicht. Ohne Merker (das Gerät war beim Start nicht verbunden) startet es seine Welle nach einem eigenen kurzen Countdown (`countdownSec`), wenn bis `endsAt` noch mindestens 25 s bleiben, sonst zeigt es den Hinweis für Zuschauende.
+- **Neuladen der Seite im Spiel:** Spiel 1 macht mit `me.game.taps` weiter. Spiel 2: Das Handy merkt sich den Start seiner Welle im `sessionStorage` (Schlüssel aus Session-Code und Rundenindex). Findet es beim Neuladen einen gestarteten Lauf, startet es keine neue Welle und zeigt „Ihre Welle wurde unterbrochen.“ Die bis dahin gemeldeten Meldungen zählen fürs Schild, in die Rangliste kommt es nicht. Ohne Merker (das Gerät war beim Start nicht verbunden) startet es seine Welle nach einem eigenen kurzen Countdown (`countdownSec`), wenn die ganze Welle (nach Plan, mit längster Dehnung) plus 1 s noch vor `endsAt` passt, sonst zeigt es den Hinweis für Zuschauende.
 - **Beitritt während eines Spiels:** Wer in `game_live` oder `game_result` beitritt, bekommt eine Gruppe, spielt aber nicht mit (`me.game.playing = false`). Der Server ignoriert Spielmeldungen von Geräten außerhalb von `participants`. Ziel und `redTotal` ändern sich nicht. In `game_intro` zählt ein Beitritt noch mit.
 - **`back` aus `game_result`:** zurück nach `game_intro`. Ergebnis, Spieldaten und Wirkung sind weg, der Punkt „Spiel n“ verschwindet aus dem Verlauf. Das nächste `next` startet das Spiel neu mit neuer Teilnehmerzahl.
 - **`back` aus `game_live`:** zurück nach `game_intro`, Timer stoppen, alle Spieldaten weg. Handys brechen ab, sobald `state` nicht mehr `game_live` meldet.
@@ -722,7 +759,8 @@ Bilanz (`FinalView`):
 | `headlineFor` | Schlagzeile der Bilanz |
 | `pickGroup`, `hintFor` | Rollenhinweise |
 | `tapTarget`, `acceptTaps`, `rankTap`, `tapResult` | Spiel 1 |
-| `shieldTotals`, `shieldHolds`, `maxWindowsAt`, `acceptPhishProgress`, `checkPhishRun`, `rankPhishing`, `phishingResult` | Spiel 2 |
+| `shieldTotals`, `shieldHolds`, `maxMessagesAt`, `acceptPhishProgress`, `checkPhishRun`, `rankPhishing`, `phishingResult` | Spiel 2 |
+| `planeWelle`, `welleBahn`, `welleRuhig`, `welleDehnung`, `welleMaxMs`, `welleMinAbstand` (in `shared/src/welle.ts`, ohne zod, auch vom Handy eingebunden) | Spiel 2: Zeitplan und Flugbahnen |
 | `fillPlaceholders`, `gameTextsWithTarget`, `formatNumberDe` | Texte mit Zahlen |
 
 Konstanten in `protocol.ts`: `HINT_GROUPS` (3), `GAME_LIVE_INTERVAL_MS` (200), `GAME_LIVE_HEARTBEAT_MS` (2000), `CONTROL_GAME_INTERVAL_MS` (1000).

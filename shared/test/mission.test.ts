@@ -14,11 +14,13 @@ import {
   headlineFor,
   hintFor,
   isGameRound,
+  maxMessagesAt,
   nextHint,
   nextLabel,
   parseScenario,
   phishingResult,
   pickGroup,
+  planeWelle,
   rankPhishing,
   roundNumber,
   roundPhases,
@@ -36,6 +38,13 @@ import {
   type RoundVotes,
   type ScenarioGameRound,
   type TapConfig,
+  WELLE_DEHNUNG_MAX,
+  welleBahn,
+  welleDehnung,
+  welleEndeMs,
+  welleMaxMs,
+  welleMinAbstand,
+  welleWeg,
 } from '../src/index.js';
 import { rawScenario } from './load.js';
 
@@ -263,60 +272,144 @@ describe('Spiel 1: Belege-Marathon', () => {
 });
 
 describe('Spiel 2: Phishing-Welle', () => {
-  const good = { totalMs: 8000, closed: 9, leaked: 1, greenTapped: 1 }; // Reaktion 7000, davon 3000 durchgekommen
+  // Feste Zahlen für die Rechenregeln, unabhängig davon, wie die Datei gerade eingestellt ist
+  const w: PhishingConfig = {
+    ...phish, redCount: 25, greenCount: 5, gapMinMs: 350, gapMaxMs: 800, gapEndFactor: 0.8,
+    redFlightMinMs: 1500, redFlightMaxMs: 2300, greenFlightMs: 2200, greenPenaltyMs: 1000, minAvgReactionMs: 200,
+  };
+  // Reaktion 20 000 − 1 000 = 19 000, davon 2 × mindestens 1 500 durchgekommen → abgewehrt höchstens 16 000 / 23
+  const good = { totalMs: 20000, closed: 23, leaked: 2, greenTapped: 1 };
 
-  it('Schild: 80 % aller roten Fenster', () => {
-    expect(shieldTotals(phish, 12)).toEqual({ redTotal: 120, needed: 96 });
-    expect(shieldTotals(phish, 50)).toEqual({ redTotal: 500, needed: 400 });
-    expect(shieldTotals(phish, 3)).toEqual({ redTotal: 30, needed: 24 });
-    expect(shieldHolds(phish, 12, 96)).toBe(true);
-    expect(shieldHolds(phish, 12, 95)).toBe(false);
-    expect(shieldHolds(phish, 0, 0)).toBe(false); // ohne Teilnehmende bricht das Schild
+  it('Datei: 25 rote und 5 grüne Meldungen je Person, kurze Texte', () => {
+    expect([phish.redCount, phish.greenCount, phish.red.length, phish.green.length]).toEqual([25, 5, 10, 2]);
+    expect(Math.max(...phish.red.map((t) => t.length))).toBeLessThanOrEqual(24);
+    expect(phish.maxDurationSec * 1000).toBeGreaterThanOrEqual(welleMaxMs(phish) + 1000);
+  });
+
+  it('Schild: 80 % aller roten Meldungen, redTotal = redCount × Teilnehmende', () => {
+    expect(shieldTotals(w, 12)).toEqual({ redTotal: 300, needed: 240 });
+    expect(shieldTotals(w, 50)).toEqual({ redTotal: 1250, needed: 1000 });
+    expect(shieldTotals({ ...w, redCount: 10 }, 12)).toEqual({ redTotal: 120, needed: 96 });
+    expect(shieldHolds(w, 12, 240)).toBe(true);
+    expect(shieldHolds(w, 12, 239)).toBe(false);
+    expect(shieldHolds(w, 0, 0)).toBe(false); // ohne Teilnehmende bricht das Schild
   });
 
   it('Zwischenstände: Summen, nie sinkend, nur plausibel', () => {
-    expect(acceptPhishProgress(phish, { closed: 0, leaked: 0 }, { closed: 3, leaked: 1 }, 5000)).toEqual({ closed: 3, leaked: 1 });
-    expect(acceptPhishProgress(phish, { closed: 3, leaked: 1 }, { closed: 2, leaked: 1 }, 6000)).toEqual({ closed: 3, leaked: 1 });
-    expect(acceptPhishProgress(phish, { closed: 0, leaked: 0 }, { closed: 5, leaked: 0 }, 1000)).toEqual({ closed: 0, leaked: 0 }); // zu früh
-    expect(acceptPhishProgress(phish, { closed: 0, leaked: 0 }, { closed: 9, leaked: 2 }, 30000)).toEqual({ closed: 0, leaked: 0 }); // mehr als 10 rote
-    expect(acceptPhishProgress(phish, { closed: 1, leaked: 0 }, { closed: 1.5, leaked: 0 }, 30000)).toEqual({ closed: 1, leaked: 0 });
+    // kürzester Abstand 350 × 0,8 = 280 ms
+    expect(welleMinAbstand(w)).toBe(280);
+    expect(maxMessagesAt(w, 2800)).toBe(10);
+    expect(maxMessagesAt(w, 60000)).toBe(30);
+    expect(acceptPhishProgress(w, { closed: 0, leaked: 0 }, { closed: 8, leaked: 1 }, 5000)).toEqual({ closed: 8, leaked: 1 });
+    expect(acceptPhishProgress(w, { closed: 8, leaked: 1 }, { closed: 7, leaked: 1 }, 6000)).toEqual({ closed: 8, leaked: 1 });
+    expect(acceptPhishProgress(w, { closed: 0, leaked: 0 }, { closed: 6, leaked: 0 }, 1000)).toEqual({ closed: 0, leaked: 0 }); // zu früh
+    expect(acceptPhishProgress(w, { closed: 0, leaked: 0 }, { closed: 24, leaked: 2 }, 30000)).toEqual({ closed: 0, leaked: 0 }); // mehr als 25 rote
+    expect(acceptPhishProgress(w, { closed: 1, leaked: 0 }, { closed: 1.5, leaked: 0 }, 30000)).toEqual({ closed: 1, leaked: 0 });
   });
 
   it('checkPhishRun: vollständig, plausibel, zu schnell, widersprüchlich', () => {
-    expect(checkPhishRun(phish, good)).toMatchObject({ valid: true, complete: true, plausible: true, ranked: true });
-    expect(checkPhishRun(phish, good).avgReactionMs).toBeCloseTo(4000 / 9);
-    expect(checkPhishRun(phish, { totalMs: 1000, closed: 10, leaked: 0, greenTapped: 0 })).toMatchObject({ valid: true, plausible: false, ranked: false });
-    expect(checkPhishRun(phish, { totalMs: 5000, closed: 6, leaked: 0, greenTapped: 0 })).toMatchObject({ valid: true, complete: false, ranked: false });
-    expect(checkPhishRun(phish, { totalMs: 4000, closed: 8, leaked: 2, greenTapped: 0 }).valid).toBe(false); // 2 × 3 s passen nicht in 4 s
-    expect(checkPhishRun(phish, { totalMs: 9000, closed: 10, leaked: 0, greenTapped: 3 }).valid).toBe(false); // nur 2 grüne
-    expect(checkPhishRun(phish, { totalMs: 40000, closed: 10, leaked: 0, greenTapped: 0 }).valid).toBe(false); // mehr als 10 × 3 s
-    expect(checkPhishRun(phish, { totalMs: 3000, closed: 0, leaked: 10, greenTapped: 0 }).valid).toBe(false);
-    expect(checkPhishRun(phish, { totalMs: 30000, closed: 0, leaked: 10, greenTapped: 0 })).toMatchObject({ valid: true, ranked: true, avgReactionMs: null });
-    // Passt der Lauf nicht in die Zeit seit dem Start, ist er nicht plausibel
-    expect(checkPhishRun(phish, good, 5000).plausible).toBe(false);
-    expect(checkPhishRun(phish, good, 20000).plausible).toBe(true);
+    expect(checkPhishRun(w, good)).toMatchObject({ valid: true, complete: true, plausible: true, ranked: true });
+    expect(checkPhishRun(w, good).avgReactionMs).toBeCloseTo(16000 / 23);
+    // 25 abgewehrt in 4 s: im Mittel 160 ms, unter 200 ms
+    expect(checkPhishRun(w, { totalMs: 4000, closed: 25, leaked: 0, greenTapped: 0 })).toMatchObject({ valid: true, plausible: false, ranked: false });
+    expect(checkPhishRun(w, { totalMs: 9000, closed: 18, leaked: 0, greenTapped: 0 })).toMatchObject({ valid: true, complete: false, ranked: false });
+    expect(checkPhishRun(w, { totalMs: 4000, closed: 22, leaked: 3, greenTapped: 0 }).valid).toBe(false); // 3 × 1,5 s passen nicht in 4 s
+    expect(checkPhishRun(w, { totalMs: 15000, closed: 25, leaked: 0, greenTapped: 6 }).valid).toBe(false); // nur 5 grüne
+    expect(checkPhishRun(w, { totalMs: 93000, closed: 25, leaked: 0, greenTapped: 0 }).valid).toBe(false); // mehr als 25 × 2,3 s × 1,6 (längster Weg)
+    expect(checkPhishRun(w, { totalMs: 30000, closed: 0, leaked: 25, greenTapped: 0 }).valid).toBe(false); // 25 × 1,5 s passen nicht
+    expect(checkPhishRun(w, { totalMs: 45000, closed: 0, leaked: 25, greenTapped: 0 })).toMatchObject({ valid: true, ranked: true, avgReactionMs: null });
+    // Ein vollständiger Lauf braucht mindestens 30 × 280 ms = 8,4 s seit dem Start
+    expect(checkPhishRun(w, good, 7000).plausible).toBe(false);
+    expect(checkPhishRun(w, good, 18000).plausible).toBe(true);
+  });
+
+  it('Zeitplan: fest aus dem Startwert, richtige Mengen, Abstände und Flugzeiten', () => {
+    const a = planeWelle(w, 42);
+    expect(planeWelle(w, 42)).toEqual(a);
+    expect(planeWelle(w, 43)).not.toEqual(a);
+    expect(a.filter((m) => m.art === 'rot')).toHaveLength(25);
+    expect(a.filter((m) => m.art === 'gruen')).toHaveLength(5);
+    expect(a.slice(0, 2).every((m) => m.art === 'rot')).toBe(true);
+    for (let i = 0; i < a.length; i++) {
+      const m = a[i]!;
+      const davor = i === 0 ? 0 : a[i - 1]!.startMs;
+      expect(m.startMs - davor).toBeGreaterThanOrEqual(welleMinAbstand(w) - 1);
+      expect(m.startMs - davor).toBeLessThanOrEqual(w.gapMaxMs + 1);
+      if (m.art === 'rot') {
+        expect(m.flugMs).toBeGreaterThanOrEqual(w.redFlightMinMs);
+        expect(m.flugMs).toBeLessThanOrEqual(w.redFlightMaxMs);
+        expect(m.textNr).toBeLessThan(w.red.length);
+      } else expect(m.flugMs).toBe(w.greenFlightMs);
+    }
+    expect(welleEndeMs(a)).toBeLessThanOrEqual(welleMaxMs(w));
+    // Mittlerer Abstand rund 0,5 s, gegen Ende dichter
+    const abst = a.map((m, i) => m.startMs - (i ? a[i - 1]!.startMs : 0));
+    const mittel = (xs: number[]) => xs.reduce((x, y) => x + y, 0) / xs.length;
+    expect(mittel(abst)).toBeGreaterThan(400);
+    expect(mittel(abst)).toBeLessThan(650);
+    expect(mittel(abst.slice(-10))).toBeLessThan(mittel(abst.slice(0, 10)));
+  });
+
+  it('Flugbahn: von einem Rand zum gegenüberliegenden, quer immer ganz im Feld', () => {
+    const feld = { w: 358, h: 560 };
+    const karte = { w: 176, h: 58 };
+    for (const m of planeWelle(w, 7)) {
+      const start = welleBahn(m, 0, feld, karte);
+      const ende = welleBahn(m, 1, feld, karte);
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        const p = welleBahn(m, t, feld, karte);
+        if (m.von === 'oben' || m.von === 'unten') {
+          expect(p.x).toBeGreaterThanOrEqual(karte.w / 2 - 0.01);
+          expect(p.x).toBeLessThanOrEqual(feld.w - karte.w / 2 + 0.01);
+        } else {
+          expect(p.y).toBeGreaterThanOrEqual(karte.h / 2 - 0.01);
+          expect(p.y).toBeLessThanOrEqual(feld.h - karte.h / 2 + 0.01);
+        }
+        expect(Math.abs(p.grad)).toBeLessThanOrEqual(9);
+      }
+      // Am Anfang ein Streifen im Bild, am Ende ganz draußen
+      if (m.von === 'oben') expect([start.y + karte.h / 2, ende.y - karte.h / 2]).toEqual([18, feld.h]);
+      if (m.von === 'unten') expect([feld.h - (start.y - karte.h / 2), ende.y + karte.h / 2]).toEqual([18, 0]);
+      if (m.von === 'links') expect([start.x + karte.w / 2, ende.x - karte.w / 2]).toEqual([18, feld.w]);
+      if (m.von === 'rechts') expect([feld.w - (start.x - karte.w / 2), ende.x + karte.w / 2]).toEqual([18, 0]);
+    }
+    expect(new Set(planeWelle(w, 7).map((m) => m.von))).toEqual(new Set(['oben', 'unten', 'links', 'rechts']));
+  });
+
+  it('Dehnung: alle Meldungen gleich schnell, lange Wege dauern länger, höchstens 1,6-fach', () => {
+    const karte = { w: 176, h: 58 };
+    const gerade = { von: 'links' as const, a: 0.5, b: 0.5, bogen: 0, dreh: 0, drehZu: 0 };
+    expect(welleDehnung(gerade, { w: 358, h: 650 }, karte)).toBeCloseTo(1, 5);
+    const senkrecht = { ...gerade, von: 'oben' as const };
+    // 390 × 844: Feld etwa 358 × 650; senkrecht 650 + 58 − 18 = 690 px statt 358 + 176 − 18 = 516 px
+    expect(welleDehnung(senkrecht, { w: 358, h: 650 }, karte)).toBeCloseTo(690 / 516, 2);
+    expect(welleDehnung(senkrecht, { w: 300, h: 1400 }, karte)).toBe(WELLE_DEHNUNG_MAX);
+    // gleiche Geschwindigkeit in px/s bei gleicher Feldbreite, egal wie hoch das Feld ist
+    const v = (feld: { w: number; h: number }) => welleWeg(senkrecht, feld, karte) / welleDehnung(senkrecht, feld, karte);
+    expect(v({ w: 358, h: 650 })).toBeCloseTo(v({ w: 358, h: 500 }), 3);
   });
 
   const entries = (): PhishEntry[] => [
-    { number: 1, name: 'Ada', closed: 9, leaked: 1, run: good },
-    { number: 2, name: 'Ben', closed: 8, leaked: 2, run: { totalMs: 12000, closed: 8, leaked: 2, greenTapped: 0 } },
-    { number: 4, name: 'Dia', closed: 10, leaked: 0, run: { totalMs: 900, closed: 10, leaked: 0, greenTapped: 0 } }, // zu schnell
-    { number: 5, name: 'Eva', closed: 4, leaked: 0, run: null }, // nicht fertig
+    { number: 1, name: 'Ada', closed: 23, leaked: 2, run: good },
+    { number: 2, name: 'Ben', closed: 20, leaked: 5, run: { totalMs: 24000, closed: 20, leaked: 5, greenTapped: 0 } },
+    { number: 4, name: 'Dia', closed: 25, leaked: 0, run: { totalMs: 3000, closed: 25, leaked: 0, greenTapped: 0 } }, // zu schnell
+    { number: 5, name: 'Eva', closed: 10, leaked: 0, run: null }, // nicht fertig
   ];
 
   it('Rangliste: kleinste Gesamtzeit, nur vollständige und plausible Läufe', () => {
-    expect(rankPhishing(phish, entries())).toEqual([
-      { rank: 1, number: 1, name: 'Ada', value: 8000 },
-      { rank: 2, number: 2, name: 'Ben', value: 12000 },
+    expect(rankPhishing(w, entries())).toEqual([
+      { rank: 1, number: 1, name: 'Ada', value: 20000 },
+      { rank: 2, number: 2, name: 'Ben', value: 24000 },
     ]);
   });
 
   it('Schild hält: P +5 und Z +5, Endtext mit durchgekommenen Angriffen', () => {
-    const r = phishingResult(s, phishRound, 4, entries());
-    // 9 + 8 + 10 + 4 = 31 von 40, nötig 32 → bricht
-    expect(r).toMatchObject({ success: false, value: 31, target: 32, redTotal: 40, missed: 9, message: 'Schild gebrochen: 9 Angriffe sind durchgekommen.', effects: { U: 0, P: -5, Z: -5 } });
-    const held = phishingResult(s, phishRound, 3, entries());
-    expect(held).toMatchObject({ success: true, value: 30, target: 24, redTotal: 30, missed: 0, message: 'Schild gehalten! Nur 0 Angriffe sind durchgekommen.', effects: { U: 0, P: 5, Z: 5 } });
+    const runde = { ...phishRound, game: w };
+    const r = phishingResult(s, runde, 4, entries());
+    // 23 + 20 + 25 + 10 = 78 von 100, nötig 80 → bricht
+    expect(r).toMatchObject({ success: false, value: 78, target: 80, redTotal: 100, missed: 22, message: 'Schild gebrochen: 22 Angriffe sind durchgekommen.', effects: { U: 0, P: -5, Z: -5 } });
+    const held = phishingResult(s, runde, 3, entries());
+    expect(held).toMatchObject({ success: true, value: 75, target: 60, redTotal: 75, missed: 0, message: 'Schild gehalten! Nur 0 Angriffe sind durchgekommen.', effects: { U: 0, P: 5, Z: 5 } });
     expect(held.top.map((t) => t.name)).toEqual(['Ada', 'Ben']);
   });
 

@@ -19,6 +19,7 @@ import { createRoot } from 'react-dom/client';
 import {
   fillPlaceholders,
   gameTextsWithTarget,
+  planeWelle,
   shieldTotals,
   tapTarget,
   type Effects,
@@ -168,35 +169,29 @@ function phishVerlauf(f: Fall): Verlauf {
   const endsAt = startsAt + PHISH_CFG.maxDurationSec * 1000;
   const r = zufall(f.n * 17 + (f.gut ? 3 : 4));
   const pZu = f.gut ? 0.94 : 0.7;
-  // Je Person 12 Fenster in zufälliger Reihenfolge; Zeiten relativ zum Start
+  // Je Person eine Welle nach dem echten Zeitplan (planeWelle); Zeiten relativ zum Start
   const laeufe = Array.from({ length: f.n }, (_, i) => {
     const flink = 0.6 + r() * 0.8;
-    const fenster = [...Array(PHISH_CFG.red.length).fill('r'), ...Array(PHISH_CFG.green.length).fill('g')].sort(() => r() - 0.5) as ('r' | 'g')[];
     let t = 0;
     let totalMs = 0;
     let gruen = 0;
     const zu: number[] = [];
     const durch: number[] = [];
-    for (const art of fenster) {
-      t += PHISH_CFG.pauseMinMs + r() * (PHISH_CFG.pauseMaxMs - PHISH_CFG.pauseMinMs);
-      if (art === 'r') {
+    for (const m of planeWelle(PHISH_CFG, f.n * 1000 + i)) {
+      if (m.art === 'rot') {
         if (r() < pZu) {
-          const reaktion = (380 + r() * 900) * flink;
-          t += reaktion;
+          const reaktion = Math.min(m.flugMs - 50, (380 + r() * 700) * flink);
+          zu.push(m.startMs + reaktion);
           totalMs += reaktion;
-          zu.push(t);
         } else {
-          t += PHISH_CFG.redTimeoutMs;
-          totalMs += PHISH_CFG.redTimeoutMs;
-          durch.push(t);
+          durch.push(m.startMs + m.flugMs);
+          totalMs += m.flugMs;
         }
       } else if (r() < 0.12) {
-        t += 500 * flink;
         totalMs += PHISH_CFG.greenPenaltyMs;
         gruen++;
-      } else {
-        t += PHISH_CFG.greenVisibleMs;
       }
+      t = Math.max(t, m.startMs + m.flugMs);
     }
     return { number: i + 1, name: NAMEN[i % NAMEN.length]!, zu, durch, fertig: t + 300, totalMs, gruen };
   });

@@ -95,19 +95,28 @@ export interface TapConfig {
   graceMs: number;           // Nachlauf nach endsAt für späte Pakete (1000)
   effects: GameEffects;
 }
+/**
+ * Phishing-Welle: ein schneller Strom kleiner Meldungen, die quer über das Spielfeld fliegen (Spezifikation 11.7).
+ * Alle Zeiten in ms. Die Zahlen in Klammern sind die Vorgaben in content/scenario.json.
+ */
 export interface PhishingConfig {
   kind: 'phishing';
   countdownSec: number;      // 3
-  red: string[];             // rote Fenster (10)
-  green: string[];           // grüne Fenster (2)
-  pauseMinMs: number;        // Pause vor jedem Fenster, zufällig zwischen pauseMinMs und pauseMaxMs (400 bis 1500)
-  pauseMaxMs: number;
-  redTimeoutMs: number;      // rotes Fenster nach dieser Zeit "durchgekommen", zählt voll (3000)
-  greenVisibleMs: number;    // grünes Fenster verschwindet nach dieser Zeit (1500)
-  greenPenaltyMs: number;    // Strafe fürs Wegtippen eines grünen Fensters (1000)
-  maxDurationSec: number;    // Welle endet spätestens (60)
-  shieldShare: number;       // Schild hält ab diesem Anteil geschlossener roter Fenster (0.8)
-  minAvgReactionMs: number;  // schnellere Läufe kommen nicht in die Rangliste (150)
+  red: string[];             // Kurztexte der roten Meldungen (10), wiederholen sich im Lauf
+  green: string[];           // Kurztexte der grünen Nachrichten des Mandanten (2), "Absender: Text"
+  redCount: number;          // rote Meldungen je Person und Lauf (25)
+  greenCount: number;        // grüne Nachrichten je Person und Lauf (5)
+  gapMinMs: number;          // Abstand zwischen zwei Starts, zufällig zwischen gapMinMs und gapMaxMs (350 bis 750)
+  gapMaxMs: number;
+  gapEndFactor: number;      // die Abstände schrumpfen bis zur letzten Meldung auf diesen Anteil (0.7)
+  redFlightMinMs: number;    // so lange ist eine rote Meldung im Bild, zufällig zwischen min und max (2600 bis 3600)
+  redFlightMaxMs: number;
+  greenFlightMs: number;     // so lange ist eine grüne Nachricht im Bild (3000)
+  cardScale: number;         // Größe der Karten, 1 = 176 × 58 px (0,8 bis 1,6)
+  greenPenaltyMs: number;    // Strafe fürs Wegtippen einer grünen Nachricht (1000)
+  maxDurationSec: number;    // Welle endet spätestens (35)
+  shieldShare: number;       // Schild hält ab diesem Anteil abgewehrter roter Meldungen (0.8)
+  minAvgReactionMs: number;  // schnellere Läufe kommen nicht in die Rangliste (200)
   sendIntervalMs: number;    // Zwischenstand etwa so oft (400)
   graceMs: number;           // Nachlauf nach endsAt (1000)
   effects: GameEffects;
@@ -124,19 +133,19 @@ export interface GameTexts {
 }
 /** Ergebnis eines Laufs der Phishing-Welle, vom Handy gemeldet. */
 export interface PhishRun {
-  totalMs: number;           // Summe der Reaktionszeiten auf rote Fenster plus Strafen
-  closed: number;            // rote Fenster rechtzeitig geschlossen
-  leaked: number;            // rote Fenster durchgekommen (je 3 s gezählt)
-  greenTapped: number;       // grüne Fenster weggetippt (je 1 s Strafe)
+  totalMs: number;           // Reaktionszeiten auf rote Meldungen, durchgekommene mit ihrer vollen Flugzeit, plus Strafen
+  closed: number;            // rote Meldungen abgewehrt
+  leaked: number;            // rote Meldungen durchgekommen
+  greenTapped: number;       // grüne Nachrichten weggetippt (je greenPenaltyMs Strafe)
 }
 /** Platz in einer Rangliste. value: tap = Taps, phishing = Gesamtzeit in ms. */
 export interface TopEntry { rank: number; number: number; name: string; value: number }
 export interface GameResultView {
   success: boolean;          // tap: Ziel erreicht; phishing: Schild hält
   participants: number;      // Teilnehmende beim Start
-  value: number;             // tap: Summe der Taps; phishing: geschlossene rote Fenster im Raum
-  target: number;            // tap: Ziel; phishing: nötige geschlossene Fenster
-  redTotal: number | null;   // phishing: alle roten Fenster; tap: null
+  value: number;             // tap: Summe der Taps; phishing: abgewehrte rote Meldungen im Raum
+  target: number;            // tap: Ziel; phishing: nötige abgewehrte Meldungen
+  redTotal: number | null;   // phishing: alle roten Meldungen; tap: null
   missed: number | null;     // phishing: durchgekommen = redTotal - value; tap: null
   top: TopEntry[];           // höchstens 3
   message: string;           // Endtext mit eingesetzten Zahlen
@@ -154,8 +163,8 @@ export interface GameView {
   config: GameConfig;
   stands: string[];          // passende Stände am Karrieremarkt (nur im Ergebnis zeigen)
   participants: number;      // game_intro: aktuell Beigetretene (Vorschau); ab game_live: beim Start festgehalten
-  target: number;            // tap: Ziel; phishing: nötige geschlossene Fenster; in game_intro Vorschau
-  redTotal: number | null;   // phishing: red.length × participants; tap: null
+  target: number;            // tap: Ziel; phishing: nötige abgewehrte Meldungen; in game_intro Vorschau
+  redTotal: number | null;   // phishing: redCount × participants; tap: null
   startsAt: number | null;   // Serverzeit (ms) am Ende des Countdowns; null in game_intro
   endsAt: number | null;     // tap: startsAt + durationSec·1000; phishing: startsAt + maxDurationSec·1000
   serverNow: number;         // Serverzeit beim Senden, für den Uhrversatz
@@ -169,8 +178,8 @@ export interface GameLive {
   endsAt: number;
   participants: number;
   target: number;
-  value: number;             // tap: Summe der Taps; phishing: geschlossene rote Fenster
-  leaked: number;            // phishing: gemeldete durchgekommene Fenster; tap: 0
+  value: number;             // tap: Summe der Taps; phishing: abgewehrte rote Meldungen
+  leaked: number;            // phishing: gemeldete durchgekommene Meldungen; tap: 0
   done: number;              // phishing: Geräte mit abgeschlossener Welle; tap: 0
   over: boolean;             // Zeit um, Auswertung folgt gleich
 }

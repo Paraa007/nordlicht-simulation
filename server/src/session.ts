@@ -507,7 +507,7 @@ export class Session {
       for (const t of g.taps.values()) value += t;
       return { value, leaked: 0, done: 0 };
     }
-    const red = sr.game.red.length;
+    const red = sr.game.redCount;
     let value = 0;
     let leaked = 0;
     for (const p of g.phish.values()) {

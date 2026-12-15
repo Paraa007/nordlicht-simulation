@@ -8,7 +8,7 @@ import { MAX_RISSE, Schild, risseFuer } from './Schild';
 import { CountdownEbene, anfangsLauf, Restzeit, SpielMarke, Spaeter, Staende, StatusMarke, TopDrei, Wirkung, useCountdown, useRestzeit } from './Teile';
 import { nachlauf, ohneBewegung, ohneRegel, puls, sekunden, setzeKlasse, setzeText, setzeTransform, teileAnsage, useBildschleife, zahl, zufall, type Uhr } from './uhr';
 
-/** Anteil der roten Fenster, ab dem das Schild hält (aus der Konfiguration, sonst 80 %) */
+/** Anteil der roten Meldungen, ab dem das Schild hält (aus der Konfiguration, sonst 80 %) */
 function haeltAb(game: GameView): number {
   if (game.redTotal && game.redTotal > 0) return game.target / game.redTotal;
   return game.config.kind === 'phishing' ? game.config.shieldShare : 0.8;
@@ -57,9 +57,9 @@ export function PhishIntro({ game }: { game: GameView }) {
   const { marke, rest } = teileAnsage(game.texts.intro);
   const ansage = ohneRegel(rest, game.texts.rule);
   const cfg = game.config.kind === 'phishing' ? game.config : null;
-  const rot = cfg?.red[5] ?? cfg?.red[0] ?? 'Ihr Konto wurde gesperrt';
-  const gruen = trenneAbsender(cfg?.green[1] ?? cfg?.green[0] ?? 'Nordlicht Reisen: Termin morgen 10 Uhr passt.');
-  const regel = game.texts.rule ?? 'Schließen Sie jedes rote Fenster. Lassen Sie die grüne Nachricht Ihres Mandanten stehen.';
+  const rote = [cfg?.red[5], cfg?.red[0], cfg?.red[3]].map((t, i) => t ?? ['Konto gesperrt', 'Passwort läuft ab!', 'Postfach voll'][i]!);
+  const gruen = trenneAbsender(cfg?.green[1] ?? cfg?.green[0] ?? 'Nordlicht: Termin 10 Uhr');
+  const regel = game.texts.rule ?? 'Tippen Sie jede rote Meldung weg. Die grüne Nachricht Ihres Mandanten lassen Sie durch.';
 
   return (
     <div className="sg-intro sg-phish-intro">
@@ -73,35 +73,39 @@ export function PhishIntro({ game }: { game: GameView }) {
       </div>
       <h1 className="sg-alarm-titel">{game.texts.headline ?? game.title}</h1>
       <p className="sg-ansage">{ansage}</p>
+      {/* Beispiel: kleine Meldungen, die quer über das Handy fliegen (wie auf dem Handy, nur größer) */}
       <div className="sg-regel-bild">
-        <figure className="sg-fenster ist-rot">
-          <div className="sg-fenster-kopf">
-            <span className="sg-fenster-zeichen" aria-hidden="true">
-              !
-            </span>
-            Warnung
+        <figure className="sg-meldungen ist-rot">
+          <div className="sg-flugfeld" aria-hidden="true">
+            {rote.map((t, i) => (
+              <span key={i} className={`sg-meldung ist-rot sg-meldung-${i + 1}`}>
+                <span className="sg-meldung-zeichen">!</span>
+                <span className="sg-meldung-text">{t}</span>
+              </span>
+            ))}
           </div>
-          <p className="sg-fenster-text">{rot}</p>
-          <figcaption className="sg-fenster-tun">
+          <figcaption className="sg-meldung-tun">
             <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">
-              <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+              <path d="M12 3v11M7.5 9.5L12 14l4.5-4.5M6 20h12" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            Antippen und schließen
+            Rote Meldungen wegtippen
           </figcaption>
         </figure>
-        <figure className="sg-fenster ist-gruen">
-          <div className="sg-fenster-kopf">
-            <span className="sg-fenster-zeichen" aria-hidden="true">
-              ✓
+        <figure className="sg-meldungen ist-gruen">
+          <div className="sg-flugfeld" aria-hidden="true">
+            <span className="sg-meldung ist-gruen sg-meldung-1">
+              <span className="sg-meldung-zeichen">{(gruen.von ?? 'Mandant').slice(0, 1)}</span>
+              <span className="sg-meldung-inhalt">
+                <span className="sg-meldung-von">{gruen.von ?? 'Mandant'}</span>
+                <span className="sg-meldung-text">{gruen.text}</span>
+              </span>
             </span>
-            {gruen.von ?? 'Mandant'}
           </div>
-          <p className="sg-fenster-text">{gruen.text}</p>
-          <figcaption className="sg-fenster-tun">
+          <figcaption className="sg-meldung-tun">
             <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">
               <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            Stehen lassen
+            Grüne Nachricht durchlassen
           </figcaption>
         </figure>
         <p className="sg-regel sg-regel-alarm">{regel}</p>
@@ -221,7 +225,7 @@ export function PhishLive({ game, live, uhr, ruhig }: { game: GameView; live: Ga
       }
     }
 
-    // Risse für durchgekommene Fenster
+    // Risse für durchgekommene Meldungen
     const k = risseFuer(leaked, redTotal, target);
     if (k > st.risse) {
       const kinder = risse.current?.children;
@@ -296,7 +300,7 @@ export function PhishLive({ game, live, uhr, ruhig }: { game: GameView; live: Ga
         </div>
         <p ref={status} className="sg-live-status" aria-live="polite" />
       </div>
-      <CountdownEbene steuerung={cd} anfang={anfang} oben={game.texts.headline ?? game.title} unten="Schließen Sie die roten Fenster auf Ihrem Handy." alarm />
+      <CountdownEbene steuerung={cd} anfang={anfang} oben={game.texts.headline ?? game.title} unten="Tippen Sie die roten Meldungen auf Ihrem Handy weg." alarm />
     </div>
   );
 }

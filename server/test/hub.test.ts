@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { parseScenario, type ControlState, type GameLive, type PublicState, type Scenario } from '@nordlicht/shared';
+import { parseScenario, type ControlState, type GameLive, type PhishingConfig, type PublicState, type Scenario } from '@nordlicht/shared';
 import { Hub, type Outbound, type Saver } from '../src/hub.js';
 import { Session } from '../src/session.js';
 
@@ -105,14 +105,15 @@ describe('Hub: Spieltakt', () => {
     toGame(hub, s, 2);
     hub.action({ type: 'next' });
     vi.advanceTimersByTime(13_000);
-    const run = { totalMs: 5000, closed: 10, leaked: 0, greenTapped: 0 };
+    const R = (s.publicState().game!.config as PhishingConfig).redCount;
+    const run = { totalMs: R * 400, closed: R, leaked: 0, greenTapped: 0 };
     expect(hub.phishDone('d1', run)).toEqual(ok);
     expect(log.me).toEqual(['d1']);
     expect(s.phase).toBe('game_live');
     const meAll = log.meAll;
     expect(hub.phishDone('d2', run)).toEqual(ok);
     expect(s.phase).toBe('game_result');
-    expect(log.game.at(-1)!.g).toMatchObject({ over: true, done: 2, value: 20 });
+    expect(log.game.at(-1)!.g).toMatchObject({ over: true, done: 2, value: 2 * R });
     expect(log.meAll).toBe(meAll + 1);
     expect(s.publicState().game!.result).toMatchObject({ success: true, missed: 0 });
     expect(hub.phishDone('d2', run)).toEqual({ ok: false, error: 'Das Spiel ist schon ausgewertet' });

@@ -123,7 +123,7 @@ export function GameBlock({ state, game, live, serverOffset, showRanking = true 
               <dt>{tap ? 'Ziel (Vorschau)' : 'Nötig fürs Schild (Vorschau)'}</dt>
               <dd className="num">
                 {zahl(target)}
-                <small>{tap ? ' Haken' : redTotal !== null ? ` von ${zahl(redTotal)} Fenstern` : ' Fenster'}</small>
+                <small>{tap ? ' Haken' : redTotal !== null ? ` von ${zahl(redTotal)} Meldungen` : ' Meldungen'}</small>
               </dd>
             </div>
           </dl>
@@ -147,7 +147,7 @@ export function GameBlock({ state, game, live, serverOffset, showRanking = true 
               {zahl(value)}
               <small> von {zahl(target)}</small>
             </p>
-            <p className="ctl-spiel-zahl-text">{tap ? 'Haken gesammelt' : 'rote Fenster abgewehrt'}</p>
+            <p className="ctl-spiel-zahl-text">{tap ? 'Haken gesammelt' : 'rote Meldungen abgewehrt'}</p>
             <i className="ctl-spiel-balken" aria-hidden="true">
               <b style={{ transform: `scaleX(${Math.round(fill * 1000) / 1000})` }} />
             </i>

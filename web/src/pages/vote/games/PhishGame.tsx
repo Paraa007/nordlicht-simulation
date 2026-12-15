@@ -1,29 +1,27 @@
 // Spiel 2: Phishing-Welle (Spezifikation 11.7). Intro, Welle, Fertig und Ergebnis auf dem Handy.
 import {
-  memo, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore,
+  memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore,
   type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent,
 } from 'react';
 // Nur Typen aus @nordlicht/shared: ein Wert von dort zöge das Schema samt zod ins Handy-Paket
 import type { Ack, GameLive, GameView, MeState, PhishingConfig, PhishRun } from '@nordlicht/shared';
+import type { CSSProperties } from 'react';
 import { formatThousands } from '../text';
 import { Countdown } from './Countdown';
 import { NachVorn, SpielKopf, WarnSymbol, Zuschauen } from './Teile';
+import { welleBahn, welleKarte, welleRuhig } from '../../../../../shared/src/welle';
 import {
-  holeLauf, loese, setzeSender, type Ausgang, type Ereignis, type Fenster, type LaufStand, type MeinStand, type PhishLauf,
+  holeLauf, loese, setzeSender, type Ereignis, type LaufStand, type MeinStand, type Meldung, type PhishLauf,
 } from './phishLauf';
 import { sekunden, vibriere, wenigBewegung } from './uhr';
 
 type MePhish = Extract<NonNullable<MeState['game']>, { kind: 'phishing' }>;
 const mePhish = (me: MeState): MePhish | null => (me.game?.kind === 'phishing' ? me.game : null);
 
-// Kopfzeilen und Absender der roten Fenster: Deko, damit sie wie echte Pop-ups aussehen (Texte aus der Datei)
-const ROT_KOPF = ['Sicherheitswarnung', 'Dringende Nachricht', 'Systemmeldung', 'Achtung'];
-const ROT_ADRESSE = ['login-n0rdlicht.com', 'sicher-pruefen.info', 'mail-support24.net', 'konto-update.top', 'paket-status.click'];
-
-/** "Nordlicht Reisen: Danke … – Freya" → Absender und Text */
+/** "Nordlicht: Danke! Freya" → Absender und Text */
 function teileGruen(text: string): { von: string; text: string } {
   const i = text.indexOf(': ');
-  return i > 0 && i < 40 ? { von: text.slice(0, i), text: text.slice(i + 2) } : { von: 'Nordlicht Reisen', text };
+  return i > 0 && i < 40 ? { von: text.slice(0, i), text: text.slice(i + 2) } : { von: 'Nordlicht', text };
 }
 
 export function PhishIntro({ game }: { game: GameView }) {
@@ -41,10 +39,10 @@ export function PhishIntro({ game }: { game: GameView }) {
       <ul className="pw-regeln" aria-label="Regel">
         <li className="pw-regel ist-rot">
           <span className="pw-muster pw-muster-rot" aria-hidden="true">
-            <span />
+            <WarnSymbol />
           </span>
           <span>
-            <b>Rote Fenster</b> sofort schließen.
+            Tippen Sie jede <b>rote Meldung</b> weg.
           </span>
         </li>
         <li className="pw-regel ist-gruen">
@@ -52,7 +50,7 @@ export function PhishIntro({ game }: { game: GameView }) {
             <span />
           </span>
           <span>
-            Die <b>grüne Nachricht</b> stehen lassen.
+            Die <b>grüne Nachricht</b> Ihres Mandanten lassen Sie durch.
           </span>
         </li>
       </ul>
@@ -121,27 +119,52 @@ function PhishFeld({ lauf, s }: { lauf: PhishLauf; s: LaufStand }) {
   const cfg = lauf.cfg;
   const feldRef = useRef<HTMLDivElement>(null);
   const uhrRef = useRef<HTMLSpanElement>(null);
-  const rechteck = useRef({ left: 0, top: 0 });
+  const groesse = useRef({ w: 0, h: 0 });
+  const karten = useRef(new Map<number, HTMLButtonElement>());
+  const karte = useMemo(() => welleKarte(cfg), [cfg]);
+  const ruhig = useMemo(() => wenigBewegung(), []);
+
+  /** Lage einer Meldung zum Zeitpunkt jetzt (Mittelpunkt im Feld, Neigung) */
+  const lage = useCallback(
+    (nr: number, jetzt: number) => {
+      const m = lauf.plan[nr]!;
+      return ruhig ? welleRuhig(m, groesse.current, karte) : welleBahn(m, lauf.anteil(nr, jetzt), groesse.current, karte);
+    },
+    [lauf, ruhig, karte],
+  );
+  const setzeLage = useCallback(
+    (el: HTMLElement, nr: number, jetzt: number) => {
+      const p = lage(nr, jetzt);
+      el.style.transform = `translate3d(${(p.x - karte.w / 2).toFixed(1)}px, ${(p.y - karte.h / 2).toFixed(1)}px, 0) rotate(${p.grad.toFixed(2)}deg)`;
+    },
+    [lage, karte],
+  );
 
   useLayoutEffect(() => {
     const el = feldRef.current;
     if (!el) return;
     const messen = () => {
-      const r = el.getBoundingClientRect();
-      rechteck.current = { left: r.left, top: r.top };
+      groesse.current = { w: el.clientWidth, h: el.clientHeight };
+      lauf.setzeFeld(groesse.current, karte, ruhig);
     };
     messen();
     const ro = new ResizeObserver(messen);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [lauf, karte, ruhig]);
 
-  // Mitlaufende eigene Zeit, ohne React: nur Text, einmal pro Bild
+  // Eine Bildschleife für alles: Zustand nachziehen, Karten bewegen (nur transform), Uhr. Kein React-Render pro Bild.
   useEffect(() => {
     let raf = 0;
     let alt = '';
     const schritt = (t: number) => {
-      const text = sekunden(lauf.zeitJetzt(t));
+      lauf.tick();
+      const jetzt = performance.now();
+      for (const [nr, el] of karten.current) {
+        lauf.gesehen(nr, t);
+        if (!ruhig) setzeLage(el, nr, jetzt);
+      }
+      const text = sekunden(lauf.zeitJetzt(jetzt));
       if (text !== alt && uhrRef.current) {
         alt = text;
         uhrRef.current.textContent = text;
@@ -150,184 +173,168 @@ function PhishFeld({ lauf, s }: { lauf: PhishLauf; s: LaufStand }) {
     };
     raf = requestAnimationFrame(schritt);
     return () => cancelAnimationFrame(raf);
-  }, [lauf]);
+  }, [lauf, ruhig, setzeLage]);
 
-  // Neues Fenster: ab dem ersten gemalten Bild läuft die Reaktionszeit
-  const sichtbar = s.phase === 'fenster' ? s.fenster?.nr ?? null : null;
-  useLayoutEffect(() => {
-    if (sichtbar == null) return;
-    const raf = requestAnimationFrame((t) => lauf.gesehen(sichtbar, t));
-    return () => cancelAnimationFrame(raf);
-  }, [sichtbar, lauf]);
+  // Karte eingehängt: sofort an ihre Stelle, damit sie nie oben links aufblitzt
+  const anmelden = useCallback(
+    (nr: number, el: HTMLButtonElement | null) => {
+      if (el) {
+        karten.current.set(nr, el);
+        setzeLage(el, nr, performance.now());
+      } else karten.current.delete(nr);
+    },
+    [setzeLage],
+  );
 
-  // Strafe und Durchgekommen: die Fläche wackelt kurz (nicht bei reduzierter Bewegung)
-  const e = s.ereignis;
-  useEffect(() => {
-    if (!e || (e.ausgang !== 'weg' && e.ausgang !== 'durch') || wenigBewegung()) return;
-    feldRef.current?.animate(
-      [{ transform: 'translateX(0)' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(0)' }],
-      { duration: 320, easing: 'ease-out' },
-    );
-  }, [e]);
+  const tipp = useCallback(
+    (nr: number, zeit: number) => {
+      const p = lage(nr, zeit);
+      const a = lauf.tippe(nr, zeit, p.x, p.y, p.grad);
+      if (a === 'zu') vibriere(15);
+      else if (a === 'weg') vibriere([70, 50, 70]);
+    },
+    [lauf, lage],
+  );
 
-  const tipp = (f: Fenster, zeit: number, x: number | null, y: number | null) => {
-    const a = lauf.tippe(f.nr, zeit, x, y);
-    if (a === 'zu') vibriere(12);
-    else if (a === 'weg') vibriere([70, 50, 70]);
-  };
-
-  const rest = s.gesamt - s.ausgaenge.length;
+  const ereignisse = s.ereignisse;
+  const strafe = [...ereignisse].reverse().find((e) => e.ausgang === 'weg');
+  const durch = [...ereignisse].reverse().find((e) => e.ausgang === 'durch');
+  const rest = s.gesamt - s.erledigt;
+  const stil = { '--pw-b': `${karte.w}px`, '--pw-h': `${karte.h}px`, '--pw-s': String(cfg.cardScale) } as CSSProperties;
   return (
-    <div className={`vg-spiel vg-phish ist-${s.phase}`}>
+    <div className={`vg-spiel vg-phish ist-${s.phase}${ruhig ? ' ist-ruhig' : ''}`} style={stil}>
       <div className="vg-hud-rahmen">
-      <div className="vg-hud">
-        <div className="vg-hud-zeile">
-          <span className="vg-hud-team">
+        <div className="pw-hud">
+          <span className="pw-hud-teil">
             <span className="cap">Noch</span>
-            <span className="vg-hud-wert num">
-              <b>{rest}</b> Fenster
+            <b className="pw-hud-zahl num">{rest}</b>
+          </span>
+          <span className="pw-hud-teil pw-hud-mitte">
+            <span className="pw-hud-wert ist-zu">
+              <b className="num">{s.closed}</b> abgewehrt
+            </span>
+            <span key={`d${s.leaked}`} className={`pw-hud-wert ist-durch${s.leaked ? ' ist-neu' : ''}`}>
+              <b className="num">{s.leaked}</b> durch
             </span>
           </span>
-          <span className="vg-hud-rest num">
+          <span className="pw-hud-teil pw-hud-rechts">
             <span className="cap">Ihre Zeit</span>
-            <span ref={uhrRef}>{sekunden(s.totalMs)}</span>
+            <b ref={uhrRef} className="pw-hud-zahl num">
+              {sekunden(s.totalMs)}
+            </b>
           </span>
         </div>
-        <ol className="pw-pips" aria-hidden="true">
-          {Array.from({ length: s.gesamt }, (_, i) => (
-            <li key={i} className={`pw-pip${s.ausgaenge[i] ? ` ist-${s.ausgaenge[i]}` : i === s.nr && s.phase === 'fenster' ? ' ist-jetzt' : ''}`} />
-          ))}
-        </ol>
+        {/* Strafe über dem Kopf, damit sie keine Meldung verdeckt */}
+        {strafe && <Strafe key={`s${strafe.id}`} cfg={cfg} />}
       </div>
-        {/* Strafe, durchgekommen, stehen gelassen: über dem Kopf, damit nichts ein neues Fenster verdeckt */}
-        {e && e.ausgang !== 'zu' && <Rueckmeldung key={`r${e.id}`} e={e} cfg={cfg} />}
-      </div>
-      <div ref={feldRef} className="vg-feld" onContextMenu={(ev) => ev.preventDefault()}>
+      <div ref={feldRef} className="vg-feld pw-feld" onContextMenu={(ev) => ev.preventDefault()}>
         {s.phase === 'countdown' && (
           <div className="vg-ueber">
             <Countdown bis={s.startAb} max={cfg.countdownSec} titel="Gleich kommt die Welle" />
           </div>
         )}
-        {s.phase === 'pause' && s.nr === 0 && <p className="pw-lauert">Achtung …</p>}
-        {e && <FensterKarte key={`g${e.id}`} f={e.fenster} geist={e.ausgang} />}
-        {s.phase === 'fenster' && s.fenster && (
-          <FensterKarte key={s.fenster.nr} f={s.fenster} onTipp={tipp} rechteck={rechteck} />
+        {s.phase === 'laeuft' && s.erledigt === 0 && s.aktiv.length === 0 && <p className="pw-lauert">Achtung …</p>}
+        {durch && <span key={`d${durch.id}`} className="pw-rand-blitz" aria-hidden="true" />}
+        {strafe && <span key={`b${strafe.id}`} className="pw-rand-blitz ist-strafe" aria-hidden="true" />}
+        {s.aktiv.map((nr) => (
+          <MeldungsKarte key={nr} m={lauf.plan[nr]!} anmelden={anmelden} onTipp={tipp} />
+        ))}
+        {ereignisse.map((e) =>
+          e.x == null || e.y == null ? null : <TrefferEffekt key={`e${e.id}`} e={e} m={lauf.plan[e.nr]!} karte={karte} />,
         )}
-        {e?.ausgang === 'zu' && <Rueckmeldung key={`r${e.id}`} e={e} cfg={cfg} />}
       </div>
     </div>
   );
 }
 
 /**
- * Ein Fenster. Lage über Prozent und Verschiebung um die eigene Größe: links = x · (Fläche − Fenster),
- * oben = y · (Fläche − Fenster). So liegt es immer ganz im sichtbaren Bereich, ohne etwas zu messen.
- * Ein Tipp irgendwo darauf schließt es. Als `geist` ist es die ausblendende Kopie des eben geschlossenen Fensters.
+ * Eine fliegende Meldung. Lage und Neigung setzt die Bildschleife direkt als transform, React rendert die
+ * Karte nur beim Erscheinen. Ein Tipp irgendwo auf die Karte (die Trefferfläche ist etwas größer als die
+ * sichtbare Karte) wehrt sie ab; mehrere Finger gleichzeitig gehen.
  */
-const FensterKarte = memo(function FensterKarte({
-  f, onTipp, rechteck, geist,
+const MeldungsKarte = memo(function MeldungsKarte({
+  m, anmelden, onTipp,
 }: {
-  f: Fenster;
-  onTipp?: (f: Fenster, zeit: number, x: number | null, y: number | null) => void;
-  rechteck?: { current: { left: number; top: number } };
-  geist?: Ausgang;
+  m: Meldung;
+  anmelden: (nr: number, el: HTMLButtonElement | null) => void;
+  onTipp: (nr: number, zeit: number) => void;
 }) {
-  const lage = {
-    left: `${f.x * 100}%`,
-    top: `${f.y * 100}%`,
-    transform: `translate(${-f.x * 100}%, ${-f.y * 100}%)`,
-  };
+  const ref = useCallback((el: HTMLButtonElement | null) => anmelden(m.nr, el), [anmelden, m.nr]);
   const down = (ev: RPointerEvent<HTMLButtonElement>) => {
     ev.preventDefault();
-    if (!onTipp) return;
     const jetzt = performance.now();
-    const zeit = ev.timeStamp > 0 && ev.timeStamp <= jetzt ? ev.timeStamp : jetzt;
-    const r = rechteck?.current;
-    onTipp(f, zeit, r ? ev.clientX - r.left : null, r ? ev.clientY - r.top : null);
+    onTipp(m.nr, ev.timeStamp > 0 && ev.timeStamp <= jetzt ? ev.timeStamp : jetzt);
   };
   // Tastatur (Enter, Leertaste) löst nur click aus, ohne pointerdown
   const click = (ev: RMouseEvent<HTMLButtonElement>) => {
-    if (ev.detail === 0 && onTipp) onTipp(f, performance.now(), null, null);
+    if (ev.detail === 0) onTipp(m.nr, performance.now());
   };
-  const klasse = `pw-fenster pw-${f.art}${geist ? ` ist-geist ist-${geist}` : ''}`;
   return (
-    <div className="pw-lage" style={lage}>
-      <button
-        type="button"
-        className={klasse}
-        onPointerDown={geist ? undefined : down}
-        onClick={geist ? undefined : click}
-        tabIndex={geist ? -1 : 0}
-        aria-hidden={geist ? true : undefined}
-        aria-label={f.art === 'rot' ? `Warnfenster: ${f.text}` : `Nachricht: ${f.text}`}
-      >
-        {f.art === 'rot' ? <RotInhalt f={f} /> : <GruenInhalt f={f} />}
-      </button>
-    </div>
+    <button
+      ref={ref}
+      type="button"
+      className={`pw-karte pw-${m.art}`}
+      data-nr={m.nr}
+      onPointerDown={down}
+      onClick={click}
+      aria-label={m.art === 'rot' ? `Warnung: ${m.text}` : `Nachricht vom Mandanten: ${m.text}`}
+    >
+      <KartenInhalt m={m} />
+    </button>
   );
 });
 
-function RotInhalt({ f }: { f: Fenster }) {
+function KartenInhalt({ m }: { m: Meldung }) {
+  if (m.art === 'rot') {
+    return (
+      <>
+        <span className="pw-karte-zeichen" aria-hidden="true">
+          <WarnSymbol />
+        </span>
+        <span className="pw-karte-text">{m.text}</span>
+      </>
+    );
+  }
+  const { von, text } = teileGruen(m.text);
   return (
     <>
-      <span className="pw-rot-kopf">
-        <WarnSymbol />
-        {ROT_KOPF[f.textNr % ROT_KOPF.length]}
-      </span>
-      <span className="pw-rot-text">{f.text}</span>
-      <span className="pw-rot-adresse">{ROT_ADRESSE[f.textNr % ROT_ADRESSE.length]}</span>
-    </>
-  );
-}
-
-function GruenInhalt({ f }: { f: Fenster }) {
-  const { von, text } = teileGruen(f.text);
-  return (
-    <>
-      <span className="pw-gruen-bild" aria-hidden="true">
+      <span className="pw-karte-zeichen" aria-hidden="true">
         {von.slice(0, 1)}
       </span>
-      <span className="pw-gruen-inhalt">
-        <span className="pw-gruen-von">
-          {von} <span className="pw-gruen-zeit">jetzt</span>
-        </span>
-        <span className="pw-gruen-text">{text}</span>
+      <span className="pw-karte-inhalt">
+        <span className="pw-karte-von">{von}</span>
+        <span className="pw-karte-text">{text}</span>
       </span>
     </>
   );
 }
 
-/** Kurze Rückmeldung nach jedem Fenster. Blendet per CSS aus; es steht immer nur die letzte da. */
-function Rueckmeldung({ e, cfg }: { e: Ereignis; cfg: PhishingConfig }) {
-  if (e.ausgang === 'zu') {
-    const stelle = e.x != null && e.y != null ? { left: e.x, top: e.y } : { left: '50%', top: '40%' };
-    return (
-      <span className="pw-flug num" style={stelle} aria-hidden="true">
-        {sekunden(e.ms)}
-      </span>
-    );
-  }
-  if (e.ausgang === 'weg') {
-    return (
-      <div className="pw-strafe" role="alert">
-        <p className="pw-strafe-titel">Das war Ihr Mandant!</p>
-        <p className="pw-strafe-text">
-          <b className="num">+{Math.round(cfg.greenPenaltyMs / 1000)}</b> {cfg.greenPenaltyMs === 1000 ? 'Sekunde' : 'Sekunden'} Strafe
-        </p>
-      </div>
-    );
-  }
-  if (e.ausgang === 'durch') {
-    return (
-      <p className="pw-meldung ist-durch" role="status">
-        Durchgekommen <b className="num">+{sekunden(e.ms)}</b>
-      </p>
-    );
-  }
+/** Treffer: die Karte zerplatzt an ihrer letzten Stelle, darüber ein kleines "+1" (bzw. die Strafe bei Grün) */
+function TrefferEffekt({ e, m, karte }: { e: Ereignis; m: Meldung; karte: { w: number; h: number } }) {
+  const lage = { transform: `translate3d(${(e.x! - karte.w / 2).toFixed(1)}px, ${(e.y! - karte.h / 2).toFixed(1)}px, 0) rotate(${e.grad.toFixed(2)}deg)` };
   return (
-    <p className="pw-meldung ist-stehen" role="status">
-      Richtig: stehen gelassen
-    </p>
+    <>
+      <span className="pw-geist-lage" style={lage} aria-hidden="true">
+        <span className={`pw-karte pw-${m.art} ist-geist ist-${e.ausgang}`}>
+          <KartenInhalt m={m} />
+        </span>
+      </span>
+      <span className={`pw-plus num ist-${e.ausgang}`} style={{ left: e.x!, top: e.y! }} aria-hidden="true">
+        {e.ausgang === 'zu' ? '+1' : `+${sekunden(e.ms)}`}
+      </span>
+    </>
+  );
+}
+
+/** Grün weggetippt: kurz und deutlich über dem Kopf */
+function Strafe({ cfg }: { cfg: PhishingConfig }) {
+  return (
+    <div className="pw-strafe" role="alert">
+      <p className="pw-strafe-titel">Das war Ihr Mandant!</p>
+      <p className="pw-strafe-text">
+        <b className="num">+{sekunden(cfg.greenPenaltyMs)}</b> Strafe
+      </p>
+    </div>
   );
 }
 
@@ -395,7 +402,7 @@ export function PhishErgebnis({ game, me }: { game: GameView; me: MeState }) {
   if (!result) return <Zuschauen warten />;
   const grund = !mine || !mine.done || mine.totalMs == null
     ? 'Kein vollständiger Lauf gemeldet.'
-    : mine.closed + mine.leaked < cfg.red.length
+    : mine.closed + mine.leaked < cfg.redCount
       ? 'Ihr Lauf war unvollständig.'
       : 'Der Lauf war zu schnell, um ihn zu werten.';
   return (

@@ -101,7 +101,7 @@ export function Schild({ marke, fuellung = 0, risse = 0, fuellRef, risseRef, rah
   );
 }
 
-/** Wie viele Risse zu sehen sind: gemessen daran, wie viele Fenster durchkommen dürfen, bevor das Schild bricht */
+/** Wie viele Risse zu sehen sind: gemessen daran, wie viele Meldungen durchkommen dürfen, bevor das Schild bricht */
 export function risseFuer(leaked: number, redTotal: number, target: number): number {
   if (leaked <= 0) return 0;
   const erlaubt = Math.max(0, redTotal - target);

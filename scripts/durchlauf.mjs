@@ -631,24 +631,27 @@ const newSteps = [
       const round = roundAt(index);
       let s = ctrl.state;
       const n = 13; // 12 Spieler und die Spät-Beigetretene
-      const red = round.game.red.length;
+      const red = round.game.redCount;
+      const flugMin = round.game.redFlightMinMs;
       const needed = Math.ceil(red * n * round.game.shieldShare - 1e-9);
       eq([s.phase, s.game?.kind, s.game?.participants, s.game?.redTotal, s.game?.target], ['game_intro', 'phishing', n, red * n, needed], 'game_intro Spiel 2');
       s = await nextTo('game_live', index);
       const g = s.game;
       eq(g.endsAt - g.startsAt, round.game.maxDurationSec * 1000, 'Höchstdauer');
       await untilServer(g.startsAt, g);
-      // Zwischenstände, dann die Läufe nach gut 9 s Spielzeit (plausibel: 12 Fenster mit Pausen brauchen Zeit)
+      // Zwischenstände, dann die Läufe, sobald alle Meldungen gestartet sein können (plausibel: vor jeder liegt
+      // mindestens der kürzeste Abstand). Spieler 9 bis 12 melden einen unvollständigen Lauf: zählt fürs Schild, ohne Platz.
       players.forEach((p) => p.socket.emit('game:phish', { closed: 1, leaked: 0 }));
-      await sleep(9500);
-      const runOf = (num) => (num <= 8 ? { totalMs: 4000 + num * 100, closed: red, leaked: 0, greenTapped: 0 } : { totalMs: 2 * 500 + (red - 2) * 3000, closed: 2, leaked: red - 2, greenTapped: 0 });
+      const minLauf = (red + round.game.greenCount) * round.game.gapMinMs * Math.min(1, round.game.gapEndFactor);
+      await sleep(Math.max(9500, minLauf + 500));
+      const runOf = (num) => (num <= 8 ? { totalMs: red * 450 + num * 100, closed: red, leaked: 0, greenTapped: 0 } : { totalMs: 2 * 500 + (red - 6) * flugMin, closed: 2, leaked: red - 6, greenTapped: 0 });
       for (const [i, p] of players.entries()) {
         eq(await p.emit('game:phishDone', runOf(i + 1)), { ok: true }, `phishDone Spieler ${i + 1}`);
         if (i === 0) eq(await p.emit('game:phishDone', runOf(1)), { ok: true }, 'phishDone zweimal');
       }
       eq(ctrl.state.phase, 'game_live', 'eine Person fehlt noch');
       eq(await late.emit('game:phishDone', { totalMs: 10, closed: red + 1, leaked: 0, greenTapped: 0 }), { ok: false, error: 'Ungültiges Ergebnis' }, 'unmögliches Ergebnis');
-      eq(await late.emit('game:phishDone', { totalMs: red * 3000, closed: 0, leaked: red, greenTapped: 0 }), { ok: true }, 'letzter Lauf');
+      eq(await late.emit('game:phishDone', { totalMs: red * flugMin, closed: 0, leaked: red, greenTapped: 0 }), { ok: true }, 'letzter Lauf');
       const result = await ctrl.waitFor('game_result, alle fertig', (c) => c.state.phase === 'game_result', 3000);
       s = result.state;
       const value = 8 * red + 4 * 2;

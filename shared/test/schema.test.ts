@@ -81,7 +81,7 @@ describe('parseScenario: content/scenario.json', () => {
     expect(games.map((g) => g.game.kind)).toEqual(['tap', 'phishing']);
     const phishing = games[1]!.game;
     if (phishing.kind !== 'phishing') throw new Error('phishing erwartet');
-    expect([phishing.red.length, phishing.green.length, phishing.shieldShare, phishing.maxDurationSec]).toEqual([10, 2, 0.8, 60]);
+    expect([phishing.red.length, phishing.green.length, phishing.redCount, phishing.greenCount, phishing.shieldShare]).toEqual([10, 2, 25, 5, 0.8]);
   });
 });
 
@@ -150,9 +150,21 @@ describe('parseScenario: Fehler', () => {
     const kind = rawScenario();
     kind.rounds[at(kind, 102)].game.kind = 'memory';
     expectError(kind, 'Spielrunde 102', 'Feld game.kind', 'erlaubt: tap, phishing');
-    const pause = rawScenario();
-    pause.rounds[at(pause, 102)].game.pauseMinMs = 2000;
-    expectError(pause, 'Spielrunde 102', 'pauseMinMs darf nicht größer als pauseMaxMs sein');
+    const abstand = rawScenario();
+    abstand.rounds[at(abstand, 102)].game.gapMinMs = 2000;
+    expectError(abstand, 'Spielrunde 102', 'gapMinMs darf nicht größer als gapMaxMs sein');
+    const flug = rawScenario();
+    flug.rounds[at(flug, 102)].game.redFlightMinMs = 9000;
+    expectError(flug, 'Spielrunde 102', 'redFlightMinMs darf nicht größer als redFlightMaxMs sein');
+    const kurz = rawScenario();
+    kurz.rounds[at(kurz, 102)].game.maxDurationSec = 5;
+    expectError(kurz, 'Spielrunde 102', 'maxDurationSec ist zu kurz');
+    const alt = rawScenario();
+    alt.rounds[at(alt, 102)].game.redTimeoutMs = 3000;
+    expectError(alt, 'Spielrunde 102', 'redTimeoutMs');
+    const gross = rawScenario();
+    gross.rounds[at(gross, 102)].game.cardScale = 3;
+    expectError(gross, 'Feld game.cardScale', 'Wert zu groß');
     const share = rawScenario();
     share.rounds[at(share, 102)].game.shieldShare = 1.5;
     expectError(share, 'Feld game.shieldShare', 'Wert zu groß');

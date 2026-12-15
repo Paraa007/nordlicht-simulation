@@ -10,8 +10,8 @@
 //                                 netz (phishDone scheitert zweimal: offline)
 //                                 ergebnis: platz, ohne (nicht gewertet), verfehlt, zugeschaut
 //   tempo=2                       Zeitraffer: alle Zeiten der Konfiguration geteilt durch 2
-//   seed=7                        fester Zufall (Reihenfolge, Pausen, Lage der Fenster)
-//   bot=perfekt|gemischt          spielt die Phishing-Welle selbst (gemischt: ein rotes durch, ein grünes weggetippt)
+//   seed=7                        fester Startwert für den Zeitplan der Welle (Reihenfolge, Abstände, Bahnen)
+//   bot=perfekt|gemischt          spielt die Phishing-Welle selbst (gemischt: eine rote durch, eine grüne weggetippt)
 //   versatz=5000                  Uhr des Servers geht so viele ms vor (prüft den Uhrabgleich)
 //   spieler=12                    Teilnehmende
 //   foto=1                        ohne Tafel, Handy füllt das Fenster; w=390 hält die Breite
@@ -26,7 +26,7 @@ import scenario from '../../../content/scenario.json';
 import { Shell } from '../components/Shell';
 import { InitialBadge } from '../components/InitialBadge';
 import { GamePlay } from '../pages/vote/games/GamePlay';
-import { merkerKey, setzeZufall } from '../pages/vote/games/phishLauf';
+import { merkerKey, setzeStartwert } from '../pages/vote/games/phishLauf';
 import '../styles/app.css';
 import '../styles/vote.css';
 
@@ -56,7 +56,7 @@ function zufallAus(s: number) {
   };
 }
 const simZufall = zufallAus(Number(seed ?? 99) + 1);
-if (seed != null) setzeZufall(zufallAus(Number(seed)));
+if (seed != null) setzeStartwert(Number(seed));
 
 // ---- Spielrunde aus der Szenario-Datei, Zeiten im Zeitraffer ----
 interface DateiSpiel { id: number; title: string; month?: string; game: TapConfig | PhishingConfig; texts: GameTexts; stands?: string[] }
@@ -70,10 +70,12 @@ function raffe(c: TapConfig | PhishingConfig): TapConfig | PhishingConfig {
   return {
     ...c,
     countdownSec: c.countdownSec / tempo,
-    pauseMinMs: Math.round(c.pauseMinMs / tempo),
-    pauseMaxMs: Math.round(c.pauseMaxMs / tempo),
-    redTimeoutMs: Math.round(c.redTimeoutMs / tempo),
-    greenVisibleMs: Math.round(c.greenVisibleMs / tempo),
+    gapMinMs: Math.round(c.gapMinMs / tempo),
+    gapMaxMs: Math.round(c.gapMaxMs / tempo),
+    redFlightMinMs: Math.round(c.redFlightMinMs / tempo),
+    redFlightMaxMs: Math.round(c.redFlightMaxMs / tempo),
+    greenFlightMs: Math.round(c.greenFlightMs / tempo),
+    minAvgReactionMs: Math.round(c.minAvgReactionMs / tempo),
     maxDurationSec: c.maxDurationSec / tempo,
   };
 }
@@ -116,9 +118,9 @@ const andere = Array.from({ length: Math.max(0, spieler - 1) }, (_, i) => ({
   number: i < 6 ? i + 1 : i + 2,
   name: NAMEN[(i + 1) % NAMEN.length]!,
   rate: 0.9 + simZufall() * 1.6,               // Taps pro Sekunde
-  closed: 7 + Math.floor(simZufall() * 4),     // 7..10
-  dauerMs: (14000 + simZufall() * 8000) / tempo,
-  totalMs: Math.round(6500 + simZufall() * 9000),
+  anteil: 0.72 + simZufall() * 0.28,           // Anteil abgewehrter roter Meldungen
+  dauerMs: (15000 + simZufall() * 5000) / tempo,
+  totalMs: Math.round(11000 + simZufall() * 9000),
 }));
 
 function rangliste(eintraege: { number: number; name: string; value: number }[], richtung: 'asc' | 'desc'): TopEntry[] {
@@ -143,11 +145,12 @@ function werteAus(own: { taps: number; run: PhishRun | null; closed: number; lea
     const me: MeState = { ...meBasis, game: { kind: 'tap', playing: true, taps: own.taps, rank: rang.find((e) => e.number === 7)?.rank ?? null } };
     return { result, me };
   }
-  const werte = andere.map((a) => ({ number: a.number, name: a.name, closed: verfehlt ? a.closed - 3 : a.closed, totalMs: a.totalMs }));
+  const rote = cfg.redCount;
+  const werte = andere.map((a) => ({ number: a.number, name: a.name, closed: Math.round(rote * (verfehlt ? a.anteil - 0.3 : a.anteil)), totalMs: a.totalMs }));
   const value = Math.min(redTotal!, werte.reduce((s, e) => s + e.closed, 0) + own.closed);
   const success = (redTotal ?? 0) > 0 && value >= target;
   const check = own.run ? checkPhishRun(cfg, own.run) : null;
-  const gewertet = [...werte.filter((e) => e.closed === 10).map((e) => ({ number: e.number, name: e.name, value: e.totalMs }))];
+  const gewertet = [...werte.filter((e) => e.closed >= rote - 5).map((e) => ({ number: e.number, name: e.name, value: e.totalMs }))];
   if (own.run && check?.ranked) gewertet.push({ number: 7, name: 'Mia', value: own.run.totalMs });
   const rang = rangliste(gewertet, 'asc');
   const missed = redTotal! - value;
@@ -170,8 +173,8 @@ function werteAus(own: { taps: number; run: PhishRun | null; closed: number; lea
 function festesErgebnis() {
   const verfehlt = fall === 'verfehlt';
   if (cfg.kind === 'tap') return werteAus({ taps: 214, run: null, closed: 0, leaked: 0, greenTapped: 0 }, verfehlt);
-  if (fall === 'ohne') return werteAus({ taps: 0, run: { totalMs: 9100, closed: 7, leaked: 0, greenTapped: 0 }, closed: 7, leaked: 0, greenTapped: 0 }, verfehlt);
-  return werteAus({ taps: 0, run: { totalMs: 8400, closed: 9, leaked: 1, greenTapped: 0 }, closed: 9, leaked: 1, greenTapped: 0 }, verfehlt);
+  if (fall === 'ohne') return werteAus({ taps: 0, run: { totalMs: 9100, closed: 18, leaked: 0, greenTapped: 0 }, closed: 18, leaked: 0, greenTapped: 0 }, verfehlt);
+  return werteAus({ taps: 0, run: { totalMs: 15800, closed: 23, leaked: 2, greenTapped: 0 }, closed: 23, leaked: 2, greenTapped: 0 }, verfehlt);
 }
 
 function Sim() {
@@ -226,8 +229,9 @@ function Sim() {
       } else {
         for (const o of andere) {
           const anteil = Math.min(1, seit / o.dauerMs);
-          value += Math.floor(o.closed * anteil);
-          leaked += Math.floor((10 - o.closed) * anteil);
+          const zu = Math.round(cfg.redCount * o.anteil);
+          value += Math.floor(zu * anteil);
+          leaked += Math.floor((cfg.redCount - zu) * anteil);
           if (anteil >= 1) done += 1;
         }
         value += a.closed;
@@ -365,8 +369,8 @@ function Tafel({ phase }: { phase: Phase }) {
   );
 }
 
-// ---- Bot für die Phishing-Welle: tippt rote Fenster nach 250 bis 700 ms, misst selbst mit ----
-interface BotLog { art: string; tippe: boolean; ms: number | null }
+// ---- Bot für die Phishing-Welle: tippt jede rote Meldung 250 bis 700 ms nach dem Erscheinen, misst selbst mit ----
+interface BotLog { art: string; tippe: boolean; ms: number | null; nr: number }
 function starteBot(art: string) {
   const r = zufallAus(Number(seed ?? 5) + 17);
   const log: BotLog[] = [];
@@ -375,32 +379,34 @@ function starteBot(art: string) {
   let gruene = 0;
   const gesehen = new WeakSet<Element>();
   const pruefe = () => {
-    const el = document.querySelector('.pw-fenster:not(.ist-geist)');
-    if (!el || gesehen.has(el)) return;
-    gesehen.add(el);
-    const t0 = performance.now();
-    const rot = el.classList.contains('pw-rot');
-    let tippe = rot;
-    if (rot) {
-      rote += 1;
-      if (art === 'gemischt' && rote === 4) tippe = false;
-    } else {
-      gruene += 1;
-      if (art === 'gemischt' && gruene === 1) tippe = true;
+    for (const el of document.querySelectorAll('.pw-karte:not(.ist-geist)')) {
+      if (gesehen.has(el)) continue;
+      gesehen.add(el);
+      const t0 = performance.now();
+      const rot = el.classList.contains('pw-rot');
+      let tippe = rot;
+      if (rot) {
+        rote += 1;
+        if (art === 'gemischt' && rote === 4) tippe = false;
+      } else {
+        gruene += 1;
+        if (art === 'gemischt' && gruene === 1) tippe = true;
+      }
+      const nr = Number((el as HTMLElement).dataset.nr);
+      const eintrag: BotLog = { art: rot ? 'rot' : 'gruen', tippe, ms: null, nr };
+      log.push(eintrag);
+      if (!tippe) continue;
+      const warte = (250 + r() * 450) / tempo;
+      window.setTimeout(() => {
+        if (!el.isConnected) return;
+        const b = el.getBoundingClientRect();
+        const ev = new PointerEvent('pointerdown', {
+          bubbles: true, cancelable: true, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2, pointerId: 1, pointerType: 'touch', isPrimary: true,
+        });
+        eintrag.ms = performance.now() - t0;
+        el.dispatchEvent(ev);
+      }, warte);
     }
-    const eintrag: BotLog = { art: rot ? 'rot' : 'gruen', tippe, ms: null };
-    log.push(eintrag);
-    if (!tippe) return;
-    const warte = (250 + r() * 450) / tempo;
-    window.setTimeout(() => {
-      if (!el.isConnected) return;
-      const b = el.getBoundingClientRect();
-      const x = b.left + b.width * (0.2 + r() * 0.6);
-      const y = b.top + b.height * (0.3 + r() * 0.4);
-      const ev = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'touch', isPrimary: true });
-      eintrag.ms = performance.now() - t0;
-      el.dispatchEvent(ev);
-    }, warte);
   };
   new MutationObserver(pruefe).observe(document.getElementById('root')!, { childList: true, subtree: true });
 }

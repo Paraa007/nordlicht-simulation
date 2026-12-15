@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { HINT_GROUPS, type GameConfig, type GameTexts, type MediaView } from './protocol.js';
+import { welleMaxMs } from './welle.js';
 
 // Schema der Inhaltsdatei content/scenario.json (Spezifikation, Abschnitte 4 und 11).
 // Unbekannte Felder werden abgelehnt, damit Tippfehler in der Datei auffallen.
@@ -116,10 +117,15 @@ const phishingConfig = z.strictObject({
   countdownSec: nonNegInt,
   red: z.array(text).min(1),
   green: z.array(text),
-  pauseMinMs: nonNegInt,
-  pauseMaxMs: nonNegInt,
-  redTimeoutMs: posInt,
-  greenVisibleMs: posInt,
+  redCount: posInt,
+  greenCount: nonNegInt,
+  gapMinMs: posInt,
+  gapMaxMs: posInt,
+  gapEndFactor: z.number().min(0.2).max(1),
+  redFlightMinMs: z.number().int().min(800),
+  redFlightMaxMs: z.number().int().min(800),
+  greenFlightMs: z.number().int().min(800),
+  cardScale: z.number().min(0.8).max(1.6),
   greenPenaltyMs: nonNegInt,
   maxDurationSec: posInt,
   shieldShare: z.number().gt(0, { error: 'muss größer als 0 sein' }).max(1),
@@ -385,8 +391,14 @@ function crossCheck(s: Scenario): string[] {
       const g = round.game;
       checkEffects(`${name}, Feld game.effects.success`, g.effects.success);
       checkEffects(`${name}, Feld game.effects.failure`, g.effects.failure);
-      if (g.kind === 'phishing' && g.pauseMinMs > g.pauseMaxMs) {
-        problems.push(`${name}: pauseMinMs darf nicht größer als pauseMaxMs sein`);
+      if (g.kind === 'phishing') {
+        if (g.gapMinMs > g.gapMaxMs) problems.push(`${name}: gapMinMs darf nicht größer als gapMaxMs sein`);
+        if (g.redFlightMinMs > g.redFlightMaxMs) problems.push(`${name}: redFlightMinMs darf nicht größer als redFlightMaxMs sein`);
+        if (g.greenCount > 0 && g.green.length === 0) problems.push(`${name}: greenCount ist ${g.greenCount}, aber green enthält keinen Text`);
+        const welle = welleMaxMs(g);
+        if (g.maxDurationSec * 1000 < welle + 1000) {
+          problems.push(`${name}: maxDurationSec ist zu kurz, eine Welle dauert bis zu ${Math.ceil(welle / 1000)} s (mindestens ${Math.ceil((welle + 1000) / 1000)} eintragen)`);
+        }
       }
       for (const [field, value] of Object.entries(round.texts)) {
         if (typeof value !== 'string') continue;

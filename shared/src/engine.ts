@@ -23,6 +23,7 @@ import type {
   TopEntry,
 } from './protocol.js';
 import type { Scenario, ScenarioEnding, ScenarioGameRound, ScenarioRound, ScenarioVoteRound } from './schema.js';
+import { WELLE_DEHNUNG_MAX, welleAnzahl, welleMinAbstand } from './welle.js';
 
 // Spiellogik nach Spezifikation, Abschnitte 5 und 11. Reine Funktionen ohne Ein- und Ausgabe.
 //
@@ -593,30 +594,34 @@ export interface PhishEntry {
   run: PhishRun | null;    // gemeldetes Ergebnis, null ohne phishDone
 }
 
-/** Alle roten Fenster im Raum und wie viele davon geschlossen sein müssen, damit das Schild hält. */
+/** Alle roten Meldungen im Raum und wie viele davon abgewehrt sein müssen, damit das Schild hält. */
 export function shieldTotals(config: PhishingConfig, participants: number): { redTotal: number; needed: number } {
-  const redTotal = config.red.length * Math.max(0, Math.floor(participants));
+  const redTotal = config.redCount * Math.max(0, Math.floor(participants));
   const needed = Math.ceil(redTotal * config.shieldShare - 1e-9);
   return { redTotal, needed };
 }
 
-/** Schild hält, wenn es rote Fenster gibt und mindestens needed davon geschlossen wurden. */
+/** Schild hält, wenn es rote Meldungen gibt und mindestens needed davon abgewehrt wurden. */
 export function shieldHolds(config: PhishingConfig, participants: number, closed: number): boolean {
   const { redTotal, needed } = shieldTotals(config, participants);
   return redTotal > 0 && closed >= needed;
 }
 
-/** Höchstens so viele Fenster kann ein Gerät nach elapsedMs schon gesehen haben (vor jedem mindestens pauseMinMs Pause). */
-export function maxWindowsAt(config: PhishingConfig, elapsedMs: number): number {
-  const all = config.red.length + config.green.length;
-  if (config.pauseMinMs <= 0) return all;
-  return Math.min(all, Math.max(0, Math.floor(Math.max(0, elapsedMs) / config.pauseMinMs)));
+/**
+ * Höchstens so viele Meldungen kann ein Gerät nach elapsedMs schon gesehen haben: Vor jeder Meldung liegt
+ * mindestens der kürzeste Abstand (welleMinAbstand), auch vor der ersten.
+ */
+export function maxMessagesAt(config: PhishingConfig, elapsedMs: number): number {
+  const all = welleAnzahl(config);
+  const gap = welleMinAbstand(config);
+  if (gap <= 0) return all;
+  return Math.min(all, Math.max(0, Math.floor(Math.max(0, elapsedMs) / gap)));
 }
 
 /**
  * Neuer angenommener Zwischenstand eines Geräts. Gemeldet werden Summen seit Start, keine Zuwächse.
- * Abgelehnt (alter Stand bleibt): keine ganzen Zahlen, negativ, closed + leaked mehr als rote Fenster
- * oder mehr Fenster, als nach elapsedMs möglich sind. Die Werte sinken nie.
+ * Abgelehnt (alter Stand bleibt): keine ganzen Zahlen, negativ, closed + leaked mehr als redCount
+ * oder mehr Meldungen, als nach elapsedMs möglich sind. Die Werte sinken nie.
  */
 export function acceptPhishProgress(
   config: PhishingConfig,
@@ -626,43 +631,45 @@ export function acceptPhishProgress(
 ): { closed: number; leaked: number } {
   const { closed, leaked } = reported;
   if (!Number.isInteger(closed) || !Number.isInteger(leaked) || closed < 0 || leaked < 0) return prev;
-  if (closed + leaked > config.red.length) return prev;
-  if (closed + leaked > maxWindowsAt(config, elapsedMs)) return prev;
+  if (closed + leaked > config.redCount) return prev;
+  if (closed + leaked > maxMessagesAt(config, elapsedMs)) return prev;
   return { closed: Math.max(prev.closed, closed), leaked: Math.max(prev.leaked, leaked) };
 }
 
 export interface PhishCheck {
   valid: boolean;          // Werte in sich stimmig; sonst wird das Ergebnis verworfen
-  complete: boolean;       // alle roten Fenster erledigt (closed + leaked = red.length)
+  complete: boolean;       // alle roten Meldungen erledigt (closed + leaked = redCount)
   plausible: boolean;      // nicht unrealistisch schnell
   ranked: boolean;         // valid && complete && plausible: kommt in die Rangliste
-  avgReactionMs: number | null; // mittlere Reaktionszeit der geschlossenen roten Fenster
+  avgReactionMs: number | null; // mittlere Reaktionszeit der abgewehrten Meldungen (obere Schätzung)
 }
 
 /**
  * Prüft ein gemeldetes Ergebnis. Reaktionszeit = totalMs − greenTapped × greenPenaltyMs.
- * valid: ganze Zahlen ≥ 0, closed + leaked ≤ red.length, greenTapped ≤ green.length,
- *   leaked × redTimeoutMs ≤ Reaktionszeit ≤ red.length × redTimeoutMs.
- * plausible: mittlere Reaktionszeit der geschlossenen Fenster ≥ minAvgReactionMs (ohne geschlossene Fenster: ja).
- *   Ist elapsedMs angegeben (Serverzeit seit startsAt beim Eingang), muss der Lauf außerdem in diese Zeit passen:
- *   elapsedMs + 1000 ≥ (Fenster gesamt) × pauseMinMs + Reaktionszeit.
+ * valid: ganze Zahlen ≥ 0, closed + leaked ≤ redCount, greenTapped ≤ greenCount,
+ *   leaked × redFlightMinMs ≤ Reaktionszeit ≤ (closed + leaked) × redFlightMaxMs × WELLE_DEHNUNG_MAX
+ *   (durchgekommene zählen mit ihrer vollen Flugzeit, abgewehrte höchstens so lange; lange Wege dauern bis zu
+ *   WELLE_DEHNUNG_MAX-mal länger).
+ * plausible: mittlere Reaktionszeit der abgewehrten Meldungen ≥ minAvgReactionMs. Die Flugzeiten der
+ *   durchgekommenen kennt der Server nicht einzeln; er rechnet sie mit redFlightMinMs heraus, schätzt den
+ *   Mittelwert also eher zu hoch (im Zweifel für die Person). Ohne abgewehrte Meldungen: ja.
+ *   Ist elapsedMs angegeben (Serverzeit seit startsAt beim Eingang) und ist der Lauf vollständig, müssen
+ *   außerdem alle Meldungen gestartet sein können: elapsedMs + 1000 ≥ Meldungen × welleMinAbstand.
  */
 export function checkPhishRun(config: PhishingConfig, run: PhishRun, elapsedMs?: number): PhishCheck {
   const bad: PhishCheck = { valid: false, complete: false, plausible: false, ranked: false, avgReactionMs: null };
   const nums = [run.totalMs, run.closed, run.leaked, run.greenTapped];
   if (nums.some((n) => typeof n !== 'number' || !Number.isFinite(n) || n < 0)) return bad;
   if (![run.closed, run.leaked, run.greenTapped].every(Number.isInteger)) return bad;
-  const red = config.red.length;
-  if (run.closed + run.leaked > red || run.greenTapped > config.green.length) return bad;
+  if (run.closed + run.leaked > config.redCount || run.greenTapped > config.greenCount) return bad;
   const reaction = run.totalMs - run.greenTapped * config.greenPenaltyMs;
-  if (reaction < run.leaked * config.redTimeoutMs || reaction > red * config.redTimeoutMs) return bad;
-  const complete = run.closed + run.leaked === red;
-  const closedMs = reaction - run.leaked * config.redTimeoutMs;
+  if (reaction < run.leaked * config.redFlightMinMs || reaction > (run.closed + run.leaked) * config.redFlightMaxMs * WELLE_DEHNUNG_MAX) return bad;
+  const complete = run.closed + run.leaked === config.redCount;
+  const closedMs = reaction - run.leaked * config.redFlightMinMs;
   const avgReactionMs = run.closed > 0 ? closedMs / run.closed : null;
   let plausible = avgReactionMs === null || avgReactionMs >= config.minAvgReactionMs;
-  if (plausible && elapsedMs !== undefined) {
-    const windows = config.red.length + config.green.length;
-    plausible = elapsedMs + 1000 >= windows * config.pauseMinMs + reaction;
+  if (plausible && complete && elapsedMs !== undefined) {
+    plausible = elapsedMs + 1000 >= welleAnzahl(config) * welleMinAbstand(config);
   }
   return { valid: true, complete, plausible, ranked: complete && plausible, avgReactionMs };
 }
@@ -674,14 +681,14 @@ export function rankPhishing(config: PhishingConfig, entries: PhishEntry[]): Top
 }
 
 /**
- * Ergebnis der Phishing-Welle. value = Summe der geschlossenen roten Fenster aller Teilnehmenden
- * (je Gerät höchstens red.length). missed = redTotal − value: alles, was nicht geschlossen wurde,
- * zählt als durchgekommen, auch Fenster von Geräten, die nichts gemeldet haben.
+ * Ergebnis der Phishing-Welle. value = Summe der abgewehrten roten Meldungen aller Teilnehmenden
+ * (je Gerät höchstens redCount). missed = redTotal − value: alles, was nicht abgewehrt wurde,
+ * zählt als durchgekommen, auch Meldungen von Geräten, die nichts gemeldet haben.
  */
 export function phishingResult(scenario: Scenario, round: ScenarioGameRound, participants: number, entries: PhishEntry[]): GameResultView {
   const config = round.game as PhishingConfig;
   const { redTotal, needed } = shieldTotals(config, participants);
-  const value = Math.min(redTotal, entries.reduce((sum, e) => sum + Math.min(config.red.length, Math.max(0, e.closed)), 0));
+  const value = Math.min(redTotal, entries.reduce((sum, e) => sum + Math.min(config.redCount, Math.max(0, e.closed)), 0));
   const missed = redTotal - value;
   const success = shieldHolds(config, participants, value);
   const text = success ? round.texts.success : round.texts.failure;

@@ -159,17 +159,33 @@
 .sg-regel-bild { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 40px; max-width: 1480px; margin-top: 8px; }
 .sg-regel-bild .sg-regel { grid-column: 1 / -1; max-width: none; }
 .sg-regel-alarm { border-left-color: var(--alarm); }
-.sg-fenster { display: flex; flex-direction: column; margin: 0; border-radius: var(--r-s); background: var(--flaeche); overflow: hidden; box-shadow: inset 0 0 0 3px var(--fenster-farbe); }
-.sg-fenster.ist-rot { --fenster-farbe: var(--alarm); }
-.sg-fenster.ist-gruen { --fenster-farbe: var(--richtig); }
-.sg-fenster-kopf { display: flex; align-items: center; gap: 14px; padding: 8px 20px; background: var(--fenster-farbe); font-size: 28px; font-weight: 700; line-height: 1.3; color: var(--weiss); }
-.sg-fenster.ist-gruen .sg-fenster-kopf { color: var(--navy); }
-.sg-fenster-zeichen { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--weiss); color: var(--fenster-farbe); font-size: 28px; font-weight: 800; line-height: 1; }
-.sg-fenster.ist-gruen .sg-fenster-zeichen { background: var(--navy); color: var(--richtig); }
-.sg-fenster-text { padding: 14px 20px 6px; font-size: 32px; font-weight: 600; line-height: 1.3; color: var(--text); }
-.sg-fenster-tun { display: flex; align-items: center; gap: 10px; padding: 4px 20px 14px; font-size: 30px; font-weight: 700; line-height: 1.2; }
-.sg-fenster.ist-rot .sg-fenster-tun { color: var(--falsch); }
-.sg-fenster.ist-gruen .sg-fenster-tun { color: var(--richtig); }
+/* Beispiel-Meldungen: kleine Karten im Flug, mit Spur hinter sich */
+.sg-meldungen { display: flex; flex-direction: column; gap: 14px; margin: 0; }
+.sg-flugfeld { position: relative; height: 230px; border-radius: var(--r-s); background: var(--flaeche); box-shadow: inset 0 0 0 2px var(--linie-fein); overflow: hidden; }
+.sg-meldung {
+  position: absolute; display: flex; align-items: center; gap: 14px; max-width: 420px; height: 84px; padding: 0 22px 0 12px;
+  border-radius: 8px; font-size: 30px; font-weight: 700; line-height: 1.1; box-shadow: 0 8px 22px rgba(0, 0, 0, .35);
+}
+/* Spur: ein Streifen, der an der Kante der Karte endet (hinter die Karte geht nicht, sie hat ein transform) */
+.sg-meldung::before {
+  content: ''; position: absolute; top: 50%; right: 100%; width: 240px; height: 26px; transform: translateY(-50%);
+  border-radius: 13px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), var(--spur));
+}
+.sg-meldung.ist-rot { --spur: rgba(200, 80, 75, .55); background: var(--weiss); color: #1B1B1B; box-shadow: 0 0 0 3px var(--alarm), 0 8px 22px rgba(0, 0, 0, .35); }
+.sg-meldung.ist-gruen { --spur: rgba(0, 200, 150, .4); background: #123B2E; color: var(--weiss); box-shadow: 0 0 0 3px var(--richtig), 0 8px 22px rgba(0, 0, 0, .35); }
+.sg-meldung-zeichen { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 6px; background: var(--alarm); color: var(--weiss); font-size: 38px; font-weight: 800; line-height: 1; }
+.sg-meldung.ist-gruen .sg-meldung-zeichen { border-radius: 50%; background: var(--richtig); color: var(--navy); }
+.sg-meldung-inhalt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sg-meldung-von { font-size: 20px; letter-spacing: .06em; text-transform: uppercase; color: var(--richtig); }
+.sg-meldung-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-meldungen.ist-rot .sg-meldung-1 { left: 30px; top: 30px; transform: rotate(-5deg); }
+.sg-meldungen.ist-rot .sg-meldung-2 { left: 200px; top: 126px; transform: rotate(4deg); }
+.sg-meldungen.ist-rot .sg-meldung-3 { left: 400px; top: 24px; transform: rotate(-3deg) scale(.92); }
+.sg-meldungen.ist-rot .sg-meldung-3::before { right: auto; left: 100%; transform: translateY(-50%) scaleX(-1); }
+.sg-meldungen.ist-gruen .sg-meldung-1 { left: 170px; top: 70px; transform: rotate(4deg); }
+.sg-meldung-tun { display: flex; align-items: center; gap: 12px; font-size: 34px; font-weight: 700; line-height: 1.2; }
+.sg-meldungen.ist-rot .sg-meldung-tun { color: var(--falsch); }
+.sg-meldungen.ist-gruen .sg-meldung-tun { color: var(--richtig); }
 
 /* Flackern über die ganze Leinwand (per Portal in .shell-screen), danach ein ruhiger roter Rahmen */
 .sg-alarm-ebene { position: absolute; inset: 0; z-index: 20; pointer-events: none; }

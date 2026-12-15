@@ -146,13 +146,14 @@ export function teileAnsage(text: string): { marke: string | null; rest: string 
   return { marke: m[1]!.trim(), rest: m[2]!.trim() };
 }
 
-/** Sätze eines Texts weglassen, die mit denselben ersten zwei Wörtern beginnen wie die Regel (sonst stünde sie doppelt da) */
+/** Sätze eines Texts weglassen, die mit denselben ersten zwei Wörtern beginnen wie ein Satz der Regel (sonst stünde sie doppelt da) */
 export function ohneRegel(text: string, regel: string | undefined): string {
   if (!regel) return text;
   const anfang = (s: string) => s.trim().toLocaleLowerCase('de-DE').split(/\s+/).slice(0, 2).join(' ');
-  const r = anfang(regel);
-  const saetze = text.split(/(?<=[.!?])\s+/);
-  const rest = saetze.filter((s) => anfang(s) !== r);
+  const teile = (s: string) => s.split(/(?<=[.!?])\s+/);
+  const r = new Set(teile(regel).map(anfang));
+  const saetze = teile(text);
+  const rest = saetze.filter((s) => !r.has(anfang(s)));
   return rest.length > 0 && rest.length < saetze.length ? rest.join(' ') : text;
 }
 

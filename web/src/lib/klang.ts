@@ -24,8 +24,8 @@ export type KlangName =
   | 'fanfare' // Ergebnis: geschafft
   | 'verfehlt' // Ergebnis: knapp verfehlt
   | 'alarm' // Phishing-Welle beginnt, höchstens 3 s
-  | 'treffer' // ein rotes Fenster abgewehrt, das Schild nimmt den Treffer
-  | 'riss' // ein Fenster ist durchgekommen
+  | 'treffer' // eine rote Meldung abgewehrt, das Schild nimmt den Treffer
+  | 'riss' // eine Meldung ist durchgekommen
   | 'schildHaelt' // Ergebnis: Schild gehalten
   | 'schildBricht' // Ergebnis: Schild gebrochen
   | 'ki'; // KI-Moment im Ergebnis

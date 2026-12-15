@@ -1,6 +1,6 @@
 /* Spiele auf dem Handy (pages/vote/games). Baut auf kpmg-spiele.css, app.css und vote.css auf.
    Schriftstufen aus .shell-main.vt. Bewegung nur mit transform und opacity; pro Tipp keine Layout-Arbeit.
-   Rot und Grün der Phishing-Fenster sind eigene Variablen: Sie sollen aussehen wie echte Pop-ups bzw. wie
+   Rot und Grün der Phishing-Meldungen sind eigene Variablen: Sie sollen aussehen wie echte Pop-ups bzw. wie
    eine ruhige Nachricht des Mandanten, nicht wie die App selbst. */
 
 :root {
@@ -22,7 +22,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* ---------- Kopf im Spiel: gemeinsamer Fortschritt bzw. Fenster und eigene Zeit ---------- */
+/* ---------- Kopf im Spiel: gemeinsamer Fortschritt und eigene Zeit ---------- */
 .vg-hud-rahmen { position: relative; flex: none; }
 .vg-hud { flex: none; display: flex; flex-direction: column; gap: var(--s2); }
 .vg-hud-zeile { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s3); }
@@ -165,18 +165,25 @@
 .pw-regel.ist-rot b { color: var(--falsch); }
 .pw-regel.ist-gruen b { color: var(--richtig); }
 .pw-muster { flex: none; width: 48px; height: 36px; border-radius: 3px; }
-.pw-muster-rot { background: var(--pw-papier); border: 2px solid var(--pw-rot); border-top-width: 10px; }
+.pw-muster-rot { display: grid; place-items: center; background: var(--pw-rot); color: var(--weiss); font-size: 24px; box-shadow: 0 0 0 3px var(--pw-rot-ring); }
 .pw-muster-gruen { background: var(--pw-gruen-flaeche); border: 2px solid var(--pw-gruen); position: relative; }
 .pw-muster-gruen span { position: absolute; left: 5px; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--pw-gruen); }
 
 /* ---------- Phishing-Welle: Spielfeld ---------- */
-.pw-pips { list-style: none; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
-.pw-pip { height: 8px; border-radius: 2px; background: var(--flaeche-2); transition: background-color 200ms var(--ease-weich); }
-.pw-pip.ist-jetzt { background: var(--linie-stark); }
-.pw-pip.ist-zu { background: var(--hervorhebung); }
-.pw-pip.ist-durch { background: var(--warnung); }
-.pw-pip.ist-stehen { background: var(--richtig); }
-.pw-pip.ist-weg { background: var(--falsch); }
+/* Kopf: eine schmale Zeile, damit das Feld so hoch wie möglich bleibt */
+.pw-hud { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s3); }
+.pw-hud-teil { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pw-hud .cap { font-size: var(--t-xs); }
+.pw-hud-zahl {
+  font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: 700;
+  font-size: 28px; line-height: 1; color: var(--text); white-space: nowrap;
+}
+.pw-hud-mitte { flex: 1; align-items: center; gap: 4px; }
+.pw-hud-rechts { align-items: flex-end; text-align: right; }
+.pw-hud-wert { font-size: var(--t-xs); font-weight: 600; line-height: 1.15; color: var(--text2); white-space: nowrap; }
+.pw-hud-wert b { font-size: var(--t-m); font-weight: 700; color: var(--text); }
+.pw-hud-wert.ist-zu b { color: var(--hervorhebung); }
+.pw-hud-wert.ist-durch b { color: var(--warnung-wort); }
 
 .vg-feld {
   position: relative; flex: 1; min-height: 200px; border-radius: var(--r-s); overflow: hidden;
@@ -186,94 +193,98 @@
 }
 .pw-lauert { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--t-l); font-weight: 700; color: var(--text3); }
 
-/* Lage: links/oben in Prozent, Verschiebung um die eigene Größe (inline), damit es immer ganz sichtbar bleibt */
-.pw-lage { position: absolute; width: 94%; max-width: 440px; z-index: 2; }
-.pw-fenster {
-  display: flex; width: 100%; min-height: 56px; margin: 0; padding: 0; border: 0; border-radius: var(--r-s);
-  font: inherit; text-align: left; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
+/* Kurzes Aufleuchten des Feldrands: Orange bei Durchgekommen, Rot bei Strafe. Liegt unter den Karten. */
+.pw-rand-blitz {
+  position: absolute; inset: 0; z-index: 1; border-radius: var(--r-s); pointer-events: none; opacity: 0;
+  box-shadow: inset 0 0 0 3px var(--warnung), inset 0 0 28px rgba(255, 150, 0, .35);
 }
-.pw-fenster:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.pw-rand-blitz.ist-strafe { box-shadow: inset 0 0 0 4px var(--pw-rot), inset 0 0 36px rgba(200, 16, 46, .45); }
 
-/* Rot: greller Pop-up-Look, weißer Körper, rote Kopfzeile, falsche Adresse */
-.pw-rot {
-  flex-direction: column; overflow: hidden; background: var(--pw-papier); color: var(--pw-tinte);
-  border: 3px solid var(--pw-rot); outline: 5px solid var(--pw-rot-ring);
+/* Meldungskarte: feste Größe (--pw-b × --pw-h aus cardScale), Lage und Neigung setzt die Bildschleife als transform */
+.pw-karte {
+  position: absolute; left: 0; top: 0; z-index: 2; width: var(--pw-b); height: var(--pw-h);
+  display: flex; align-items: center; gap: calc(8px * var(--pw-s)); margin: 0; padding: 0 calc(8px * var(--pw-s)) 0 calc(7px * var(--pw-s));
+  border: 0; border-radius: 6px; font: inherit; text-align: left; cursor: pointer;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  will-change: transform; transform: translate3d(-999px, -999px, 0);
 }
-.pw-rot-kopf {
-  display: flex; align-items: center; gap: var(--s2); padding: 7px 12px;
-  background: var(--pw-rot); color: var(--weiss); font-size: var(--t-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+/* Unsichtbar größere Trefferfläche rundum */
+.pw-karte::before { content: ''; position: absolute; inset: -10px -8px; }
+.pw-karte:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.pw-karte-zeichen {
+  flex: none; display: grid; place-items: center; width: calc(30px * var(--pw-s)); height: calc(30px * var(--pw-s));
+  border-radius: 4px; font-size: calc(22px * var(--pw-s)); font-weight: 700; line-height: 1;
 }
-.pw-rot-kopf .vg-warn { flex: none; font-size: 18px; }
-.pw-rot-text { padding: 12px 14px 4px; font-size: 20px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-.pw-rot-adresse { padding: 0 14px 12px; font-size: 14px; color: var(--pw-grau); text-decoration: underline; }
+.pw-karte-text {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  font-size: calc(15px * var(--pw-s)); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere;
+}
 
-/* Grün: ruhige Nachricht von Nordlicht */
-.pw-gruen {
-  align-items: flex-start; gap: var(--s3); padding: 14px 16px; background: var(--pw-gruen-flaeche); color: var(--weiss);
-  border: 2px solid var(--pw-gruen);
-}
-.pw-gruen-bild {
-  flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--pw-gruen); color: var(--navy); font-weight: 700; font-size: var(--t-l);
-}
-.pw-gruen-inhalt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pw-gruen-von { font-size: var(--t-s); font-weight: 700; color: var(--pw-gruen); }
-.pw-gruen-zeit { font-weight: 400; color: var(--text3); }
-.pw-gruen-text { font-size: var(--t-m); line-height: 1.35; overflow-wrap: anywhere; }
+/* Rot: greller Pop-up-Look, weißer Körper, roter Rand und rotes Warnfeld */
+.pw-rot { background: var(--pw-papier); color: var(--pw-tinte); box-shadow: 0 0 0 2px var(--pw-rot), 0 0 0 5px var(--pw-rot-ring), 0 4px 14px rgba(0, 0, 0, .35); }
+.pw-rot .pw-karte-zeichen { background: var(--pw-rot); color: var(--weiss); }
+.pw-rot .pw-karte-zeichen .vg-warn { font-size: calc(21px * var(--pw-s)); }
 
-/* Eben geschlossenes Fenster: blendet aus. Ohne Animation (Fotos, statisch) bleibt es unsichtbar */
-.pw-fenster.ist-geist { pointer-events: none; opacity: 0; }
+/* Grün: ruhige Nachricht des Mandanten */
+.pw-gruen { background: var(--pw-gruen-flaeche); color: var(--weiss); box-shadow: 0 0 0 2px var(--pw-gruen), 0 4px 14px rgba(0, 0, 0, .35); }
+.pw-gruen .pw-karte-zeichen { border-radius: 50%; background: var(--pw-gruen); color: var(--navy); }
+.pw-karte-inhalt { display: flex; flex-direction: column; min-width: 0; }
+.pw-karte-von { font-size: calc(12px * var(--pw-s)); font-weight: 700; line-height: 1.1; letter-spacing: .04em; text-transform: uppercase; color: var(--pw-gruen); }
+.pw-gruen .pw-karte-text { -webkit-line-clamp: 1; font-size: calc(14px * var(--pw-s)); }
 
-/* Rückmeldungen: über dem Kopf (Strafe, durchgekommen, stehen gelassen) bzw. an der Tippstelle (Zeit) */
-.pw-flug {
-  position: absolute; z-index: 3; transform: translate(-50%, -50%); pointer-events: none; opacity: 0;
-  font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: 700; font-size: 26px; color: var(--hellblau);
+/* Treffer: Kopie der Karte an ihrer letzten Stelle, zerplatzt; darüber "+1" */
+.pw-geist-lage { position: absolute; left: 0; top: 0; z-index: 3; width: var(--pw-b); height: var(--pw-h); pointer-events: none; }
+.pw-karte.ist-geist { position: static; width: 100%; height: 100%; transform: none; pointer-events: none; opacity: 0; }
+.pw-plus {
+  position: absolute; z-index: 4; transform: translate(-50%, -50%); pointer-events: none; opacity: 0;
+  font-family: var(--schrift-titel); font-stretch: var(--titel-breite); font-weight: 700; font-size: 26px; line-height: 1;
+  color: var(--hellblau); text-shadow: 0 1px 6px rgba(0, 0, 0, .6); white-space: nowrap;
 }
-.pw-strafe, .pw-meldung {
+.pw-plus.ist-weg { color: #FF5A6E; }
+
+/* Strafe: über dem Kopf, verdeckt das Feld nicht */
+.pw-strafe {
   position: absolute; inset: -4px 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  border-radius: var(--r-s); text-align: center; pointer-events: none; opacity: 0;
+  border-radius: var(--r-s); text-align: center; pointer-events: none; opacity: 0; background: var(--pw-rot); color: var(--weiss);
 }
-.pw-strafe { background: var(--pw-rot); color: var(--weiss); }
 .pw-strafe-titel { font-size: var(--t-l); font-weight: 700; line-height: 1.2; }
 .pw-strafe-text { font-size: var(--t-m); line-height: 1.3; }
-.pw-meldung { flex-direction: row; gap: var(--s2); font-size: var(--t-l); font-weight: 700; }
-.pw-meldung.ist-durch { background: var(--warnung); color: var(--weiss); }
-.pw-meldung.ist-stehen { background: var(--pw-gruen-flaeche); color: var(--pw-gruen); border: 2px solid var(--pw-gruen); }
 
 /* ---------- Bewegung ----------
    Nur transform und opacity. Bei reduzierter Bewegung kein Flug, kein Federn, kein Wackeln:
    Rückmeldungen blenden nur ein und aus, das Spiel bleibt gleich spielbar. */
 @keyframes vg-zahl-ein { from { opacity: 0; transform: scale(1.7); } to { opacity: 1; transform: scale(1); } }
 @keyframes vg-blende-ein { from { opacity: 0; } to { opacity: 1; } }
-@keyframes pw-ein { from { opacity: .25; transform: scale(.9); } to { opacity: 1; transform: scale(1); } }
-@keyframes pw-zu { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.82); } }
-@keyframes pw-durch { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(48px) scale(.96); } }
+@keyframes pw-ein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pw-platzt { 0% { opacity: 1; transform: scale(1); } 45% { opacity: .9; transform: scale(1.16); } 100% { opacity: 0; transform: scale(1.32); } }
+@keyframes pw-weg { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.7); } }
 @keyframes pw-blende-aus { from { opacity: 1; } to { opacity: 0; } }
-@keyframes pw-flug { 0% { opacity: 1; transform: translate(-50%, -50%) scale(.8); } 30% { opacity: 1; transform: translate(-50%, -110%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -230%) scale(1); } }
+@keyframes pw-plus { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.7); } 18% { opacity: 1; transform: translate(-50%, -80%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -210%) scale(1); } }
 @keyframes pw-meldung { 0% { opacity: 0; transform: scale(.94); } 12% { opacity: 1; transform: scale(1); } 78% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes pw-meldung-ruhig { 0% { opacity: 0; } 10% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pw-blitz { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pw-hud-neu { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
 @keyframes pw-puls { from { opacity: .45; } to { opacity: 1; } }
 @keyframes vg-kreis { 0%, 100% { transform: scale(1); } 12% { transform: scale(.9); } 30% { transform: scale(1.03); } 45% { transform: scale(1); } }
 
 @media (prefers-reduced-motion: no-preference) {
   .vg-countdown-zahl { animation: vg-zahl-ein 420ms var(--ease-weich) both; }
-  .pw-fenster:not(.ist-geist) { animation: pw-ein 110ms var(--ease-weich) both; }
-  .pw-fenster.ist-geist.ist-zu, .pw-fenster.ist-geist.ist-weg { animation: pw-zu 200ms var(--ease-aus) both; }
-  .pw-fenster.ist-geist.ist-durch { animation: pw-durch 420ms var(--ease-aus) both; }
-  .pw-fenster.ist-geist.ist-stehen { animation: pw-blende-aus 260ms var(--ease-blende) both; }
-  .pw-flug { animation: pw-flug 760ms var(--ease-weich) both; }
-  .pw-strafe { animation: pw-meldung 1500ms var(--ease-weich) both; }
-  .pw-meldung { animation: pw-meldung 1100ms var(--ease-weich) both; }
+  .pw-karte.ist-geist.ist-zu { animation: pw-platzt 220ms var(--ease-aus) both; }
+  .pw-karte.ist-geist.ist-weg { animation: pw-weg 260ms var(--ease-aus) both; }
+  .pw-plus { animation: pw-plus 650ms var(--ease-weich) both; }
+  .pw-strafe { animation: pw-meldung 1200ms var(--ease-weich) both; }
+  .pw-rand-blitz { animation: pw-blitz 450ms var(--ease-aus) both; }
+  .pw-hud-wert.ist-neu b { display: inline-block; animation: pw-hud-neu 300ms var(--ease-weich) both; }
   .pw-alarm::before, .pw-alarm-marke { animation: pw-puls 900ms ease-in-out infinite alternate; }
   .vg-intro-kreis { animation: vg-kreis 1600ms var(--ease-weich) infinite; }
 }
 @media (prefers-reduced-motion: reduce) {
   .vg-countdown-zahl { animation: vg-blende-ein 200ms linear both; }
-  .pw-fenster.ist-geist { animation: pw-blende-aus 160ms linear both; }
-  .pw-flug { animation: pw-meldung-ruhig 700ms linear both; transform: translate(-50%, -110%); }
-  .pw-strafe { animation: pw-meldung-ruhig 1500ms linear both; }
-  .pw-meldung { animation: pw-meldung-ruhig 1100ms linear both; }
+  .pw-karte:not(.ist-geist) { animation: pw-ein 120ms linear both; }
+  .pw-karte.ist-geist { animation: pw-blende-aus 160ms linear both; }
+  .pw-plus { animation: pw-meldung-ruhig 600ms linear both; transform: translate(-50%, -110%); }
+  .pw-strafe { animation: pw-meldung-ruhig 1200ms linear both; }
+  .pw-rand-blitz { animation: pw-blitz 450ms linear both; }
 }
 
 /* ---------- Kleine Höhen (360 × 640 und ähnlich) ---------- */
@@ -288,9 +299,7 @@
   .vt-phase.vg-ergebnis, .vt-phase.vg-fertig { gap: var(--s3); }
   .vg-werte li { min-height: 38px; padding: 4px 0; }
   .pw-regel { min-height: 56px; padding: var(--s2) var(--s3); gap: var(--s3); font-size: var(--t-m); }
-  .pw-rot-text { padding: 10px 12px 2px; font-size: 19px; }
-  .pw-rot-adresse { padding: 0 12px 10px; }
-  .pw-gruen { padding: 12px 14px; }
+  .pw-hud-zahl { font-size: 24px; }
   .vg-team { padding: var(--s2) var(--s3); }
   .vg-team-text { font-size: 19px; }
 }
@@ -301,7 +310,7 @@
   .vg-hud-zeile { flex: none; gap: var(--s4); align-items: center; }
   .vg-hud-rest { flex-direction: row; align-items: baseline; gap: var(--s2); }
   .vg-hud-team { flex-direction: row; align-items: baseline; gap: var(--s2); }
-  .vg-balken, .pw-pips { flex: 1; }
+  .vg-balken { flex: 1; }
   .vg-hud-wert b, .vg-hud-rest > :last-child { font-size: 22px; }
   .vg-flaeche, .vg-feld { min-height: 120px; }
   .vg-zahl { font-size: 72px; }
@@ -312,9 +321,7 @@
   .vg-aus .vg-zahl { font-size: 64px; }
   .vg-aus .vt-warten { align-self: center; }
   .vg-intro-bild { display: none; }
-  .pw-lage { width: 70%; }
-  .pw-rot-text { font-size: 18px; padding-top: 8px; }
-  .pw-rot-kopf { padding-top: 5px; padding-bottom: 5px; }
+  .pw-hud-zahl { font-size: 22px; }
   /* Ergebnis in zwei Spalten: eigener Wert links, Team rechts */
   .vt-phase.vg-ergebnis, .vt-phase.vg-fertig {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-content: start; align-items: start; column-gap: var(--s4); row-gap: var(--s2);

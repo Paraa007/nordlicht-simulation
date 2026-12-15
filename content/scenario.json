@@ -33,7 +33,7 @@
     {
       "id": 1,
       "title": "Die Anfrage",
-      "situation": "Nordlicht will mit KI durchstarten und fragt KPMG um Rat.",
+      "situation": "Nordlicht will mit KI durchstarten und fragt KPMG um Rat. Der Vorstand will bis Jahresende Ergebnisse sehen – Budget ist da, ein Plan nicht.",
       "question": "Was empfehlen Sie Nordlicht?",
       "options": [
         { "key": "A", "label": "Ein Vorzeigeprojekt starten", "effects": { "U": 10, "P": 10, "Z": -5 } },
@@ -58,7 +58,7 @@
       "id": 2,
       "title": "Die Prüfung",
       "month": "März",
-      "situation": "Jahresabschlussprüfung bei Nordlicht: Tausende Belege, wenig Zeit.",
+      "situation": "Montag startet die Jahresabschlussprüfung bei Nordlicht: 48.000 Buchungsbelege, zwei Wochen Zeit – und der Finanzvorstand wünscht sich dieses Jahr schneller Ergebnisse.",
       "question": "Wie gehen Sie vor?",
       "options": [
         { "key": "A", "label": "Stichprobe wie immer", "effects": { "U": 5, "P": 0, "Z": 0 } },
@@ -102,7 +102,7 @@
       "id": 3,
       "title": "Die Schlagzeile",
       "month": "Mai",
-      "situation": "Der KI-Chatbot von Nordlicht verschenkt Rabatte, und die Presse berichtet.",
+      "situation": "Der KI-Chatbot von Nordlicht hat eine Polarlicht-Reise für 1 Euro verkauft. Das Video geht viral, Hunderte fordern jetzt denselben Preis – und die Presse berichtet.",
       "question": "Wie reagiert Nordlicht?",
       "options": [
         { "key": "A", "label": "Bot abschalten und öffentlich entschuldigen", "effects": { "U": -5, "P": 10, "Z": 5 } },
@@ -139,37 +139,42 @@
         "kind": "phishing",
         "countdownSec": 3,
         "red": [
-          "Ihr Passwort läuft heute ab! Jetzt erneuern",
-          "Rechnung_final_FINAL.exe öffnen",
-          "Glückwunsch, Sie haben gewonnen!",
-          "Ihr Postfach ist voll – hier klicken",
-          "Paket konnte nicht zugestellt werden",
-          "Ihr Konto wurde gesperrt",
-          "Neue Sprachnachricht: anhoeren.html",
-          "IT-Support: Bitte bestätigen Sie Ihre Anmeldedaten",
-          "Gratis-Upgrade für alle Mitarbeitenden!",
-          "CEO: Bitte sofort überweisen – streng vertraulich"
+          "Passwort läuft ab!",
+          "Rechnung_final.exe",
+          "Sie haben gewonnen!",
+          "Postfach voll",
+          "Paket wartet",
+          "Konto gesperrt",
+          "Sprachnachricht",
+          "IT: Daten bestätigen",
+          "Gratis-Upgrade",
+          "CEO: sofort überweisen"
         ],
         "green": [
-          "Nordlicht Reisen: Danke für das Update gestern! – Freya",
-          "Nordlicht Reisen: Termin morgen 10 Uhr passt."
+          "Nordlicht: Danke! Freya",
+          "Nordlicht: Termin 10 Uhr"
         ],
-        "pauseMinMs": 400,
-        "pauseMaxMs": 1500,
-        "redTimeoutMs": 3000,
-        "greenVisibleMs": 1500,
+        "redCount": 25,
+        "greenCount": 5,
+        "gapMinMs": 350,
+        "gapMaxMs": 800,
+        "gapEndFactor": 0.75,
+        "redFlightMinMs": 1100,
+        "redFlightMaxMs": 1700,
+        "greenFlightMs": 1700,
+        "cardScale": 1.15,
         "greenPenaltyMs": 1000,
-        "maxDurationSec": 60,
+        "maxDurationSec": 35,
         "shieldShare": 0.8,
-        "minAvgReactionMs": 150,
+        "minAvgReactionMs": 200,
         "sendIntervalMs": 400,
         "graceMs": 1000,
         "effects": { "success": { "P": 5, "Z": 5 }, "failure": { "P": -5, "Z": -5 } }
       },
       "texts": {
         "headline": "ACHTUNG: Nordlicht wird angegriffen!",
-        "intro": "⚠️ SICHERHEITSALARM: Nordlicht Reisen wird mit Phishing-Nachrichten überflutet! Schließen Sie jedes rote Fenster – aber lassen Sie die grüne Nachricht Ihres Mandanten stehen!",
-        "rule": "Schließen Sie jedes rote Warnfenster so schnell wie möglich – aber lassen Sie die grüne Nachricht Ihres Mandanten stehen!",
+        "intro": "⚠️ SICHERHEITSALARM: Nordlicht Reisen wird mit Phishing-Nachrichten überflutet! Tippen Sie jede rote Meldung weg. Die grüne Nachricht Ihres Mandanten lassen Sie durch.",
+        "rule": "Tippen Sie jede rote Meldung weg. Die grüne Nachricht Ihres Mandanten lassen Sie durch.",
         "success": "Schild gehalten! Nur [Anzahl] Angriffe sind durchgekommen.",
         "failure": "Schild gebrochen: [Anzahl] Angriffe sind durchgekommen.",
         "pointe": "KI-gestützte Filter fangen viele Angriffe ab, aber ob etwas echt ist, muss oft ein Mensch beurteilen."
@@ -181,7 +186,7 @@
       "id": 4,
       "title": "Der Anruf",
       "month": "Juli",
-      "situation": "Ein Anruf, angeblich vom CFO: Er verlangt eine dringende, streng vertrauliche Überweisung.",
+      "situation": "Sie sind für die Prüfung vor Ort bei Nordlicht. Ein Anruf, angeblich vom CFO: Er verlangt eine dringende, streng vertrauliche Überweisung über 480.000 Euro.",
       "question": "Was raten Sie der Buchhaltung?",
       "options": [
         { "key": "A", "label": "Überweisen", "effects": { "U": -10, "P": -10, "Z": -10 } },
@@ -210,7 +215,7 @@
       "id": 5,
       "enabled": false,
       "title": "Projektende",
-      "situation": "Die KI-Tools sind eingeführt, aber die Mitarbeitenden nutzen sie kaum.",
+      "situation": "Die KI-Tools sind eingeführt, aber die Mitarbeitenden nutzen sie kaum: Von 2.000 Lizenzen werden nur 180 aktiv genutzt. Das Projekt endet nächsten Monat.",
       "question": "Was schlagen Sie vor?",
       "options": [
         { "key": "A", "label": "Sofort Upselling", "effects": { "U": 10, "P": 0, "Z": -5 } },
@@ -244,7 +249,7 @@
       "id": 6,
       "title": "Die Übernahme",
       "month": "Dezember",
-      "situation": "Nordlicht will das KI-Start-up {{startup}} kaufen. Ein Wettbewerber ist auch interessiert, und die Gründer wollen in 48 Stunden eine Antwort.",
+      "situation": "Nordlicht will das KI-Start-up {{startup}} kaufen, dessen Software dem Kundenservice fehlt. Ein Wettbewerber ist auch interessiert, und die Gründer wollen in 48 Stunden eine Antwort.",
       "question": "Wie beraten Sie Nordlicht?",
       "options": [
         { "key": "A", "label": "Sofort kaufen, bevor die Konkurrenz zuschlägt", "effects": { "U": 10, "P": -5, "Z": -5 } },
