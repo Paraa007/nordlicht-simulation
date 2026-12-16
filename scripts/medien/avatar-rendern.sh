@@ -23,6 +23,12 @@
 #   AVATAR_AUSDRUCK less (Standard) oder default
 #   AVATAR_CRF      Qualitätsstufe der Endfassung, Standard 18 (höher = kleinere Datei)
 #   AVATAR_NEU=1    auch dann neu rendern, wenn das Rohvideo schon im Arbeitsordner liegt
+#   AVATAR_EXTRA    zusätzliche Sekunden Stille vor dem ersten Wort, die nur das Modell bekommt
+#                   (Standard 0). Das Modell öffnet den Mund oft schon vor dem ersten Laut. Mit
+#                   mehr Vorlauf gibt es Bilder mit geschlossenem Mund, bei denen man einsteigen kann.
+#   AVATAR_SCHNITT  so viele Sekunden werden vom Anfang des Rohvideos wieder weggeschnitten
+#                   (Standard = AVATAR_EXTRA, höchstens AVATAR_EXTRA + 0.5). Lässt sich ohne
+#                   neues Rendern ändern, weil nur die Nachbearbeitung wiederholt wird.
 #
 # Liegt <arbeitsordner>/<name>-avatar-roh.mp4 schon vor, wird NICHT neu gerendert (kostet
 # sonst jedes Mal Geld), sondern nur die Nachbearbeitung wiederholt.
@@ -38,12 +44,16 @@ VOR=0.5; NACH=1.0
 PROMPT="${AVATAR_PROMPT:-The person speaks calmly and naturally straight to the camera. Natural blinking, subtle head movement, mouth closed when not speaking, static camera, unchanged background.}"
 AUSDRUCK="${AVATAR_AUSDRUCK:-less}"
 CRF="${AVATAR_CRF:-18}"
+EXTRA="${AVATAR_EXTRA:-0}"
+SCHNITT="${AVATAR_SCHNITT:-$EXTRA}"
 DAUER=$($FP -v error -show_entries format=duration -of csv=p=0 "$STIMME")
-GESAMT=$(python3 -c "print(round($VOR + $DAUER + $NACH, 2))")
+# Vorlauf in der fertigen Datei: 0,5 s, wenn genau der Extra-Vorlauf weggeschnitten wird
+VORFERTIG=$(python3 -c "print(round($VOR + $EXTRA - $SCHNITT, 3))")
+GESAMT=$(python3 -c "print(round($VORFERTIG + $DAUER + $NACH, 2))")
 
 # 0,5 s Vorlauf und 1,0 s Nachlauf, damit die Person nicht mitten im Wort startet oder endet.
 # Das Modell schneidet am Ende rund 0,1 s Stille ab, deshalb gehen 0,4 s mehr Stille hinein.
-$FF -v error -y -i "$STIMME" -af "adelay=$(python3 -c "print(int($VOR*1000))"):all=1,apad=pad_dur=$(python3 -c "print($NACH + 0.4)")" \
+$FF -v error -y -i "$STIMME" -af "adelay=$(python3 -c "print(int(($VOR+$EXTRA)*1000))"):all=1,apad=pad_dur=$(python3 -c "print($NACH + 0.4)")" \
   -ar 44100 -ac 1 -b:a 160k "$WORK/$NAME-avatar.mp3"
 
 if [ ! -s "$ROH" ] || [ "${AVATAR_NEU:-0}" = "1" ]; then
@@ -73,14 +83,15 @@ fi
 # gibt den Ton unverschoben zurück, geprüft per Kreuzkorrelation). Fehlen am Ende Bilder,
 # bleibt das letzte stehen. Dazu Namensschild und Pegelanzeige wie in der ruhigen Fassung.
 GRAPH="[0:v]scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=25,"
+GRAPH+="trim=start=$SCHNITT,setpts=PTS-STARTPTS,"
 GRAPH+="tpad=stop_mode=clone:stop_duration=2,trim=duration=$GESAMT,setpts=PTS-STARTPTS[bild];"
-GRAPH+="[1:a]aresample=48000,adelay=$(python3 -c "print(int($VOR*1000))"):all=1,apad=whole_dur=$GESAMT,asplit[ton][mess];"
+GRAPH+="[1:a]aresample=48000,adelay=$(python3 -c "print(int($VORFERTIG*1000))"):all=1,apad=whole_dur=$GESAMT,asplit[ton][mess];"
 GRAPH+="[mess]showwaves=s=76x56:mode=cline:rate=25:colors=0x7DF0B5:scale=sqrt,format=rgba,colorkey=black:0.12:0.08[welle];"
 GRAPH+="[bild][2:v]overlay=0:0[b2];[b2][welle]overlay=78:74:shortest=1,format=yuv420p[aus]"
 $FF -v error -y -i "$ROH" -i "$STIMME" -i "$SCHILD" -filter_complex "$GRAPH" \
   -map "[aus]" -map "[ton]" -t "$GESAMT" -r 25 \
   -c:v libx264 -preset slow -crf "$CRF" -profile:v high -pix_fmt yuv420p \
   -c:a aac -b:a 192k -ar 48000 -ac 2 -movflags +faststart "$ZIEL"
-# Standbild: das erste Bild des Videos (Mund zu, Namensschild schon drin)
+# Standbild: das erste Bild des Videos (Namensschild schon drin)
 $FF -v error -y -i "$ZIEL" -frames:v 1 -q:v 2 "${ZIEL%.mp4}.jpg"
 echo "$ZIEL ${GESAMT}s fertig. Vor der Freigabe Kontaktbögen ansehen (kontaktbogen.py) und den Ton per Sprache-zu-Text gegenprüfen."

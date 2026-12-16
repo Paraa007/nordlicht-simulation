@@ -263,7 +263,7 @@
         "banner": "EILMELDUNG: Wettbewerber bietet für KI-Start-up {{startup}}",
         "src": "r6-ceo-uebernahme.mp4",
         "script": "Liebes KPMG-Team, ich habe eine einmalige Chance auf dem Tisch: ein junges KI-Start-up aus Berlin. Seine Software plant Reisen im Chat – in über 30 Sprachen, rund um die Uhr. Genau das, was unserem Kundenservice fehlt. Das Problem: Ein Wettbewerber hat auch ein Angebot abgegeben, und die Gründer wollen bis Donnerstag eine Antwort. Mein Bauch sagt: kaufen. Was sagt KPMG?",
-        "durationSec": 28
+        "durationSec": 24
       },
       "hints": [
         { "label": "Transaktion", "text": "Der Kaufpreis beruht auf sehr optimistischen Umsatzplänen." },
@@ -291,7 +291,7 @@
       "role": "Partnerin",
       "src": "bilanz-lena-abschluss.mp4",
       "script": "Ein Jahr Nordlicht – und was für eins! Sie haben eine Prüfung gemeistert, eine Krise gelöst, einen Angriff abgewehrt und eine Übernahme begleitet. Genau so sieht unser Alltag bei KPMG aus: viele Fachbereiche, ein Team – und KI als Werkzeug, bei dem am Ende Menschen entscheiden. Lernen Sie die Menschen dahinter kennen: an unseren Ständen auf dem Karrieremarkt. Vielen Dank!",
-      "durationSec": 28
+      "durationSec": 27
     }
   }
 }
